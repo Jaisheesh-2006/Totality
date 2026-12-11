@@ -6,7 +6,8 @@
 
 A Forge app for Jira Service Management (JSM).
 
-- **Codegeist 2026 track:** Apps for Specialized Industries (telecom / network operations).
+- **Codegeist 2026 track:** Apps for Specialized Industries (telecom / network operations). The rules let Atlassian move an entry to another track, so every text and the video frame Totality as **network-operations expertise** ("turn insider knowledge into solutions"), not generic IT support.
+- **Theme fit ("Build with context. Ship with confidence."):** the context is carrier notices + circuit inventory + JSM changes and incidents. The confidence is approving maintenance knowing no site goes dark.
 - **Main bonus target:** Best Agents (Rovo). Also entering MCP, and Marketplace if submitted.
 - **Deadline:** 22 Dec 2026, 12:00 PM PT. Submit by 09:00 PT to keep a buffer.
 - **Status:** this file is the source of truth for the build. Former working names: "Both Legs", "Last Path".
@@ -241,6 +242,8 @@ Every change must pass the **regression gate** before moving to the next feature
 
 A bug found in testing becomes a new test case before it's fixed.
 
+**No hardcoded demo path.** The rules judge Tech on "not just a shallow wrapper or a single hardcoded demo path". So the engine, parser and UI never branch on demo data or demo IDs. The demo loader only creates ordinary data through the same APIs a user would use. Smoke step 6 proves it with data typed in by hand.
+
 ### 7.1 P0: the core story (without these there is no app)
 
 | # | Feature | Atlassian | Done when (the test) |
@@ -248,7 +251,7 @@ A bug found in testing becomes a new test case before it's fixed.
 | 1 | **Inventory and data model.** Sites, circuits and path elements, with CSV import and edit on the admin page. | Forge SQL, `jira:adminPage` | Importing a 3-site CSV creates rows. Editing a circuit is saved. Bad rows are rejected with a reason. |
 | 2 | **Dark-site engine.** Sweep line, levels, shared elements, freezes, causes. | Pure function, used by everything | Table-driven unit tests pass for: 2 overlapping outages → Dark; touching windows → not Dark; shared last mile with one notice → Dark; `CANCELLED` ignored; `TENTATIVE` flagged; `DEGRADED` not down; a daylight-saving night; a 3-circuit site with 2 down → Last path; freeze clash. |
 | 3 | **Demo data loader and remover.** Creates 3 sites, 7 circuits, shared elements, and ~12 real "Carrier maintenance" requests (with `.ics` attachments and free-text emails), 2 change requests, 1 incident and 1 freeze, all dated relative to today. "Remove demo data" deletes everything it created. | JSM REST, Forge SQL (`demo_objects`) | On a fresh project, load → the timeline shows exactly the designed story (section 9). Remove → nothing is left. Load again → the same result. |
-| 4 | **Standard notice intake.** A request is created → the `.ics` is parsed → notice, targets and windows are saved → the site is recomputed. | JSM email channel, triggers, queue + consumer, Forge SQL | Every iCal notice in the corpus parses with 100% of fields correct. Forwarding a sample email to the project address produces a verdict on the request within 1 minute. |
+| 4 | **Standard notice intake.** A request is created → the `.ics` is parsed → notice, targets and windows are saved → the site is recomputed. A **"Paste a notice"** box on the project page creates the same request for anyone without the email channel set up (judges included). | JSM email channel, triggers, queue + consumer, Forge SQL | Every iCal notice in the corpus parses with 100% of fields correct. Forwarding a sample email to the project address, or pasting it in the box, produces a verdict on the request within 1 minute. |
 | 5 | **AI fallback extraction with source spans.** Free-text emails → Forge LLM → JSON with a source span for every field → code validation (known circuit, end after start, valid time zone, span text really contains the value) → otherwise "Needs review". | Forge LLM, JSM status + comment | At least 90% of fields correct on the free-text corpus. No invented circuit is ever accepted. A low-confidence notice lands in "Needs review" with the reason. |
 | 6 | **Notice lifecycle.** Matches on provider + `MAINTENANCE-ID`. A higher `SEQUENCE` replaces a lower one. Handles reschedule, cancel and complete. Processing the same email twice changes nothing. Every change re-checks the site and adds a comment. | Forge SQL, issue links between the related requests, comments | Tests: new → reschedule moves the window and clears the old clash; cancel removes the red; the same email twice gives one notice; an out-of-order older `SEQUENCE` is ignored. |
 | 7 | **Request panel.** Shows the verdict banner (Dark / Last path / OK / Unknown) with causes, the **source view** (email with highlighted spans beside the parsed fields and confidence), the lifecycle strip, and inline fixes. | `jira:issuePanel` (UI Kit) | Opening each demo request shows the right level and causes. Editing a wrong field fixes the verdict everywhere within 1 minute. Shows correctly in the JSM agent view. |
@@ -281,11 +284,12 @@ Marketplace listing and the judge copy are submission work, covered in section 1
 3. MX-1182 panel: Dark, with causes and source highlights.
 4. Forward one free-text sample email. A verdict appears within 1 minute.
 5. Reschedule sample: the window moves and the red clears.
-6. *(P1 onward)* What-if drag turns Chicago green. Find safe times returns 3 safe slots.
-7. *(P1 onward)* Rovo: "Which sites go dark next week?" matches the timeline.
-8. *(P1 onward)* Scheduling CHG-55 into the clash is blocked.
-9. *(P1 onward)* Seattle shows exactly 1 shared-risk suggestion. Confirming it re-colours the timeline.
-10. "Remove demo data" leaves nothing behind.
+6. **Your own data:** add a new site with 2 circuits by hand. Paste a notice written by hand for each circuit with overlapping times. The site shows Dark. Move one notice's time and it turns OK.
+7. *(P1 onward)* What-if drag turns Chicago green. Find safe times returns 3 safe slots.
+8. *(P1 onward)* Rovo: "Which sites go dark next week?" matches the timeline.
+9. *(P1 onward)* Scheduling CHG-55 into the clash is blocked.
+10. *(P1 onward)* Seattle shows exactly 1 shared-risk suggestion. Confirming it re-colours the timeline.
+11. "Remove demo data" leaves nothing behind, and the hand-made site from step 6 is untouched.
 
 ### 7.5 Cut line (only if needed)
 
@@ -337,6 +341,8 @@ Drop in this order: MCP → Confluence runbook → incident correlation → work
 
 ### Video (under 5 minutes)
 
+**Rules for the video:** under 5 minutes (judges may stop at 5:00), public on YouTube, and it shows the real app working end to end. No third-party trademarks or logos: carriers are only "Carrier A/B/C", and the standard is named in words only. No copyrighted music: use none, or royalty-free music with a licence.
+
 | Time | Shot |
 |---|---|
 | 0:00–0:20 | "Chicago has two carriers so it never goes down. Tuesday at 2 AM, it went down." Problem sentence on screen. |
@@ -352,35 +358,63 @@ Drop in this order: MCP → Confluence runbook → incident correlation → work
 ### Devpost description outline
 
 1. The problem sentence.
-2. Who it's for.
+2. Who it's for, and why it's a Specialized Industries app (network-operations insider knowledge: carrier notices, false diversity).
 3. What it does (3 pitch bullets).
-4. The rules table (section 4).
-5. Why it can be trusted (standard first, source spans, Needs review, read-only agent).
-6. How it's built (the module map).
-7. Parser accuracy results.
-8. Challenges.
-9. Judges' guide.
-10. What's next.
+4. **How it meets the technology requirement** (required by the rules): a Forge app with a manifest. It integrates JSM (email channel, requests, change management, incidents, workflow rule), Jira (issue panel, project page, issue links), Confluence (runbooks) and Rovo (agent, actions, MCP). It runs on Forge SQL, Forge LLM, triggers, queues and scheduled jobs.
+5. **Theme fit:** one sentence (see the header of this file).
+6. The rules table (section 4).
+7. **How it differs from existing tools:** open-source notice parsers (for example Network to Code's) only turn notices into data, outside the ticketing tool. Totality lives in JSM, finds dark windows across carriers, detects false diversity (declared and inferred from history), blocks unsafe changes, and computes safe windows.
+8. Why it can be trusted (standard first, source spans, Needs review, read-only agent, works on any data).
+9. How it's built (the module map).
+10. Parser accuracy results.
+11. Challenges.
+12. Judges' guide.
+13. What's next.
 
-### Judges' guide (5 steps)
+### Judges' guide (6 steps)
 
 1. Install from the link.
 2. On the admin page, click **Load demo data**.
 3. Open the **Totality** project page and read the headline.
 4. Drag carrier A's Tuesday bar to Thursday and watch Chicago turn green.
 5. Ask the Rovo agent "Which sites go dark next week?"
+6. **Try your own data:** add a site with two circuits on the admin page, then use **Paste a notice** for each circuit with overlapping times. Your site turns Dark.
 
 Optional extras:
 - Forward a sample email to the project address.
 - Try scheduling CHG-55.
 
+### Setup instructions to include (the rules require every configuration step)
+
+- **Required:** install from the link, open a JSM service project, then click Load demo data.
+- **Optional, email intake:** connect the project's email channel and add the "Carrier maintenance" request type (or use Paste a notice instead).
+- **Optional, change gate:** add the Totality validator to the change workflow's "Schedule"/"Implement" transition in the workflow editor. This needs JSM Premium or Enterprise change management. Without it, clashes still show in the panel and timeline.
+- **Optional, Rovo:** open Rovo chat and pick the Totality agent. Rovo must be on (it is on the Codegeist dev sites).
+- **Optional, MCP:** a site admin enables external MCP access for the app, then connects an MCP client. Steps are in `skill.md`.
+- **Optional, Confluence:** install Confluence on the same site for runbook pages. Without it, runbooks are attached to the request.
+
 ### Bonus write-ups
 
 - **Best Agents (main target):** 4 read-only actions over a deterministic engine, context-aware from the open request, 10-question test.
-- **MCP:** the same actions, plus `skill.md`.
+- **MCP:** the same actions, plus an open-source `skill.md` published in a public GitHub repo, as the rules suggest, so users can add it to their own agents.
 - **Marketplace:** the listing or review-ticket link. The judge copy is a separate app ID with an installation link.
 
 One submission can win one track prize plus at most one bonus.
+
+### Rules checklist (from the official Rules, read 11 Dec 2026)
+
+| Rule | How we meet it |
+|---|---|
+| Forge app integrating at least one Atlassian product | JSM, Jira, Confluence, Rovo |
+| Installs from an installation link on a judge's site | Judge copy with sharing on. Tested on a fresh site before submitting. |
+| Runs consistently and works as shown in the video | The video is recorded from the same build as the judge copy. The smoke checklist passes on that build. |
+| Not a single hardcoded demo path | The "no hardcoded demo path" rule (section 7) plus smoke step 6 and judges' guide step 6 |
+| Video under 5 min, public YouTube, no third-party trademarks or copyrighted music | Video rules above |
+| Instructions for every configuration step | Setup instructions above |
+| Text description, technology requirement, bonus write-ups | Devpost outline items 4 and 9, plus bonus write-ups |
+| English | Everything is written in English |
+| Original work; open source allowed if licences are followed and built upon | Any iCal library is used under its licence. The engine and app are our own. |
+| Third-party data | Demo data is made up (Carrier A/B/C, made-up circuits) |
 
 ---
 
@@ -388,10 +422,10 @@ One submission can win one track prize plus at most one bonus.
 
 | Criterion (20% each) | How Totality scores |
 |---|---|
-| **Technical implementation** | Standards-first parser plus AI fallback with validated source spans. Notice lifecycle. Multi-path sweep-line engine with shared elements. Computed safe-window finder. Shared-risk inference. Async queue. Forge SQL. Accuracy corpus and unit tests. |
+| **Technical implementation** | Works on any data, not a hardcoded demo path (judges can type in their own site and notices). Standards-first parser plus AI fallback with validated source spans. Notice lifecycle. Multi-path sweep-line engine with shared elements. Computed safe-window finder. Shared-risk inference. Async queue. Forge SQL. Accuracy corpus and unit tests. |
 | **Design** | Signature timeline, site diagram with scrubber, what-if drag, source view. Atlaskit and tokens, dark mode, accessible levels, every state designed. |
 | **Potential impact** | Every multi-site network team gets carrier notices. Uses the team's existing JSM incidents and changes. Industry-standard format. Quotes from engineers (to do). |
-| **Innovation** | First app to detect dark windows across carriers **and** false diversity inside the ticketing tool. Computed safe windows. No telecom entry in the 2023–2026 galleries. |
+| **Innovation** | First app to detect dark windows across carriers **and** false diversity inside the ticketing tool. Computed safe windows. Clearly differs from existing open-source parsers, which only turn notices into data (Devpost outline item 7). No telecom entry in the 2023–2026 galleries. |
 | **Presentation** | One story (Chicago), a hands-on judge moment, numbers matching across every surface, under 5 minutes. |
 
 ## 12. "How they won" principles
@@ -403,7 +437,7 @@ One submission can win one track prize plus at most one bonus.
 | 3. Feels native | Email channel, requests, change management, incidents, workflow gate, Rovo, Confluence: JSM's own IT service management flow |
 | 4. Visible technical depth | Source spans, lifecycle strip, site diagram, safe-window finder, accuracy score: all on screen |
 | 5. Small scope | One user, one question. Extras are on the cut line. |
-| 6. Easy for judges to try | One-click demo data, a 5-step guide, the drag-to-green moment |
+| 6. Easy for judges to try | One-click demo data, a 6-step guide, the drag-to-green moment, and "try your own data" |
 | 7. AI on real structure | AI only extracts and words emails. The engine decides. |
 | 8. Differentiated | No rival in telecom, and false-diversity detection is unique |
 
@@ -435,6 +469,9 @@ One submission can win one track prize plus at most one bonus.
 | AI cost from judges | One call per free-text notice, cached, cheapest model, short input |
 | Preview features change | Validator and MCP are on the cut line |
 | Too many features to polish | Follow the priority order strictly, and polish P0 before P1 |
+| Judges test beyond the demo story | No demo-specific code, Paste a notice, and smoke step 6 on hand-made data |
+| Atlassian moves the entry to another track | Frame everything as network-operations expertise. The app still scores on the same 5 criteria in any track. |
+| Video breaks the trademark or music rules | Carrier A/B/C only, no logos, no copyrighted music |
 
 ## 15. Not doing (and why)
 
