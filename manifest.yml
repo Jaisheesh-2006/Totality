@@ -1,0 +1,83 @@
+modules:
+  jira:globalPage:
+    - key: jira-global-page
+      resource: main-ui-kit/entry
+      resolver:
+        function: resolver
+      render: native
+      title: Totality
+  jira:issuePanel:
+    - key: jira-issue-panel
+      resource: main-ui-kit/entry-2
+      resolver:
+        function: resolver-2
+      render: native
+      title: Totality
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  trigger:
+    - key: issue-created
+      function: on-issue-created
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
+  consumer:
+    - key: ticket-consumer
+      queue: ticket-queue
+      function: on-ticket-queued
+  sql:
+    - key: main
+      engine: mysql
+  llm:
+    - key: main-llm
+      model:
+        - claude
+  rovo:agent:
+    - key: totality-agent
+      name: Totality
+      description: Finds the times when every internet path to a site is down at once.
+      prompt: |
+        You are the Totality agent. Right now you only test the connection to the app.
+        When the user asks whether Totality is connected, or about the current ticket,
+        always call the check-ticket-link action, then report exactly what it returned.
+        Never state a ticket key that the action did not return.
+      conversationStarters:
+        - Is Totality connected to this ticket?
+      actions:
+        - check-ticket-link
+  action:
+    - key: check-ticket-link
+      name: Check ticket link
+      function: check-ticket-link
+      actionVerb: GET
+      description: Checks that the Totality app is connected and reports which ticket is open. Use it when the user asks if Totality is connected or which ticket this is.
+  function:
+    - key: resolver
+      handler: jira-global-page.handler
+    - key: resolver-2
+      handler: jira-issue-panel.handler
+    - key: on-issue-created
+      handler: jira-events.onIssueCreated
+    - key: on-ticket-queued
+      handler: jira-events.onTicketQueued
+      timeoutSeconds: 120
+    - key: check-ticket-link
+      handler: rovo-actions.checkTicketLink
+resources:
+  - key: main-ui-kit
+    path: src/frontend/main-ui-kit
+    entry:
+      entry: jira-global-page.jsx
+      entry-2: jira-issue-panel.jsx
+  - key: timeline
+    path: static/timeline/build
+permissions:
+  scopes:
+    - read:jira-work
+    - storage:app
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/e4a80814-2ede-457b-9fa8-e996815fb464

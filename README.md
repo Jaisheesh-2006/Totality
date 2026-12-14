@@ -16,3 +16,19 @@ A Forge app for Jira Service Management (JSM). Codegeist 2026, Specialized Indus
   - A Rovo agent, MCP, and Confluence runbooks.
 
 The full build plan (rules, Atlassian mapping, feature priority, tests, design and presentation) is in [PLAN.md](PLAN.md).
+
+## Getting started
+
+[docs/TEAM.md](docs/TEAM.md) says what is built, who does what, and which decisions are still open.
+
+You need Node 24 (not 26) and the Forge CLI (`npm install -g @forge/cli`).
+
+```
+npm install
+npm test
+forge login
+npm run deploy
+forge install
+```
+
+`npm run deploy` builds the timeline first, then deploys to your own development environment.
