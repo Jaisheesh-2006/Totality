@@ -19,7 +19,7 @@ Update the status table whenever you finish something.
 | Draggable bar | `static/timeline/src/` | Works, also inside Jira |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
-| "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. Still to check: opening it as a non-admin |
+| "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
 | Saving notices, real timeline, ticket panel, agent questions | | Not started |
 
 The app in Jira shows your network and the checks. Delete `src/checks/` before the production deploy, with its

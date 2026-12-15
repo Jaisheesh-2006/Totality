@@ -217,17 +217,24 @@ export const NetworkTab = () => {
   return (
     <Box paddingBlock="space.200" xcss={FULL_WIDTH}>
       <Stack space="space.400">
-        {!canEdit && (
+        {!canEdit && !isEmpty && (
           <SectionMessage title="You can look, but not change"><Text>Only Jira admins can change the network. Ask one to add or correct something.</Text></SectionMessage>
         )}
-        {isEmpty ? (
+        {isEmpty && !canEdit && (
+          <EmptyState
+            header="No network yet"
+            description="A Jira admin needs to add your sites and internet circuits first. After that, you can see them here."
+          />
+        )}
+        {isEmpty && canEdit && (
           <EmptyState
             header="Tell Totality about your network"
             description="Add each site and the internet circuits that reach it. Totality uses them to see when maintenance would take a site offline."
-            primaryAction={canEdit ? <Button appearance="primary" onClick={() => edit('site', null)}>Add your first site</Button> : undefined}
-            secondaryAction={canEdit ? importButton : undefined}
+            primaryAction={<Button appearance="primary" onClick={() => edit('site', null)}>Add your first site</Button>}
+            secondaryAction={importButton}
           />
-        ) : (
+        )}
+        {!isEmpty && (
           <>
             <Inline spread="space-between" alignBlock="center">
               <Heading as="h2" size="medium">Your network</Heading>
