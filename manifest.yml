@@ -48,7 +48,7 @@ modules:
   action:
     - key: check-ticket-link
       name: Check ticket link
-      function: check-ticket-link
+      function: on-check-ticket-link
       actionVerb: GET
       description: Checks that the Totality app is connected and reports which ticket is open. Use it when the user asks if Totality is connected or which ticket this is.
   function:
@@ -61,7 +61,7 @@ modules:
     - key: on-ticket-queued
       handler: jira-events.onTicketQueued
       timeoutSeconds: 120
-    - key: check-ticket-link
+    - key: on-check-ticket-link
       handler: rovo-actions.checkTicketLink
 resources:
   - key: main-ui-kit
