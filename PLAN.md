@@ -110,8 +110,8 @@ A level always has an icon and a word as well as a colour.
 - Decisions live in `src/core`, each with a test.
 - All screens and the agent call the same engine, so the numbers always match.
 - No code may check for demo data or demo IDs. Judges will test with their own.
-- One branch and one pull request per phase, or smaller. Never commit to `main`.
-- **Gate before every merge:** `npm test` passes, `npm run build` then `forge lint` is clean, and the phase's "Done when" works on the development site.
+- Commit and push straight to `main`, in small commits. Pull first, and never force-push.
+- **Before every push:** `npm test` passes, and `npm run build` then `forge lint` is clean. **Before starting the next phase:** the "Done when" works on the development site.
 - Run `forge` commands in PowerShell, never Git Bash.
 - Made-up carriers only.
 

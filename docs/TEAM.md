@@ -99,9 +99,9 @@ Every screen and the agent pass that to `findBlackouts` and `findSafeWindows`, s
 ## Rules
 
 1. **Decisions go in `src/core` with a test.** AI only reads emails and writes wording. It never calculates.
-2. **Never commit straight to `main`.** Make a branch, open a pull request, and let the other person look.
-   Run `npm test` first. `main` must always deploy.
-3. `manifest.yml` and `package.json` are the files we will collide on. Pull first, keep the change small, merge fast.
+2. **Push straight to `main`.** No branches or pull requests. Pull first, and never force-push.
+   Run `npm test` before every push. `main` must always deploy.
+3. `manifest.yml` and `package.json` are the files we will collide on. Pull first, keep the change small, push soon.
 4. **No passwords or API tokens** in the repo, in chat or in a prompt.
 5. Fictional carriers only. No real company names or logos.
 
@@ -123,8 +123,7 @@ Daily routine:
 git checkout main
 git pull
 npm install
-git checkout -b short-name-of-the-work
 npm test
 npm run deploy
-git push -u origin short-name-of-the-work
+git push
 ```

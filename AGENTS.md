@@ -33,7 +33,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - Add a scope only when an API strictly needs it
 - Don't add dependencies without saying why
 - Never run `forge create` or `forge register`; never deploy with `--no-verify` unless asked
-- Never commit straight to `main`: branch, then pull request
+- Work directly on `main`: no branches or pull requests. Pull first, pass `npm test`, then push. Never force-push
 - Never put API tokens or passwords in the project folder, chat or a prompt, and never commit `.env*`; the person logs in with `forge login` themselves
 - Fictional carriers only, no real names or logos
 
