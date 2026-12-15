@@ -1,0 +1,56 @@
+// What the "Notices" tab can ask the backend to do: choose the project that holds the
+// notices, and turn pasted text into a ticket.
+import { loadPortfolio } from '../db/portfolio.js';
+import { getNoticeProject, setNoticeProject } from '../db/settings.js';
+import { isReady, queueSetup } from '../db/setup.js';
+import { createTicket, readProject } from '../ingest/jira.js';
+import { queueTicket } from '../ingest/process-ticket.js';
+import { readNotice } from '../ingest/read-notice.js';
+import { isJiraAdmin } from './permissions.js';
+
+const MAX_TEXT = 30000; // Jira allows 32,767 characters in a description.
+
+const refuse = (message) => ({ ok: false, message });
+
+async function getNoticeSetup() {
+  if (!(await isReady())) {
+    await queueSetup();
+    return { ready: false };
+  }
+  const [project, canChoose, { circuits }] = await Promise.all([getNoticeProject(), isJiraAdmin(), loadPortfolio()]);
+  return { ready: true, project, canChoose, hasCircuits: circuits.length > 0 };
+}
+
+async function saveNoticeProject({ payload }) {
+  if (!(await isJiraAdmin())) return refuse('Only Jira admins can choose the project.');
+  const { projectId, issueTypeId } = payload ?? {};
+  const project = await readProject(String(projectId));
+  // Comments stay hidden from customers only in a service project.
+  if (!project?.isServiceDesk) return refuse('Choose a Jira Service Management project.');
+  if (!project.issueTypeIds.includes(issueTypeId)) return refuse('Choose a work type of this project.');
+  await setNoticeProject({ id: project.id, key: project.key, name: project.name, issueTypeId });
+  return { ok: true };
+}
+
+async function pasteNotice({ payload }) {
+  const text = typeof payload?.text === 'string' ? payload.text : '';
+  if (!text.trim()) return refuse('Paste the text of a notice first.');
+  if (text.length > MAX_TEXT) return refuse(`This text is too long. Totality can read up to ${MAX_TEXT} characters.`);
+  const project = await getNoticeProject();
+  if (!project) return refuse('A Jira admin must choose a project for notices first.');
+
+  const [notice] = await readNotice({ text, icsFiles: [] });
+  const name = [notice?.provider, notice?.maintenanceId].filter(Boolean).join(' ');
+  // Jira refuses titles with line breaks or over 255 characters.
+  const summary = `Maintenance notice${name && `: ${name}`}`.replace(/\s+/g, ' ').slice(0, 200);
+  const issueKey = await createTicket({ projectId: project.id, issueTypeId: project.issueTypeId, summary, text });
+  // Our own tickets do not reach the trigger (ignoreSelf in manifest.yml).
+  await queueTicket({ issueKey, pasted: true });
+  return { ok: true, issueKey, isStandard: Boolean(notice) };
+}
+
+export function defineNotices(resolver) {
+  resolver.define('getNoticeSetup', getNoticeSetup);
+  resolver.define('saveNoticeProject', saveNoticeProject);
+  resolver.define('pasteNotice', pasteNotice);
+}

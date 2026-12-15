@@ -1,0 +1,12 @@
+From: Bluepeak Telecom Planned Works <works@bluepeak.example>
+Subject: CHG-56102 | Service affecting | 21-Jan-2027
+
+Hi team,
+
+Ticket CHG-56102. We'll be moving BP-PUN-7741 onto a new line card.
+
+When: 21-Jan-2027 23:30 IST to 22-Jan-2027 02:30 IST
+Effect: the link will be unavailable until the work is finished.
+
+Thanks
+Bluepeak Telecom Planned Works

@@ -51,4 +51,29 @@ export const MIGRATIONS = [
     reason VARCHAR(100) NOT NULL,
     demo BOOLEAN NOT NULL DEFAULT FALSE
   )`],
+  // `notice` is the whole notice as JSON; the other columns are only for searching.
+  // A notice that waits for a person has no maintenance_key, so it can never take the
+  // place of the accepted one.
+  ['v006_notices', `CREATE TABLE IF NOT EXISTS notices (
+    id VARCHAR(100) PRIMARY KEY,
+    maintenance_key VARCHAR(255),
+    reference_key VARCHAR(255),
+    issue_key VARCHAR(100) NOT NULL,
+    needs_review BOOLEAN NOT NULL,
+    end_utc BIGINT,
+    notice MEDIUMTEXT NOT NULL,
+    demo BOOLEAN NOT NULL DEFAULT FALSE,
+    UNIQUE (maintenance_key)
+  )`],
+  // What each ticket did to a notice, and what the notice said before.
+  ['v007_notice_history', `CREATE TABLE IF NOT EXISTS notice_history (
+    notice_id VARCHAR(100) NOT NULL,
+    issue_key VARCHAR(100) NOT NULL,
+    change_type VARCHAR(20) NOT NULL,
+    old_start_utc BIGINT,
+    old_end_utc BIGINT,
+    old_status VARCHAR(20),
+    at_utc BIGINT NOT NULL,
+    PRIMARY KEY (notice_id, issue_key, change_type)
+  )`],
 ];

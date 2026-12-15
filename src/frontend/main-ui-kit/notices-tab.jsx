@@ -1,0 +1,220 @@
+// "Notices": where carrier emails arrive, and a box to paste one by hand.
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Box, Button, ErrorMessage, Heading, HelperMessage, Inline, Label, Link, LoadingButton, SectionMessage, Select,
+  Spinner, Stack, Text, TextArea, xcss,
+} from '@forge/react';
+import { invoke, requestJira } from '@forge/bridge';
+import { errorMessage } from './network-words';
+
+const FULL_WIDTH = xcss({ width: '100%' });
+
+const option = ({ id, name }) => ({ value: id, label: name });
+
+async function getJson(path) {
+  const response = await requestJira(path);
+  if (!response.ok) throw new Error(`Jira answered ${response.status}`);
+  return response.json();
+}
+
+// Jira gives 50 projects at a time.
+async function loadServiceProjects() {
+  const projects = [];
+  for (let page = { isLast: false }; !page.isLast;) {
+    page = await getJson(`/rest/api/3/project/search?typeKey=service_desk&orderBy=name&startAt=${projects.length}`);
+    projects.push(...page.values);
+    if (page.values.length === 0) break;
+  }
+  return projects.map(option);
+}
+
+const loadWorkTypes = async (projectId) =>
+  (await getJson(`/rest/api/3/project/${projectId}`)).issueTypes.filter((type) => !type.subtask).map(option);
+
+const ChooseProject = ({ saved, onSaved, onCancel }) => {
+  const [projects, setProjects] = useState(null);
+  const [workTypes, setWorkTypes] = useState([]);
+  const [project, setProject] = useState(null);
+  const [workType, setWorkType] = useState(null);
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState(null);
+
+  const pick = async (choice) => {
+    setProject(choice);
+    setWorkType(null);
+    setWorkTypes([]);
+    setProblem(null);
+    try {
+      const types = await loadWorkTypes(choice.value);
+      setWorkTypes(types);
+      setWorkType(types.find((type) => type.value === saved?.issueTypeId) ?? null);
+    } catch (error) {
+      setProblem(`Could not load the work types: ${errorMessage(error)}`);
+    }
+  };
+
+  useEffect(() => {
+    loadServiceProjects()
+      .then((list) => {
+        setProjects(list);
+        const current = list.find((item) => item.value === saved?.id);
+        if (current) pick(current);
+      })
+      .catch((error) => {
+        setProjects([]);
+        setProblem(`Could not load your projects: ${errorMessage(error)}`);
+      });
+  }, []);
+
+  const save = async () => {
+    setRunning(true);
+    try {
+      const answer = await invoke('saveNoticeProject', { projectId: project.value, issueTypeId: workType.value });
+      if (answer.ok) await onSaved();
+      else setProblem(answer.message);
+    } catch (error) {
+      setProblem(`Could not save: ${errorMessage(error)}`);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h3" size="small">Where do carrier notices arrive?</Heading>
+      <Text>Totality reads every new ticket in this project and ignores all others. It answers with internal comments, which customers cannot see.</Text>
+      <Box>
+        <Label labelFor="project">Service project</Label>
+        <Select inputId="project" options={projects ?? []} value={project} isLoading={!projects} onChange={pick} />
+        {projects?.length === 0 && !problem && <ErrorMessage>You have no Jira Service Management project yet. Create one first.</ErrorMessage>}
+      </Box>
+      <Box>
+        <Label labelFor="work-type">Work type for pasted notices</Label>
+        <Select inputId="work-type" options={workTypes} value={workType} isDisabled={workTypes.length === 0} onChange={setWorkType} />
+        <HelperMessage>Choose one that needs only a title and a description.</HelperMessage>
+      </Box>
+      {problem && <SectionMessage appearance="error"><Text>{problem}</Text></SectionMessage>}
+      <Inline space="space.100">
+        <LoadingButton appearance="primary" isLoading={running} isDisabled={!project || !workType} onClick={save}>Save</LoadingButton>
+        {saved && <Button appearance="subtle" onClick={onCancel}>Cancel</Button>}
+      </Inline>
+    </Stack>
+  );
+};
+
+const PasteNotice = () => {
+  const [text, setText] = useState('');
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const [created, setCreated] = useState(null); // { issueKey, isStandard }
+
+  const send = async () => {
+    setRunning(true);
+    setProblem(null);
+    setCreated(null);
+    try {
+      const answer = await invoke('pasteNotice', { text });
+      if (answer.ok) {
+        setCreated(answer);
+        setText('');
+      } else {
+        setProblem(answer.message);
+      }
+    } catch (error) {
+      setProblem(`Could not create the ticket: ${errorMessage(error)}`);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h3" size="small">Paste a notice</Heading>
+      <Box>
+        <Label labelFor="notice-text">Text of the email or of its .ics file</Label>
+        <TextArea id="notice-text" value={text} isMonospaced minimumRows={8} onChange={(event) => setText(event.target.value)} />
+      </Box>
+      {problem && <SectionMessage appearance="error"><Text>{problem}</Text></SectionMessage>}
+      {created && (
+        <SectionMessage appearance="success" title="Ticket created">
+          <Text>
+            <Link href={`/browse/${created.issueKey}`} openNewTab>{created.issueKey}</Link>
+            {created.isStandard
+              ? ' is being read now. The result appears there as a comment within a minute.'
+              : ' is not in the standard format, so the Totality agent must read it. Open the ticket and press "Read this notice" in the Totality panel.'}
+          </Text>
+        </SectionMessage>
+      )}
+      <Inline>
+        <LoadingButton appearance="primary" isLoading={running} isDisabled={!text.trim()} onClick={send}>Create ticket</LoadingButton>
+      </Inline>
+    </Stack>
+  );
+};
+
+export const NoticesTab = () => {
+  const [setup, setSetup] = useState(null); // { ready, project, canChoose, hasCircuits }
+  const [problem, setProblem] = useState(null);
+  const [choosing, setChoosing] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      setSetup(await invoke('getNoticeSetup'));
+      setProblem(null);
+    } catch (error) {
+      setProblem(errorMessage(error));
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  if (!setup && !problem) return <Spinner label="Loading notices" />;
+  if (problem || !setup.ready) {
+    return (
+      <Box paddingBlock="space.200" xcss={FULL_WIDTH}>
+        <Stack space="space.200" alignInline="start">
+          {problem
+            ? <SectionMessage appearance="error" title="Could not load this page"><Text>{problem}</Text></SectionMessage>
+            : <SectionMessage title="Setting up"><Text>Totality is preparing its database. Try again in a minute.</Text></SectionMessage>}
+          <Button onClick={refresh}>Try again</Button>
+        </Stack>
+      </Box>
+    );
+  }
+
+  const { project, canChoose, hasCircuits } = setup;
+  const finishChoosing = async () => {
+    await refresh();
+    setChoosing(false);
+  };
+
+  return (
+    <Box paddingBlock="space.200" xcss={FULL_WIDTH}>
+      <Stack space="space.400">
+        <Heading as="h2" size="medium">Notices</Heading>
+        {!hasCircuits && (
+          <SectionMessage appearance="warning" title="Add your network first">
+            <Text>Totality cannot match a notice until your circuits are saved under Your network.</Text>
+          </SectionMessage>
+        )}
+        {!project && !canChoose && (
+          <SectionMessage title="Not ready yet"><Text>A Jira admin must first choose the project where carrier notices arrive.</Text></SectionMessage>
+        )}
+        {canChoose && (!project || choosing) && (
+          <ChooseProject saved={project} onSaved={finishChoosing} onCancel={() => setChoosing(false)} />
+        )}
+        {project && !choosing && (
+          <>
+            <Inline space="space.200" alignBlock="center">
+              <Text>{`Totality reads every new ticket in ${project.name} (${project.key}).`}</Text>
+              {canChoose && <Button spacing="compact" onClick={() => setChoosing(true)}>Change project</Button>}
+            </Inline>
+            <PasteNotice />
+          </>
+        )}
+      </Stack>
+    </Box>
+  );
+};

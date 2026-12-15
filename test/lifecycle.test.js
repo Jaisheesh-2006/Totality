@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyUpdate, keepKnownFacts, maintenanceKey } from '../src/core/lifecycle.js';
+import { classifyUpdate, findSaved, keepKnownFacts, maintenanceKey } from '../src/core/lifecycle.js';
 
 const base = {
   provider: 'northwind.example',
@@ -127,4 +127,47 @@ test('closing only some of the circuits goes to a person', () => {
       { change: expected, apply: true },
     );
   }
+});
+
+// --- Finding the saved notice that an incoming one is about ---
+
+const savedItem = (id, changes = {}) => {
+  const notice = { ...base, ...changes };
+  return { id, key: maintenanceKey(notice), notice };
+};
+const OTHER = 'bluepeak.example';
+
+test('finds the saved notice about the same maintenance', () => {
+  const one = [savedItem('w1')];
+  const sameId = [savedItem('w1', { circuitRefs: ['A'] }), savedItem('w2', { provider: OTHER, circuitRefs: ['B'] })];
+  for (const [name, saved, incoming, id, unsure = false] of [
+    ['nothing saved', [], {}, null],
+    ['same carrier and ID', one, {}, 'w1'],
+    ['capitals and outer spaces', one, { provider: ' NORTHWIND.example', maintenanceId: ' mx-1234 ' }, 'w1'],
+    ['same carrier, no circuit in common', one, { circuitRefs: ['Z'] }, 'w1'],
+    ['same carrier, no circuits given', one, { circuitRefs: [] }, 'w1'],
+    ['other ID', one, { maintenanceId: 'MX-1235' }, null],
+    ['other carrier name, circuit in common', one, { provider: 'Northwind Fiber', circuitRefs: ['Z', ' b '] }, 'w1'],
+    ['no carrier, circuit in common', one, { provider: null }, 'w1'],
+    ['other carrier, no circuit in common', one, { provider: OTHER, circuitRefs: ['Z'] }, null],
+    ['other carrier, no circuits given', one, { provider: OTHER, circuitRefs: [] }, null],
+    ['other carrier and ID, circuit in common', one, { provider: OTHER, maintenanceId: 'MX-9' }, null],
+    ['same carrier wins over a circuit in common', sameId, { circuitRefs: ['B'] }, 'w1'],
+    ['same carrier wins, in the other order', sameId.toReversed(), { circuitRefs: ['B'] }, 'w1'],
+    ['two fit by circuit only', sameId, { provider: 'harbor.example' }, null, true],
+    ['one of two fits by circuit', sameId, { provider: 'harbor.example', circuitRefs: ['B'] }, 'w2'],
+    ['no ID', one, { maintenanceId: null }, null],
+    ['empty ID', one, { maintenanceId: '  ' }, null],
+    ['no ID on either side', [savedItem('w1', { maintenanceId: null })], { maintenanceId: null }, null],
+  ]) {
+    const found = findSaved(saved, { ...base, ...incoming });
+    assert.equal(found.current?.id ?? null, id, name);
+    assert.equal(found.unsure, unsure, name);
+  }
+});
+
+test('finds it by the carrier name it was first saved under', () => {
+  // A later notice from the same carrier used another spelling, so the saved notice no longer has the first one.
+  const saved = [{ ...savedItem('w1'), notice: { ...base, provider: 'Northwind Fiber' } }];
+  assert.equal(findSaved(saved, { ...base, circuitRefs: [] }).current?.id, 'w1');
 });

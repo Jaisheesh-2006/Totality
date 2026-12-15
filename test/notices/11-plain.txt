@@ -1,0 +1,19 @@
+Subject: Planned maintenance NWF-80330 - action may be required
+
+Dear customer,
+
+Northwind Fiber will carry out planned maintenance on our Leeds metro ring.
+
+  Reference:         NWF-80330
+  Circuit affected:  NW-LEE-014
+  Start:             Tuesday 19 January 2027, 23:00
+  End:               Wednesday 20 January 2027, 03:00
+  All times are UK local time (Europe/London).
+
+Your service will be fully down for the whole of the window while we replace
+a damaged section of cable.
+
+We apologise for any inconvenience.
+
+Northwind Fiber Network Operations Centre
+noc@northwind.example

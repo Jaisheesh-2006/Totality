@@ -13,16 +13,19 @@ Update the status table whenever you finish something.
 | Headline numbers | `src/core/summary.js` | Done, tested |
 | Find safe times | `src/core/safe-window.js` | Done, tested |
 | Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. Real Rovo read the sample email correctly, before the `status` input was added (15 Dec); not retried since |
-| Rovo agent reads a free-text ticket | `src/checks/rovo-check.js`, `manifest.yml` | Works on one sample email. Saves nothing yet |
+| Matching references, wording of results | `src/core/match-refs.js`, `src/core/outcome-text.js` | Done, tested |
+| Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Built. Saving is tested; the ticket job is not tried on a site yet |
+| Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Built, not tried on a site yet |
+| "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Built, not tried on a site yet |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
-| 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec. Results are in PLAN.md, Phase 0 |
+| 10 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Three were removed when phase 3 replaced them |
 | Draggable bar | `static/timeline/src/` | Works, also inside Jira |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
-| Saving notices, real timeline, ticket panel, agent questions | | Not started |
+| Real timeline, rest of the ticket panel, agent questions | | Not started |
 
-The app in Jira shows your network and the checks. Delete `src/checks/` before the production deploy, with its
+The app in Jira shows your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
 All permissions are in the manifest (15 Dec): deploying it needs `forge deploy --approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade` on your site.
@@ -103,8 +106,8 @@ and `checkReading()`, in the same shape:
 { sites, parts, circuits, windows, freezes }
 ```
 
-It works today, with `windows` empty until notices are saved. `demoPortfolio(Date.now())` in `src/demo/portfolio.js`
-returns the same shape with made-up maintenance, so build screens against it until then.
+It works today. `demoPortfolio(Date.now())` in `src/demo/portfolio.js`
+returns the same shape with made-up maintenance, so screens can be built against it.
 
 Every screen and the agent pass that to `findRisks`, `summarise` and `findSafeWindows`, so the numbers always match.
 

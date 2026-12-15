@@ -1,0 +1,9 @@
+site,time zone,allowed from,allowed to,carrier,reference,shared parts
+Leeds warehouse,Europe/London,22,6,Northwind Fiber,NW-LEE-014,Canal Street duct
+Leeds warehouse,Europe/London,22,6,Bluepeak Telecom,BP-LEE-220,Canal Street duct; Leeds exchange
+Leeds warehouse,Europe/London,22,6,Harbor Networks,HN-LEE-310,
+Pune office,Asia/Kolkata,22,5,Northwind Fiber,NW-PUN-001,
+Pune office,Asia/Kolkata,22,5,Bluepeak Telecom,BP-PUN-7741,Pune exchange
+Pune office,Asia/Kolkata,22,5,Bluepeak Telecom,BP-PUN-7742,Pune exchange
+Austin data centre,America/Chicago,23,5,Harbor Networks,HN-AUS-501,Riverside landing station
+Austin data centre,America/Chicago,23,5,Harbor Networks,HN-AUS-502,

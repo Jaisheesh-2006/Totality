@@ -1,0 +1,12 @@
+Subject: [Bluepeak Telecom] Capacity work CHG-56240
+
+Bluepeak Telecom is adding capacity to its northern backbone.
+
+Reference: CHG-56240
+Service: BP-LEE-220
+Window: 2027-01-27 00:30 to 2027-01-27 04:30 UTC
+
+Your service will stay up. You may notice higher latency and some packet loss
+while traffic takes a longer route. We do not expect an outage.
+
+Questions? Reply to this email and quote CHG-56240.

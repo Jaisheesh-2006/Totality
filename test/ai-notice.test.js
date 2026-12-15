@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkReading } from '../src/core/ai-notice.js';
-import { SAMPLE_EMAIL, SAMPLE_EXPECTED } from '../src/checks/sample-email.js';
+import { SAMPLE_EMAIL, SAMPLE_EXPECTED } from './fixtures/sample-email.js';
 
 const good = {
   provider: 'Bluepeak Telecom',

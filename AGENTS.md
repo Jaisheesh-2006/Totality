@@ -8,7 +8,9 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 ## Repo map
 - src/core — the decisions (parsing, lifecycle, clash engine, safe times, time zones); plain functions with tests
 - src/db — Forge SQL tables, saving and loading; the only code that talks to the database
-- src/demo — made-up sites and maintenance, in the shape `loadPortfolio()` will return
+- src/ingest — from a ticket to a saved notice: the queue job, the Jira calls, reading and saving
+- src/rovo — what the Rovo agent can call
+- src/demo — made-up sites and maintenance, in the shape `loadPortfolio()` returns
 - src/checks — temporary platform checks; delete before the production deploy
 - src/frontend/main-ui-kit — UI Kit screens (global page, issue panel)
 - src/resolvers, src/*.js — backend handlers named in `manifest.yml`

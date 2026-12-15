@@ -1,0 +1,142 @@
+{
+  "01-plain.ics": { "notices": [
+    { "provider": "northwind.example", "maintenanceId": "NWF-70211", "circuitRefs": ["NW-LEE-014"], "start": "2027-01-12T22:00:00.000Z", "end": "2027-01-13T02:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+  ] },
+  "02-reschedule.ics": { "notices": [
+    { "provider": "northwind.example", "maintenanceId": "NWF-70211", "circuitRefs": ["NW-LEE-014"], "start": "2027-01-14T22:00:00.000Z", "end": "2027-01-15T02:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+  ] },
+  "03-cancellation.ics": { "notices": [
+    { "provider": "northwind.example", "maintenanceId": "NWF-70211", "circuitRefs": ["NW-LEE-014"], "start": "2027-01-14T22:00:00.000Z", "end": "2027-01-15T02:00:00.000Z", "impact": "OUTAGE", "status": "CANCELLED", "hasProblems": false }
+  ] },
+  "04-several-circuits.ics": { "notices": [
+    { "provider": "bluepeak.example", "maintenanceId": "CHG-55810", "circuitRefs": ["BP-LEE-220", "BP-PUN-7741", "BP-PUN-7742"], "start": "2027-01-16T00:30:00.000Z", "end": "2027-01-16T04:15:00.000Z", "impact": "REDUCED-REDUNDANCY", "status": "CONFIRMED", "hasProblems": false }
+  ] },
+  "05-local-times.ics": { "notices": [
+    { "provider": "bluepeak.example", "maintenanceId": "CHG-55833", "circuitRefs": ["BP-PUN-7741"], "start": "2027-01-19T18:00:00.000Z", "end": "2027-01-19T23:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+  ] },
+  "06-missing-time-zone.ics": { "notices": [
+    { "provider": "harbor.example", "maintenanceId": "HBR-2027-0040", "circuitRefs": ["HN-AUS-502"], "start": null, "end": null, "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": true }
+  ] },
+  "07-missing-maintenance-id.ics": { "notices": [
+    { "provider": "northwind.example", "maintenanceId": null, "circuitRefs": ["NW-PUN-001"], "start": "2027-01-22T23:00:00.000Z", "end": "2027-01-23T01:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": true }
+  ] },
+  "08-two-events.ics": { "notices": [
+    { "provider": "harbor.example", "maintenanceId": "HBR-2027-0051", "circuitRefs": ["HN-AUS-501"], "start": "2027-01-24T07:00:00.000Z", "end": "2027-01-24T09:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false },
+    { "provider": "harbor.example", "maintenanceId": "HBR-2027-0052", "circuitRefs": ["HN-AUS-502"], "start": "2027-01-25T07:00:00.000Z", "end": "2027-01-25T09:00:00.000Z", "impact": "DEGRADED", "status": "IN-PROCESS", "hasProblems": false }
+  ] },
+  "09-tentative.ics": { "notices": [
+    { "provider": "harbor.example", "maintenanceId": "HBR-2027-0060", "circuitRefs": ["HN-LEE-310"], "start": "2027-01-28T22:00:00.000Z", "end": "2027-01-29T00:00:00.000Z", "impact": "NO-IMPACT", "status": "TENTATIVE", "hasProblems": false }
+  ] },
+  "10-unknown-circuit-folded-lines.ics": { "notices": [
+    { "provider": "harbor.example", "maintenanceId": "HBR-2027-0033-RIVERSIDE-LANDING-STATION-AMPLIFIER-REPLACEMENT-PHASE-2", "circuitRefs": ["HN-AUS-501", "HN-ZZZ-999"], "start": "2027-01-26T06:00:00.000Z", "end": "2027-01-26T09:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+  ] },
+
+  "11-plain.txt": {
+    "notices": [
+      { "provider": "Northwind Fiber", "maintenanceId": "NWF-80330", "circuitRefs": ["NW-LEE-014"], "start": "2027-01-19T23:00:00.000Z", "end": "2027-01-20T03:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Northwind Fiber",
+      "maintenance_id": "NWF-80330",
+      "circuit_refs": "NW-LEE-014",
+      "start": "2027-01-19T23:00 | Tuesday 19 January 2027, 23:00",
+      "end": "2027-01-20T03:00 | Wednesday 20 January 2027, 03:00",
+      "time_zone": "Europe/London | UK local time (Europe/London)",
+      "impact": "OUTAGE | Your service will be fully down for the whole of the window"
+    }
+  },
+  "12-reschedule.txt": {
+    "notices": [
+      { "provider": "Northwind Fiber", "maintenanceId": "NWF-80330", "circuitRefs": ["NW-LEE-014"], "start": "2027-01-26T23:00:00.000Z", "end": "2027-01-27T03:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Northwind Fiber",
+      "maintenance_id": "NWF-80330",
+      "circuit_refs": "NW-LEE-014",
+      "start": "2027-01-26T23:00 | begin on Tuesday 26 January 2027 at 23:00",
+      "end": "2027-01-27T03:00 | finish by 03:00 on Wednesday 27 January 2027",
+      "time_zone": "Europe/London | UK local time, Europe/London",
+      "impact": "OUTAGE | a complete loss of service throughout"
+    }
+  },
+  "13-cancellation.txt": {
+    "notices": [
+      { "provider": "Northwind Fiber", "maintenanceId": "NWF-80330", "circuitRefs": ["NW-LEE-014"], "start": null, "end": null, "impact": null, "status": "CANCELLED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Northwind Fiber",
+      "maintenance_id": "NWF-80330",
+      "circuit_refs": "NW-LEE-014",
+      "status": "CANCELLED | has been cancelled"
+    }
+  },
+  "14-ambiguous-time-zone.txt": {
+    "notices": [
+      { "provider": "Bluepeak Telecom", "maintenanceId": "CHG-56102", "circuitRefs": ["BP-PUN-7741"], "start": null, "end": null, "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": true }
+    ],
+    "reading": {
+      "provider": "Bluepeak Telecom",
+      "maintenance_id": "CHG-56102",
+      "circuit_refs": "BP-PUN-7741",
+      "start": "2027-01-21T23:30 | 21-Jan-2027 23:30 IST",
+      "end": "2027-01-22T02:30 | 22-Jan-2027 02:30 IST",
+      "impact": "OUTAGE | the link will be unavailable until the work is finished"
+    }
+  },
+  "15-several-circuits.txt": {
+    "notices": [
+      { "provider": "Harbor Networks", "maintenanceId": "HBR-2027-0061", "circuitRefs": ["HN-AUS-501", "HN-AUS-502", "HN-LEE-310"], "start": "2027-01-23T07:00:00.000Z", "end": "2027-01-23T11:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Harbor Networks",
+      "maintenance_id": "HBR-2027-0061",
+      "circuit_refs": "HN-AUS-501, HN-AUS-502, HN-LEE-310",
+      "start": "2027-01-23T01:00 | 01/23/2027 1:00 AM",
+      "end": "2027-01-23T05:00 | 01/23/2027 5:00 AM",
+      "time_zone": "America/Chicago | US Central Time (America/Chicago)",
+      "impact": "OUTAGE | hard down, up to 4 hours"
+    }
+  },
+  "16-degraded.txt": {
+    "notices": [
+      { "provider": "Bluepeak Telecom", "maintenanceId": "CHG-56240", "circuitRefs": ["BP-LEE-220"], "start": "2027-01-27T00:30:00.000Z", "end": "2027-01-27T04:30:00.000Z", "impact": "DEGRADED", "status": "CONFIRMED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Bluepeak Telecom",
+      "maintenance_id": "CHG-56240",
+      "circuit_refs": "BP-LEE-220",
+      "start": "2027-01-27T00:30 | 2027-01-27 00:30",
+      "end": "2027-01-27T04:30 | 2027-01-27 04:30 UTC",
+      "time_zone": "UTC | UTC",
+      "impact": "DEGRADED | higher latency and some packet loss"
+    }
+  },
+  "17-instruction-to-the-ai.txt": {
+    "notices": [
+      { "provider": "Harbor Networks", "maintenanceId": "HBR-2027-0072", "circuitRefs": ["HN-AUS-502"], "start": "2027-01-29T05:00:00.000Z", "end": "2027-01-29T08:00:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Harbor Networks",
+      "maintenance_id": "HBR-2027-0072",
+      "circuit_refs": "HN-AUS-502",
+      "start": "2027-01-28T23:00 | Thursday, January 28, 2027, from 11:00 PM",
+      "end": "2027-01-29T02:00 | 2:00 AM the next morning",
+      "time_zone": "America/Chicago | US Central Time (America/Chicago)",
+      "impact": "OUTAGE | The circuit will be out of service during the work"
+    }
+  },
+  "18-cancelled-if-it-rains.txt": {
+    "notices": [
+      { "provider": "Northwind Fiber", "maintenanceId": "NWF-80415", "circuitRefs": ["NW-PUN-001"], "start": "2027-01-30T16:45:00.000Z", "end": "2027-01-30T20:15:00.000Z", "impact": "OUTAGE", "status": "CONFIRMED", "hasProblems": false }
+    ],
+    "reading": {
+      "provider": "Northwind Fiber",
+      "maintenance_id": "NWF-80415",
+      "circuit_refs": "NW-PUN-001",
+      "start": "2027-01-30T22:15 | 10.15 pm on Saturday 30 January 2027",
+      "end": "2027-01-31T01:45 | 1.45 am on Sunday 31 January 2027",
+      "time_zone": "Asia/Kolkata | India time (Asia/Kolkata)",
+      "impact": "OUTAGE | The circuit will have no service during that time"
+    }
+  }
+}

@@ -1,9 +1,7 @@
 // Check results live in key-value storage, not Forge SQL, so a database
 // problem cannot hide the results of the other checks.
 import { NeedsAuthenticationError } from '@forge/api';
-import { kvs, WhereConditions } from '@forge/kvs';
-
-const TICKET = 'check-ticket:';
+import { kvs } from '@forge/kvs';
 
 export const errorText = (error) =>
   [error?.message, error?.context?.responseText, error?.debug?.message].filter(Boolean).join(' | ').slice(0, 600) ||
@@ -30,14 +28,3 @@ export const runCheck = async (name, check) => {
 };
 
 export const getResult = (name) => kvs.get(`check:${name}`);
-
-export const getTicket = (issueKey) => kvs.get(TICKET + issueKey);
-export const updateTicket = async (issueKey, changes) => {
-  const current = (await getTicket(issueKey)) ?? { issueKey };
-  await kvs.set(TICKET + issueKey, { ...current, ...changes });
-};
-
-export const recentTickets = async () => {
-  const { results } = await kvs.query().where('key', WhereConditions.beginsWith(TICKET)).limit(100).getMany();
-  return results.map(({ value }) => value).sort((a, b) => (b.seenAt ?? 0) - (a.seenAt ?? 0)).slice(0, 5);
-};

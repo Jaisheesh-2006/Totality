@@ -1,0 +1,11 @@
+Subject: CANCELLED: NWF-80330
+
+Hello,
+
+Maintenance NWF-80330 on your circuit NW-LEE-014 has been cancelled. No work
+will take place and you do not need to do anything.
+
+If we need to plan this work again, we will send a new notice with a new
+reference.
+
+Northwind Fiber Network Operations Centre

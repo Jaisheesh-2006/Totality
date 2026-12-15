@@ -6,7 +6,7 @@ import { readNetworkCsv } from '../core/network-csv.js';
 import { addImport, addItems, deleteItem, updateItem } from '../db/network.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { isReady, queueSetup } from '../db/setup.js';
-import { isJiraAdmin } from './admin.js';
+import { isJiraAdmin } from './permissions.js';
 
 // To support another type of item, add its check here and its table in src/db/network.js.
 const CHECKS = new Map([

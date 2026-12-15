@@ -1,0 +1,15 @@
+Subject: RESCHEDULED: NWF-80330
+
+Dear customer,
+
+Please note that maintenance NWF-80330 on circuit NW-LEE-014, previously planned
+for Tuesday 19 January 2027 at 23:00, has been moved because a road permit was
+not granted in time.
+
+The work will now begin on Tuesday 26 January 2027 at 23:00 and finish by 03:00
+on Wednesday 27 January 2027 (UK local time, Europe/London).
+
+The effect is the same as before: a complete loss of service throughout.
+
+Kind regards,
+Northwind Fiber Network Operations Centre

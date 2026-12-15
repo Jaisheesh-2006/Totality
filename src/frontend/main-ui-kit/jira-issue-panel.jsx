@@ -1,58 +1,74 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Inline, LoadingButton, Spinner, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Inline, LoadingButton, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
-
-const describe = (ticket) => {
-  if (!ticket) return 'Totality has not processed this ticket. It only sees tickets created after the app was updated.';
-  if (ticket.error) return `Totality saw this ticket, then hit a problem: ${ticket.error}`;
-  if (!ticket.checkedAt) return 'Totality saw this ticket and is still reading it. Reload in about 20 seconds.';
-  const circuits = (ticket.ics ?? []).flatMap((file) => file.circuitRefs ?? []);
-  return circuits.length > 0
-    ? `Totality read a maintenance notice for circuit ${circuits.join(', ')}.`
-    : 'Totality saw this ticket. It has no standard notice file attached.';
-};
+import { errorMessage } from './network-words';
 
 const App = () => {
-  const [message, setMessage] = useState(null);
-  const [running, setRunning] = useState(false);
+  const [closing, setClosing] = useState(undefined); // undefined while loading, null when nothing waits
+  const [message, setMessage] = useState(null); // { appearance, text }
+  const [running, setRunning] = useState(null); // The name of the button that is working.
+
   useEffect(() => {
-    invoke('getTicketCheck')
-      .then((ticket) => setMessage(describe(ticket)))
-      .catch((error) => setMessage(`Could not load: ${error?.message ?? error}`));
+    invoke('getClosing')
+      .then(setClosing)
+      .catch((error) => {
+        setClosing(null);
+        setMessage({ appearance: 'error', text: `Could not load: ${errorMessage(error)}` });
+      });
   }, []);
 
   // Opens the Rovo chat with our agent and the request already filled in.
   const readNotice = async () => {
     try {
       if (!(await rovo.isEnabled())) {
-        setMessage('Rovo is not turned on for this site.');
+        setMessage({ appearance: 'warning', text: 'Rovo is not turned on for this site.' });
         return;
       }
       await rovo.open({ type: 'forge', agentName: 'Totality', agentKey: 'totality-agent', prompt: 'Read this notice' });
     } catch (error) {
-      setMessage(`Could not open Rovo: ${error?.message ?? error}`);
+      setMessage({ appearance: 'error', text: `Could not open Rovo: ${errorMessage(error)}` });
+    }
+  };
+
+  const confirm = async () => {
+    setRunning('confirm');
+    try {
+      const answer = await invoke('confirmClosing');
+      setMessage({ appearance: answer.ok ? 'success' : 'warning', text: answer.message });
+      if (answer.ok) setClosing(null);
+    } catch (error) {
+      setMessage({ appearance: 'error', text: `Could not confirm: ${errorMessage(error)}. It is safe to try again.` });
+    } finally {
+      setRunning(null);
     }
   };
 
   const runChecks = async () => {
-    setRunning(true);
+    setRunning('checks');
     try {
       await invoke('runTicketChecks');
-      setMessage('Ticket checks finished. See the results on the Totality page.');
+      setMessage({ appearance: 'success', text: 'Ticket checks finished. See the results on the Totality page.' });
     } catch (error) {
-      setMessage(`Could not run the checks: ${error?.message ?? error}`);
+      setMessage({ appearance: 'error', text: `Could not run the checks: ${errorMessage(error)}` });
     } finally {
-      setRunning(false);
+      setRunning(null);
     }
   };
 
-  if (!message) return <Spinner label="Loading" />;
+  if (closing === undefined) return <Spinner label="Loading" />;
   return (
-    <Stack space="space.100">
-      <Text>{message}</Text>
+    <Stack space="space.200">
+      {message && <SectionMessage appearance={message.appearance}><Text>{message.text}</Text></SectionMessage>}
+      {closing && (
+        <SectionMessage appearance="warning" title={`Is ${closing.name} really ${closing.status}?`}>
+          <Text>{`The email says: "${closing.words}". Totality keeps warning about this maintenance until you confirm.`}</Text>
+          <LoadingButton appearance="primary" isLoading={running === 'confirm'} onClick={confirm}>Confirm</LoadingButton>
+        </SectionMessage>
+      )}
+      <Text>Standard notices are read automatically. For any other email, let the Totality agent read it. The result appears as an internal comment.</Text>
       <Inline space="space.100">
         <Button onClick={readNotice}>Read this notice</Button>
-        <LoadingButton isLoading={running} onClick={runChecks}>Run ticket checks</LoadingButton>
+        <LoadingButton isLoading={running === 'checks'} onClick={runChecks}>Run ticket checks</LoadingButton>
       </Inline>
     </Stack>
   );

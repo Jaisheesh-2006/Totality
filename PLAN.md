@@ -265,8 +265,8 @@ Each part does the job it was made for.
 | `circuits` | 2 | id, site_id, carrier, ref, match_key, demo |
 | `circuit_parts` | 2 | circuit_id, part_id, source (`manual` or `inferred`) |
 | `freezes` | 2 | id, site_id, start_utc, end_utc, reason, demo |
-| `notices` | 3 | id, maintenance_key, issue_key, the notice fields, refs/quotes/problems as JSON, needs_review, demo |
-| `notice_history` | 3 | notice_id, issue_key, change, old start/end/status, at |
+| `notices` | 3 | id, maintenance_key, reference_key, issue_key, needs_review, end_utc, the whole notice as JSON, demo |
+| `notice_history` | 3 | notice_id, issue_key, change_type, old start/end/status, at |
 | `incident_circuits` | 8 | issue_key, circuit_id, started_utc, demo |
 | `suggestions` | 9 | circuit_a, circuit_b, joint_events, state (`open`, `confirmed`, `dismissed`), demo |
 | `change_circuits` | 11 | issue_key, circuit_id, demo |
@@ -275,7 +275,7 @@ The `_key` columns hold the text without capitals and spaces, and are unique. Fo
 
 - [x] **Run migrations** through a queue, started by `avi:forge:installed:app`, `avi:forge:upgraded:app`, an hourly `scheduledTrigger`, and opening the page. The upgrade event only fires for major versions, so the last two cover the rest.
 - [x] Until the tables exist, screens say "Setting up, try again in a minute".
-- [x] **`loadPortfolio()`** in `src/db/portfolio.js` returns the portfolio shape. Risks are computed when needed and never stored. `windows` is empty until phase 3.
+- [x] **`loadPortfolio()`** in `src/db/portfolio.js` returns the portfolio shape. Risks are computed when needed and never stored.
 - [x] **"Your network" form** on the Totality page (UI Kit): add, edit and delete sites, circuits, shared parts and freezes. The backend checks input with `src/core/network.js`: real time zone, unique carrier + circuit reference.
 - [x] **CSV import:** one row per circuit (site, time zone, allowed hours, carrier, reference, shared parts). Shows a preview first, and a reason for each rejected row. Good rows are still saved.
 - [x] **Only Jira admins may change the network.** Every resolver that writes checks the permission, not just the screen.
@@ -292,11 +292,11 @@ The `_key` columns hold the text without capitals and spaces, and are unique. Fo
 
 - [ ] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, one email that tries to give the AI instructions, and one that only might be cancelled ("will be cancelled if it rains").
 - [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text. Returns a list in the notice shape. An empty list means it is not a standard notice.
-- [ ] **`matchRefs()`** in `src/core`: carrier + reference, ignoring case and spaces, against circuits **and parts**. Anything unmatched becomes a problem, never a guess.
+- [ ] **`matchRefs()`** in `src/core`: reference only, ignoring case and spaces, against circuits **and parts** ([why](docs/decisions/match-by-reference.md)). Unmatched, or matched more than once, becomes a problem, never a guess.
 - [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key (`null` means a person must review it) → `keepKnownFacts` → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
 - [ ] **One queue job for both ways in:** ticket key → read description and `.ics` files → `readNotice` → `saveNotice` → comment on the ticket with the result.
   - *Email:* the existing `avi:jira:created:issue` trigger. Keep the 20-second wait for attachments.
-  - *Paste box* on the Totality page: creates a ticket as the user in the project they pick, then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.
+  - *Paste box* on the Totality page: creates a ticket as the user in the project the admin chose ([why](docs/decisions/one-notice-project.md)), then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.
 - [ ] **Free text, one click:** the agent calls `get-notice-text`, then `read-notice`. `read-notice` reads the ticket again itself, then runs `checkReading` → `matchRefs` → `saveNotice` and comments like the queue job. Check that the user can edit the ticket first. It cannot run from an automation rule: Atlassian blocks actions that save data there.
 - [ ] **A person confirms a cancellation read by AI.** A quote proves the words are in the email, not what they mean. When the AI reads `CANCELLED` or `COMPLETED`, do not apply it yet: the warning stays, and the ticket panel shows the quote with a **Confirm** button. Only that button applies it, never the agent. Standard notices stay automatic.
 - [ ] **Never miss one silently:** when a new ticket has no standard notice but names a circuit we know (exact match, in code), comment "This looks like a notice. Press Read this notice."

@@ -1,0 +1,18 @@
+*** HARBOR NETWORKS CHANGE NOTIFICATION ***
+
+Change number ....... HBR-2027-0061
+Status .............. Approved
+Window opens ........ 01/23/2027 1:00 AM
+Window closes ....... 01/23/2027 5:00 AM
+Time zone ........... US Central Time (America/Chicago)
+
+Services in scope:
+  - HN-AUS-501 (Austin)
+  - HN-AUS-502 (Austin)
+  - HN-LEE-310 (Leeds)
+
+Customer impact: hard down, up to 4 hours, for every service listed.
+
+Not in scope: HN-DAL-118, which was completed last week.
+
+Harbor Networks Change Desk
