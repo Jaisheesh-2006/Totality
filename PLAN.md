@@ -2,490 +2,584 @@
 
 **See totality coming before your site goes dark.**
 
-*In a total eclipse, "totality" is the moment everything goes dark because two things line up. Here, two carriers' maintenance windows line up, and a site goes totally dark.*
+A Forge app for Jira Service Management (JSM). It warns a network team before carrier maintenance takes a site fully offline, and suggests a safer time.
 
-A Forge app for Jira Service Management (JSM).
+- **Hackathon:** Codegeist 2026, category *Apps for Specialized Industries* (network operations). Main bonus target: *Best Agents*. Also entering MCP.
+- **Deadline:** Tue 22 Dec 2026, 12:00 PM PT (01:30 AM IST, Wed 23 Dec). We submit by 10:30 PM IST on 22 Dec.
+- **This file** is the order of work. Do the phases top to bottom and tick tasks as they land. All 16 original features are in it.
 
-- **Codegeist 2026 track:** Apps for Specialized Industries (telecom / network operations). The rules let Atlassian move an entry to another track, so every text and the video frame Totality as **network-operations expertise** ("turn insider knowledge into solutions"), not generic IT support.
-- **Theme fit ("Build with context. Ship with confidence."):** the context is carrier notices + circuit inventory + JSM changes and incidents. The confidence is approving maintenance knowing no site goes dark.
-- **Main bonus target:** Best Agents (Rovo). Also entering MCP, and Marketplace if submitted.
-- **Deadline:** 22 Dec 2026, 12:00 PM PT. Submit by 09:00 PT to keep a buffer.
-- **Status:** this file is the source of truth for the build. Former working names: "Both Legs", "Last Path".
+## The phases
 
----
-
-## 1. Pitch
-
-> "Your site has two internet circuits from two carriers, so it can never go down. Then carrier A and carrier B both schedule maintenance for Tuesday 2 AM, and it does."
-
-Totality:
-
-1. Reads every carrier maintenance notice that lands in JSM (standard format first, AI only as a fallback).
-2. Knows every site's circuits **and the hidden parts they share** (last mile, building entry, carrier hub).
-3. Shows, for the next 14 days, **every moment a site loses its last working path**. It also suggests the nearest safe times to move the work to.
-
-**Headline metric, at the top of every screen and the video:** `Dark windows, next 14 days: 2 · Last-path hours: 9`
-
----
-
-## 2. What (in plain words)
-
-- **Site:** a place that needs to stay online, such as an office, store, data centre or cell site.
-- **Circuit:** one internet connection into a site, from one carrier. Important sites have two or more circuits, so one can fail safely.
-- **Path element:** a physical part a circuit depends on, such as the last-mile provider, building entry, carrier hub (POP) or upstream provider. **Two circuits from different carriers can secretly share one.** Networkers call this *false diversity*.
-- **Maintenance notice:** a carrier's email saying "circuit X will be down from time A to time B". Carriers later send updates, reschedules, cancellations and completions for the same maintenance.
-- **Dark window:** a time when **every** circuit of a site is down at once. The site goes completely offline.
-- **Last-path window:** a time when only **one** circuit is left. That's a single point of failure.
-
-Totality turns notices into windows, checks them against the site's circuits and shared parts, and warns before a dark window happens.
-
----
-
-## 3. Why
-
-### The pain
-
-- Each carrier sends its notices separately, in its own format. Nobody cross-checks carrier A's notices against carrier B's.
-- Redundancy is bought exactly so the site never goes down. A dark window means the money spent on the second circuit protected nothing.
-- False diversity makes it worse. A notice from carrier A can take down carrier B's circuit, because both run over the same last mile. The notice never mentions carrier B.
-- Today's tools: someone reads emails by hand and checks a spreadsheet or calendar.
-
-### Evidence that network teams care
-
-- The network industry wrote a **standard format for maintenance notices**: an iCalendar file with `X-MAINTNOTE-*` fields, from the NANOG BCOP and an IETF draft. Nobody writes a standard for a problem that doesn't exist.
-- Open-source tools exist to parse these notices (Network to Code's `circuit-maintenance-parser`, and the Nautobot circuit-maintenance plugin). There was also a RIPE 82 talk on handling circuit maintenance proactively.
-- None of these live in the ticketing tool where the team already works, and none detect dark windows or false diversity.
-- **To do (for Impact):** get 2 or 3 one-line quotes from network engineers for the video and Devpost.
-
-### Who it's for
-
-- **One user:** the network operations (NOC) lead at a regional internet provider, managed service provider, or multi-site company that already runs incidents and changes in JSM.
-- **One pain:** "Will any site go dark because of carrier maintenance, and when?"
-
-### Competition check (done 10–11 Dec 2026)
-
-- Our census of 434 visible 2026 entries found **0 telecom entries**, and 0 with "carrier" or "circuit" in the name. The 2023–2025 galleries had none either.
-- The closest 2026 neighbours are change-control and "blast radius" apps for software deployments. None of them model carriers, circuits or shared infrastructure.
-
----
-
-## 4. The rules (exact, so the engine is plain arithmetic judges can inspect)
-
-### Notice fields
-
-These follow the BCOP and IETF draft. Confirm the exact values on day 1.
-
-| Field | Meaning |
+| Phase | Result |
 |---|---|
-| `PROVIDER` | Carrier name |
-| `ACCOUNT` | Our account with the carrier |
-| `MAINTENANCE-ID` | Carrier's ID for this maintenance. All updates share it. |
-| `OBJECT-ID` | Affected circuit(s). There can be several, each with its own impact. |
-| `IMPACT` | `NO-IMPACT`, `REDUCED-REDUNDANCY`, `DEGRADED` or `OUTAGE` |
-| `STATUS` | `TENTATIVE`, `CONFIRMED`, `CANCELLED`, `IN-PROCESS` or `COMPLETED` |
-| `DTSTART` / `DTEND` | Window start and end |
-| `SEQUENCE` | Version number. A higher number replaces a lower one. |
+| [0. Prove the platform](#phase-0-prove-the-platform) | We know every Atlassian feature we rely on works on a real site |
+| [1. Finish the engine](#phase-1-finish-the-engine) | Every risk level is right and tested |
+| [2. Save the network](#phase-2-save-the-network) | Sites and circuits typed in or imported are stored |
+| [3. Take in notices](#phase-3-take-in-notices) | An emailed or pasted notice is read and saved |
+| [4. Timeline](#phase-4-timeline) | The main screen works on real data, with dragging and safe times |
+| [5. Ticket panel](#phase-5-ticket-panel) | The warning shows on the ticket, and people can fix a bad reading |
+| [6. Demo data](#phase-6-demo-data) | One click loads the story, one click removes it |
+| [7. Rovo agent and MCP](#phase-7-rovo-agent-and-mcp) | The agent and outside AI tools give the same numbers |
+| [8. Incidents](#phase-8-incidents) | A new incident points to the maintenance that likely caused it |
+| [9. Hidden shared parts](#phase-9-hidden-shared-parts) | The app finds shared cables nobody told it about |
+| [10. Site diagram](#phase-10-site-diagram) | A picture that shows why a site goes dark |
+| [11. JSM changes](#phase-11-jsm-changes) | Jira blocks an internal change that would take a site dark |
+| [12. Confluence runbook](#phase-12-confluence-runbook) | One click writes the plan for the night |
+| [13. Harden and release](#phase-13-harden-and-release) | Production build tested by a stranger on a clean site |
+| [14. Submit](#phase-14-submit) | Video, page and link sent |
 
-AI-extracted notices are converted into the same structure, so everything downstream is identical.
-
-### When is a circuit down?
-
-A circuit is **down** at time *t* if any one of these is true:
-
-1. A notice with impact `OUTAGE` names the circuit, and its window covers *t*.
-2. A notice with impact `OUTAGE` names a **path element** the circuit uses, and its window covers *t*.
-3. An internal JSM change request on that circuit, or on its site's router, covers *t*.
-
-Notices that are `CANCELLED` or `COMPLETED` are ignored. A `TENTATIVE` notice counts, but it's shown hatched as "unconfirmed".
-
-`DEGRADED` and `REDUCED-REDUNDANCY` don't count as down, but they're shown on the timeline and in the detail view.
-
-### Site level at time t
-
-| Level | Rule | Colour |
-|---|---|---|
-| **Dark** | All circuits down | Red, with an icon and the label "Dark" |
-| **Last path** | Exactly one circuit up, and the site has 2 or more circuits | Amber |
-| **OK** | 2 or more circuits up | Green |
-| **Unknown** | A notice for this site still "Needs review", or a circuit has no carrier set | Grey. Never red, so there are no false alarms. |
-
-- **Freeze clash:** any carrier window that overlaps a change freeze (company-wide or per site) is flagged, whatever the level.
-- **Time rules:** everything is stored in UTC and shown in the site's local time, with the viewer's time on hover. Windows that only touch (one ends at 03:00, the next starts at 03:00) do **not** overlap. Daylight-saving changes are handled through time-zone IDs, never fixed offsets.
-
-### The engine (sweep line)
-
-For each site:
-
-1. Turn every "circuit down" interval into a start event and an end event.
-2. Sort the events and walk through them, keeping a count of circuits down. If a shared element is hit, every circuit using it goes down together.
-3. Record the stretches where `down == total` (dark) and `down == total − 1` (last path).
-4. Merge neighbouring stretches, and keep the **causes**: which notices and changes made each circuit go down.
-
-This takes n log n time per site and needs no AI. Every red cell can explain itself: "Carrier A MX-1182 (last mile Fiberlink-7) + Carrier B CHG-55 = both circuits down, Tue 02:00–03:30 CT."
-
-### Safe-window finder
-
-Inputs: the maintenance to move, its length, the notice period (for example at least 7 days ahead) and preferred hours (for example 00:00–06:00 site time).
-
-1. Build the timeline **without** this maintenance.
-2. List the candidate start times that respect the notice period and preferred hours.
-3. Keep the ones where the site stays at "OK" or "Last path" (never "Dark") and no freeze is hit.
-4. Return the best 3, earliest first, with the reason each one is safe.
-
-The AI only writes the reschedule email around these computed times. It never picks the times.
-
-### Shared-risk inference (finding hidden false diversity)
-
-- Look at pairs of circuits from **different carriers** at the same site.
-- Count how often both appear in the same event: an `OUTAGE` notice, or an incident linked to both circuits.
-- If they appear together at least 3 times, and at least half of either circuit's events are shared, suggest: "These two circuits may share infrastructure."
-- A human confirms or dismisses each suggestion. A confirmed one becomes a path element (`source = inferred`). It's never applied silently.
+After phase 6 the app can be submitted at any point. Each later phase adds one complete feature and its own demo data.
 
 ---
 
-## 5. Atlassian usage: every feature mapped to its service
+## What we are building
 
-The rule: each Atlassian part does a job it is really meant for. Nothing is bolted on.
+### The problem
 
-| Feature | Atlassian service / Forge module | Why this is the native choice |
+A site buys internet from two carriers so that one can fail. It still goes offline when:
+
+1. both carriers schedule maintenance at the same time, and nobody compared the two emails; or
+2. both lines secretly share one physical part, such as a duct (*false diversity*).
+
+**User:** the network operations lead at a company with many sites that already works in JSM.
+**Question we answer:** "Will any site go dark because of carrier maintenance, and when is it safe instead?"
+
+### Words
+
+| Word | Meaning |
+|---|---|
+| Site | A place that must stay online |
+| Circuit | One internet line into a site, from one carrier |
+| Part | Something physical that circuits depend on: last mile, building entry, carrier hub |
+| Notice | A carrier's message: "circuit X will be down from A to B" |
+| Window | The time range in a notice |
+
+### What makes it different
+
+- It knows which circuits **share a part**, so one carrier's notice can warn about another carrier's line.
+- It **finds shared parts nobody told it about**, from past events, and asks a person to confirm.
+- It **computes safe times** to move the work to.
+- It lives **in the ticket**, where the notice already arrives.
+
+Do not claim "first" or "only". Nautobot already ships a job that finds overlapping maintenance at a location, and open-source tools already read carrier notices. On Devpost (searched 15 Dec), the closest entries are:
+
+| Entry | What it does | How we differ |
 |---|---|---|
-| Notices arrive | **JSM email channel** (built-in) + JSM request type "Carrier maintenance" | NOC teams already route carrier email into their service desk |
-| Process each notice | **Forge triggers** `avi:jira:created:issue`, `avi:jira:updated:issue`, `avi:jira:created:attachment` | React the moment the request or its `.ics` attachment arrives |
-| Heavy work off the request path | **Forge async events**: queue + `consumer` (`@forge/events`) | Parsing and recomputing never time out the trigger |
-| Standard notice parsing | Forge function (iCal parser) | Exact, explainable, no AI cost |
-| Free-text notice parsing | **Forge LLM** (`llm` module, Claude via `@forge/llm`) | AI stays inside Atlassian, and the app keeps "Runs on Atlassian" eligibility |
-| Inventory, notices, windows, verdicts, suggestions | **Forge SQL** (`@forge/sql`) | Relational data with joins (sites ↔ circuits ↔ path elements) |
-| Settings | **Forge KVS** | Simple key-value settings |
-| Verdict, source view and lifecycle on each request | **`jira:issuePanel`** (UI Kit) on maintenance requests, change requests and incidents | The agent sees the risk exactly where they work |
-| Redundancy timeline, site diagram, what-if | **`jira:projectPage`** (Custom UI, React + Atlaskit, design tokens) | One signature screen inside the service project |
-| Inventory, freezes, demo data | **`jira:adminPage`** (UI Kit) | Admin-only setup |
-| Internal change collisions | **JSM change management**: change requests with *Planned start* / *Planned end* | Uses JSM's own change data (Premium/Enterprise) |
-| Block unsafe changes | **`jira:workflowValidator`** on the change "Schedule"/"Implement" transition | Jira's own gate: "This change takes Chicago dark with carrier A MX-1182" |
-| Incident ↔ maintenance correlation | **Jira issue links** + issue panel on incidents | An incident at a site during a live window gets "Likely cause" with a link |
-| Live status (in progress → completed), daily inference | **`scheduledTrigger`** (hourly and daily) | Statuses move on their own |
-| Mark a notice "Needs review" or reviewed | **JSM request statuses / workflow** + comments | The team's normal workflow, no new place to look |
-| Ask questions, find safe windows, draft emails | **`rovo:agent`** "Totality agent" + 4 **`action`** modules | Rovo answers with engine numbers, from the request being viewed |
-| The same tools for outside AI clients | **`rovo:mcp`** (Preview) | Exposes the same actions to tools like Claude or Cursor |
-| Runbook per approved maintenance | **Confluence** page via `app.compatibility` (Jira required, Confluence optional), Confluence REST **v2** | The team's runbooks already live in Confluence |
-| Distribution | **Atlassian Marketplace** listing + an unlicensed judge copy | Marketplace bonus |
-
-A note on Confluence: a 2026 rival entry reports that Confluence **v1** REST calls fail from a Jira module, so use **v2** only.
+| Change Guard | Clashes, freezes and blocking for internal JSM changes | We cover carrier maintenance and shared parts |
+| Upstream | Matches vendors' status-page incidents to Jira requests | We warn before the outage |
+| Outage RCA Investigator | Finds the change that caused a telecom outage | We prevent it |
+| RackTwin | Deployment gate for data-centre cooling and power | Different problem, very polished |
 
 ---
 
-## 6. Architecture
+## Rules that never change
+
+### Risk levels
+
+For each site, at each moment, take the first row that matches:
+
+| Level | When | Shown as |
+|---|---|---|
+| **Dark** | Every circuit is down | Red |
+| **Possibly dark** | No circuit is surely up, but at least one only *might* be down | Striped red |
+| **Unknown** | A notice for this site still needs review | Grey |
+| **Last path** | Exactly one circuit is surely up, and the site has two or more | Amber |
+| **OK** | Anything else | Green |
+
+A level always has an icon and a word as well as a colour.
+
+| A circuit is | When |
+|---|---|
+| **Down** | An `OUTAGE` notice names the circuit, or names a part it uses |
+| **Might be down** | A `DEGRADED` notice does the same, or an `OUTAGE`/`DEGRADED` notice names *another* circuit that shares a part with it |
+| **Up** | Otherwise, including `NO-IMPACT` and `REDUCED-REDUNDANCY` |
+
+- `CANCELLED` and `COMPLETED` notices are ignored. `TENTATIVE` ones count, and are labelled "unconfirmed".
+- Windows that only touch do not overlap.
+- A window that overlaps a change freeze is flagged, whatever the level.
+
+### Reading notices
+
+- Try the standard format first. Use AI only when that finds nothing.
+- **AI copies facts and quotes the words it used. Code decides.** AI never works out a risk or picks a time.
+- Anything unclear goes into `problems`, and a person reviews it.
+- A notice with problems never changes a colour and never overwrites a saved notice. It marks its sites *Unknown*.
+
+### Working rules
+
+- Decisions live in `src/core`, each with a test.
+- All screens and the agent call the same engine, so the numbers always match.
+- No code may check for demo data or demo IDs. Judges will test with their own.
+- One branch and one pull request per phase, or smaller. Never commit to `main`.
+- **Gate before every merge:** `npm test` passes, `npm run build` then `forge lint` is clean, and the phase's "Done when" works on the development site.
+- Run `forge` commands in PowerShell, never Git Bash.
+- Made-up carriers only.
+
+### Shared shapes
+
+Times are UTC milliseconds. Change these only after agreeing.
 
 ```
-Carrier email ─► JSM email channel ─► "Carrier maintenance" request (+ .ics attachment)
-                                             │ trigger
-                                             ▼
-                                   queue: parse-notice job
-                       ┌─────────────────────┴─────────────────────┐
-              iCal (BCOP) parser                         Forge LLM extraction
-              (exact)                                    (free text, with source spans)
-                       └─────────────────────┬─────────────────────┘
-                                validate → notice lifecycle
-                                (same MAINTENANCE-ID? higher SEQUENCE?)
-                                             │
-                                  Forge SQL ◄─┴─► queue: recompute-site job
-                                             │        (sweep-line engine)
-          ┌──────────────┬───────────────────┼──────────────────┬──────────────────┐
-     Issue panel    Project page        Workflow          Rovo agent +      Confluence
-     (verdict,      (timeline, site     validator         actions / MCP     runbook
-     source view)   diagram, what-if)   (change gate)     (read-only)       (on approve)
-
-scheduledTrigger (hourly): flip statuses, correlate incidents, refresh 14-day verdicts
-scheduledTrigger (daily):  shared-risk inference
+notice     { provider, maintenanceId, circuitRefs: [], start, end, impact, status, sequence,
+             source: 'maintnote' | 'ai', quotes: {}, problems: [], receivedAt }
+portfolio  { sites, parts, circuits, windows, freezes }
+site       { id, name, timeZone, allowedFrom, allowedTo }
+part       { id, name, ref, kind }
+circuit    { id, siteId, carrier, ref, dependsOn: [partId] }
+window     { id, provider, maintenanceId, circuitIds: [], partIds: [], start, end, impact, status,
+             issueKey, needsReview }
+freeze     { id, siteId | null, start, end, reason }        null = every site
 ```
 
-**One engine, every surface.** The panel, page, validator, agent and MCP all call the same engine functions, so every surface gives the same answer.
-
-### Forge SQL tables
-
-| Table | Key columns |
-|---|---|
-| `sites` | id, name, timezone, criticality |
-| `circuits` | id, site_id, carrier, circuit_ref, account_ref, role |
-| `path_elements` | id, kind (`last_mile` / `building_entry` / `pop` / `upstream` / `conduit`), name, provider |
-| `circuit_elements` | circuit_id, element_id, source (`manual` / `inferred`) |
-| `notices` | id, issue_key, provider, maintenance_id, sequence, status, impact, parse_method (`ical` / `ai` / `manual`), confidence, received_at |
-| `notice_targets` | notice_id, target_kind (`circuit` / `element`), target_id, raw_ref, impact |
-| `windows` | id, notice_id, start_utc, end_utc |
-| `provenance` | notice_id, field, value, src_start, src_end, src_text |
-| `notice_history` | notice_id, sequence, status, start_utc, end_utc, issue_comment_id, at |
-| `freezes` | id, scope (`global` / site_id), start_utc, end_utc, reason |
-| `verdicts` | site_id, start_utc, end_utc, level, causes_json, computed_at |
-| `suggestions` | circuit_a, circuit_b, joint_events, score, state (`open` / `confirmed` / `dismissed`) |
-| `demo_objects` | kind, ref |
-
-Internal change windows are read live from JSM change requests (and cached in `verdicts`). They are never copied as the source of truth.
-
-### Permissions and trust
-
-- The app stores inventory and parsed facts. Panels and pages fetch issue details **as the viewing user**, so a user only sees what they can already see.
-- Rovo and MCP actions are **read-only**. Creating or changing anything (confirming a suggestion, creating a runbook) happens only in the reviewed UI.
-- Nothing leaves Atlassian: Forge SQL, Forge LLM, and no external servers.
-- Scopes are listed as the code needs them, then checked with `forge lint`.
+`demoPortfolio(Date.now())` already returns the portfolio shape (its parts still need a `ref`), so screens can be built against it before the database exists.
 
 ---
 
-## 7. Features in priority order (build in this order, test each one every time)
+## Technical depth
 
-### The testing rule (applies to every feature)
+What is genuinely hard here, and how we prove it:
 
-Every change must pass the **regression gate** before moving to the next feature:
-
-1. `npm test`: engine unit tests, lifecycle tests, and the parser corpus.
-2. **Parser accuracy gate:** at least 95% of fields correct on the iCal corpus, and at least 90% on the free-text corpus. The corpus starts at 30 notices and grows with every bug found.
-3. `forge lint`, then deploy to the dev site.
-4. **Smoke checklist** on the dev site (section 7.4). Every step must pass, including the steps for **earlier** features.
-
-A bug found in testing becomes a new test case before it's fixed.
-
-**No hardcoded demo path.** The rules judge Tech on "not just a shallow wrapper or a single hardcoded demo path". So the engine, parser and UI never branch on demo data or demo IDs. The demo loader only creates ordinary data through the same APIs a user would use. Smoke step 6 proves it with data typed in by hand.
-
-### 7.1 P0: the core story (without these there is no app)
-
-| # | Feature | Atlassian | Done when (the test) |
-|---|---|---|---|
-| 1 | **Inventory and data model.** Sites, circuits and path elements, with CSV import and edit on the admin page. | Forge SQL, `jira:adminPage` | Importing a 3-site CSV creates rows. Editing a circuit is saved. Bad rows are rejected with a reason. |
-| 2 | **Dark-site engine.** Sweep line, levels, shared elements, freezes, causes. | Pure function, used by everything | Table-driven unit tests pass for: 2 overlapping outages → Dark; touching windows → not Dark; shared last mile with one notice → Dark; `CANCELLED` ignored; `TENTATIVE` flagged; `DEGRADED` not down; a daylight-saving night; a 3-circuit site with 2 down → Last path; freeze clash. |
-| 3 | **Demo data loader and remover.** Creates 3 sites, 7 circuits, shared elements, and ~12 real "Carrier maintenance" requests (with `.ics` attachments and free-text emails), 2 change requests, 1 incident and 1 freeze, all dated relative to today. "Remove demo data" deletes everything it created. | JSM REST, Forge SQL (`demo_objects`) | On a fresh project, load → the timeline shows exactly the designed story (section 9). Remove → nothing is left. Load again → the same result. |
-| 4 | **Standard notice intake.** A request is created → the `.ics` is parsed → notice, targets and windows are saved → the site is recomputed. A **"Paste a notice"** box on the project page creates the same request for anyone without the email channel set up (judges included). | JSM email channel, triggers, queue + consumer, Forge SQL | Every iCal notice in the corpus parses with 100% of fields correct. Forwarding a sample email to the project address, or pasting it in the box, produces a verdict on the request within 1 minute. |
-| 5 | **AI fallback extraction with source spans.** Free-text emails → Forge LLM → JSON with a source span for every field → code validation (known circuit, end after start, valid time zone, span text really contains the value) → otherwise "Needs review". | Forge LLM, JSM status + comment | At least 90% of fields correct on the free-text corpus. No invented circuit is ever accepted. A low-confidence notice lands in "Needs review" with the reason. |
-| 6 | **Notice lifecycle.** Matches on provider + `MAINTENANCE-ID`. A higher `SEQUENCE` replaces a lower one. Handles reschedule, cancel and complete. Processing the same email twice changes nothing. Every change re-checks the site and adds a comment. | Forge SQL, issue links between the related requests, comments | Tests: new → reschedule moves the window and clears the old clash; cancel removes the red; the same email twice gives one notice; an out-of-order older `SEQUENCE` is ignored. |
-| 7 | **Request panel.** Shows the verdict banner (Dark / Last path / OK / Unknown) with causes, the **source view** (email with highlighted spans beside the parsed fields and confidence), the lifecycle strip, and inline fixes. | `jira:issuePanel` (UI Kit) | Opening each demo request shows the right level and causes. Editing a wrong field fixes the verdict everywhere within 1 minute. Shows correctly in the JSM agent view. |
-| 8 | **Redundancy timeline (the signature screen).** Rows are sites, with a lane per circuit. Bars show carrier windows, changes and freezes. A red or amber band shows Dark and Last path. The headline metric sits on top, with a 14/28-day toggle. Click any band for its causes. Has empty, loading, error and "needs review" states. | `jira:projectPage` (Custom UI, Atlaskit) | The demo story shows exactly: 2 dark windows and 9 last-path hours. Clicking a red band lists the right notices. With no inventory, the empty state links to setup and "Load demo data". |
-
-### 7.2 P1: depth and wow (this is where Tech, Design and Innovation are won)
-
-| # | Feature | Atlassian | Done when (the test) |
-|---|---|---|---|
-| 9 | **What-if drag and safe-window finder.** Drag a carrier bar to a new time to recompute instantly (a preview, nothing is saved). "Find safe times" shows the best 3 computed slots. "Draft reschedule request" has the AI write the email around those times. The draft is posted as an internal comment for a human to send. | Project page, engine, Forge LLM, JSM internal comment | Dragging carrier B's Tuesday window to Thursday turns Chicago from red to green. Every suggested slot, when re-checked by the engine, is never Dark. The email contains exactly the computed times. |
-| 10 | **Rovo agent with 4 read-only actions:** `check-site-risk` (site, dates), `find-safe-window` (maintenance or request key), `explain-clash` (request key or site + time), `draft-reschedule-request` (request key, returns text only). From a request, the issue key comes from context, so "Is this safe?" works without naming a site. | `rovo:agent`, `action` | A fixed **10-question test** on the demo data passes. For example, "Which sites go dark next week?" gives numbers matching the timeline, and "Is this safe?" opened on MX-1182 explains the Chicago clash. The agent never states a number an action didn't return. |
-| 11 | **Site diagram with time scrubber.** Site → circuits → path elements → carriers. Drag the time slider and the down parts light up red. Shared elements are drawn once, with two lines into them, so false diversity is visible at a glance. | Project page (Custom UI) | On the demo Chicago site, the scrubber at Tue 02:30 shows the shared last mile red and both circuits red. At 04:00, everything is green. |
-| 12 | **Shared-risk inference (the most novel feature).** A daily job finds circuit pairs from different carriers that keep being hit together and suggests a shared element. The user confirms or dismisses on the timeline or panel. | `scheduledTrigger`, Forge SQL | Demo history (planted joint events) produces exactly 1 suggestion. Confirming it adds the element and re-colours the timeline. Dismissing it never suggests the same pair again. |
-| 13 | **JSM change collision and workflow gate.** Internal change requests (Planned start/end, with a site or circuit field) feed the engine. The validator blocks "Schedule"/"Implement" when the change would take a site dark, and explains why. | JSM change management, `jira:workflowValidator` | Scheduling demo change CHG-55 into the carrier A window is blocked with the clash message. Moving it to a safe time is allowed. If the validator can't run on the JSM workflow, the panel still shows the clash (fallback). |
-| 14 | **Incident correlation and live status.** An hourly job sets notices to in progress or completed by time. A new incident at a site during a live window gets a "Likely cause" link and a panel note. | `scheduledTrigger`, issue links, `jira:issuePanel` on incidents | Creating an incident for Chicago during a live demo window links it to the notice within an hour (or on the "Recompute now" button). Statuses flip at window start and end. |
-
-### 7.3 P2: extras
-
-| # | Feature | Atlassian | Done when (the test) |
-|---|---|---|---|
-| 15 | **Confluence runbook.** When a maintenance is approved, create a page: window, affected sites, last-path risk, who to call, rollback, links to the request. | Confluence REST v2, `app.compatibility` (Confluence optional) | Approving a demo maintenance creates one page linked from the request. If Confluence isn't installed, the panel shows "Runbook not created (Confluence not installed)" and nothing breaks. |
-| 16 | **MCP.** `rovo:mcp` exposes the 4 actions as tools. Ship a short `skill.md`. | `rovo:mcp` (Preview) | An outside MCP client lists the tools and gets the same answer as the agent for "Which sites go dark next week?". |
-
-Marketplace listing and the judge copy are submission work, covered in section 10.
-
-### 7.4 Smoke checklist (run on the dev site after every deploy)
-
-1. Admin page opens. "Load demo data" finishes.
-2. The timeline header reads `Dark windows: 2 · Last-path hours: 9`.
-3. MX-1182 panel: Dark, with causes and source highlights.
-4. Forward one free-text sample email. A verdict appears within 1 minute.
-5. Reschedule sample: the window moves and the red clears.
-6. **Your own data:** add a new site with 2 circuits by hand. Paste a notice written by hand for each circuit with overlapping times. The site shows Dark. Move one notice's time and it turns OK.
-7. *(P1 onward)* What-if drag turns Chicago green. Find safe times returns 3 safe slots.
-8. *(P1 onward)* Rovo: "Which sites go dark next week?" matches the timeline.
-9. *(P1 onward)* Scheduling CHG-55 into the clash is blocked.
-10. *(P1 onward)* Seattle shows exactly 1 shared-risk suggestion. Confirming it re-colours the timeline.
-11. "Remove demo data" leaves nothing behind, and the hand-made site from step 6 is untouched.
-
-### 7.5 Cut line (only if needed)
-
-Drop in this order: MCP → Confluence runbook → incident correlation → workflow gate (keep the clash in the panel) → site diagram.
-
-**Never cut:** engine, intake, AI fallback with source spans, lifecycle, panel, timeline, what-if and safe-window finder, shared-risk inference, demo loader, Rovo agent.
-
----
-
-## 8. Design
-
-### Principles
-
-- **One signature screen** (the timeline), and everything else supports it.
-- **Explain every colour.** Any red or amber can be clicked to show its exact causes.
-- **Native look.** Atlaskit components and Atlassian design tokens, light and dark mode, and Atlassian spacing and type.
-- **Accessible.** Levels always pair colour with an icon and a text label. Everything works by keyboard. Contrast meets WCAG AA.
-- **Honest states.** Grey "Unknown" instead of guessing, and "Needs review" instead of silent AI output.
-
-### Screens
-
-| Screen | Content |
-|---|---|
-| **A. Redundancy timeline** (project page) | Headline metric. Range toggle. "Last computed 4 min ago · Recompute". Rows are sites (worst first), with circuit lanes underneath. Bars: carrier windows (solid = confirmed, hatched = tentative), changes (outlined), freezes (shaded). Red and amber bands across the site row. Today is marked. Clicking a band opens the detail drawer. |
-| **B. Detail drawer** | "Chicago office · Tue 16 Dec 02:00–03:30 CT · Dark". Causes as chips (MX-1182, CHG-55, shared last mile Fiberlink-7). "Find safe times" and "Open request" buttons. |
-| **C. What-if mode** | Bars become draggable. A live re-colour, plus a banner: "Preview only: nothing saved. Dark windows 2 → 1." Buttons: "Draft reschedule request" and "Reset". |
-| **D. Site diagram** | Node diagram with a time scrubber. Shared elements are drawn as one node with several lines. Down parts are red, with a legend. |
-| **E. Request panel** | Verdict banner. Source view (email text with highlighted spans ↔ parsed fields, confidence badge, edit). Lifecycle strip (Received → Rescheduled → Cancelled). Related requests. |
-| **F. Admin page** | Inventory tables with CSV import and row-level errors. Freezes. Settings (preferred hours, notice period). Load/Remove demo data. |
-| **States** | Empty ("Add your sites" + "Try demo data"). Loading (skeleton timeline, plus "Parsing 3 notices…"). Error (per-site row error with retry; the rest still renders). Needs review (grey row with a link to the queue). |
-
----
-
-## 9. Demo story (built by the loader, used in the video and the judges' guide)
-
-| Site | Setup | What the timeline shows |
+| Hard part | Why it is not trivial | Proof |
 |---|---|---|
-| **Chicago office** | Carrier A + Carrier B, but **both use last mile "Fiberlink-7"** (false diversity) | Carrier A MX-1182 notice (iCal) hits Fiberlink-7 Tue 02:00–04:00 → **Dark**. Carrier B's own notice (free text) on Thu → Last path. |
-| **Dallas data center** | 3 circuits (A, B, C) | Two overlapping notices → Last path. Internal change CHG-55 overlaps them → **Dark** (and the validator blocks CHG-55). |
-| **Seattle store** | A + B, truly diverse | Notices on different days → OK. A cancelled notice shows the lifecycle. |
+| **Two levels of certainty** | A carrier rarely says which part it touches. The engine separates "down" from "might be down" and follows shared parts across carriers and sites | On 15 Dec we compared it with a separate hour-by-hour check on 2,000 random networks: 243,408 site-hours, 0 differences |
+| **Safe times** | Every suggestion is tested against all sites, freezes and each site's local night hours | 600 suggestions re-checked the same way, 0 unsafe |
+| **AI that cannot invent** | Every fact needs a quote that is really in the email. An unclear time zone or a clock change goes to a person | Unit tests now. Accuracy score in phase 3 |
+| **Notices out of order** | Carriers resend, reschedule and cancel under one reference, and emails arrive late or twice | Lifecycle tests |
+| **Hidden shared parts** | Finds missing network data from past events | Phase 9 |
+| **Speed** | Dragging recalculates in the browser | 500 sites and 500 windows in 31 ms. Safe times for 50 sites in 0.5 s |
 
-- **Headline:** `Dark windows, next 14 days: 2 · Last-path hours: 9`. Set the exact numbers once the loader is built, and keep the video, guide and tests in sync.
-- **Planted history:** 3 past joint events on Seattle's A + B circuits lead to the shared-risk suggestion (feature 12).
-- **Judge hands-on moment:** "Drag carrier A's Tuesday window to Thursday 03:00. Chicago turns green, and the headline drops to 1."
+Be honest about it: the core sum is interval arithmetic, not new science. The depth is in certainty, trust and one engine behind every screen. Never describe it as AI prediction.
+
+## How we use Atlassian
+
+Each part does the job it was made for.
+
+| Atlassian part | What we use it for | Phase |
+|---|---|---|
+| JSM email channel and requests | Carrier email becomes a ticket with no new inbox | 3 |
+| Jira trigger `avi:jira:created:issue` | Reads the notice or incident when it arrives | 3, 8 |
+| Async queue and consumer | Reading, migrations and demo loading, away from the screen | 2, 3, 6 |
+| Forge LLM | Reads free-text notices inside Atlassian | 3 |
+| Forge SQL | Network, notices and history | 2 |
+| Forge KVS | Settings | 3 |
+| `jira:globalPage` with a Custom UI frame | Timeline and site diagram | 4, 10 |
+| `jira:issuePanel` | Verdict on notices, changes and incidents | 5, 8, 11 |
+| Ticket labels and JSM queues | "Needs review" work shows up in the team's own queue | 5 |
+| JSM internal comments | Draft emails stay private to the team | 4 |
+| Issue links | Incident to its likely cause | 8 |
+| JSM change management | Planned start and end of internal work | 11 |
+| `jira:workflowValidator` (preview) | Stops an unsafe change | 11 |
+| `scheduledTrigger` | Hourly and daily jobs (we use 2 of the 5 allowed) | 2, 8, 9 |
+| `rovo:agent`, `action`, `rovo:skill` (preview) | Questions in chat, from the open ticket | 7 |
+| `rovo:mcp` (preview) | The same answers in outside AI tools | 7 |
+| Confluence (optional) | Runbook page | 12 |
+
+**Strong:** remove JSM and the app makes no sense, which is the test of a real integration. Nothing leaves Atlassian.
+**Weak:** we do not use Teamwork Graph. Several rivals do, and it has its own bonus prize, but it does not help answer our question. The validator, skill and MCP modules are previews, so each has a fallback.
 
 ---
 
-## 10. Submission and presentation
+## Where the code stands (15 Dec)
 
-### Video (under 5 minutes)
+| Done and tested (32 tests) | Exists, unproven | Not started |
+|---|---|---|
+| Standard notice reader `src/core/maintnote.js` | AI reading on real Forge AI | Phases 2 to 12, apart from the pieces on the left |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | Six platform checks `src/checks/` | |
+| Dark and possibly dark `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
+| Safe times `src/core/safe-window.js` | | |
+| Checking AI answers `src/core/ai-notice.js` | | |
 
-**Rules for the video:** under 5 minutes (judges may stop at 5:00), public on YouTube, and it shows the real app working end to end. No third-party trademarks or logos: carriers are only "Carrier A/B/C", and the standard is named in words only. No copyrighted music: use none, or royalty-free music with a licence.
+---
+
+## Phase 0: Prove the platform
+
+**Goal:** find out before building if something we rely on does not work.
+
+- [ ] Give each developer their own environment, so deploys do not overwrite each other: `forge environments create`, then `forge settings set default-environment <name>`.
+- [ ] Add every permission and module we need **now**, in one go. Each new permission creates a major version that a site admin must approve again.
+  - `write:jira-work`: create tickets from the paste box and demo loader, and add comments.
+  - `write:servicedesk-request`: internal comments on a request.
+  - `write:page:confluence` and `read:space:confluence`: the runbook.
+  - Keep `read:jira-work` and `storage:app`.
+  - `app.compatibility`: Jira required, Confluence optional.
+  - `app.rovo` (tag, description, keywords): needed for `rovo:skill`, and for `rovo:mcp` from 5 Jan 2027, which is the day judging starts.
+- [ ] `npm run deploy`, then install: `forge install`, or `forge install --upgrade` where an older version is installed. The current test site is still on version 2.
+- [ ] Run the six checks on the Totality page: database, AI, emailed ticket, attached file, Rovo, dragging.
+- [ ] Use a site whose JSM plan includes change management (Premium or Enterprise), with Confluence and Rovo on.
+- [ ] Check the rest of the table by hand, with the smallest possible test for each.
+- [ ] Write the result of each check in the table below.
+
+| Check | If it fails |
+|---|---|
+| Database | Stop and fix. Everything needs it |
+| AI reading | Every free-text notice goes to review, and a person types the fields |
+| Email creates a ticket the app sees | The paste box is the main way in |
+| `.ics` attachment is readable | Paste the file's text |
+| Rovo passes the open ticket | The user types the ticket key |
+| Dragging inside Jira | Keep the arrow keys and the safe-times list |
+| Panel in the agent view | Use `jira:issueContext` instead |
+| App can create a ticket | Save the pasted notice without a ticket |
+| Internal comment stays hidden from the customer | Copy button only |
+| Planned start and end can be read from a change | Type the dates in the panel |
+| Validator can be added to the JSM change workflow (new workflow editor) | Show the warning in the panel, without blocking |
+| Incident can be linked to a notice ticket | Show the link in the panel only |
+| Confluence page can be created, and a missing Confluence is noticed | Post the runbook as an internal comment |
+| `rovo:mcp` deploys and an outside tool can connect | Keep the agent only |
+
+**Done when:** every row has a result, and any failure has its fallback written into the phase it affects.
+
+---
+
+## Phase 1: Finish the engine
+
+**Goal:** the rules above are fully true in code. Only `src/core` and `test/`, so it can run alongside phase 0.
+
+- [ ] **Last path.** In `redundancy.js`, add `findRisks()`, which also returns `last-path` periods. Keep `findBlackouts()` as `findRisks()` without them, so `findSafeWindows` does not change.
+- [ ] **Unknown.** `findRisks()` ignores windows with `needsReview` and returns the sites they touch. Today, a window without times makes the dark warning silently disappear.
+- [ ] **Unconfirmed.** Mark a risk when any of its causes is `TENTATIVE`.
+- [ ] **Freezes.** Add `findFreezeClashes(circuits, windows, freezes)`. A freeze without `siteId` covers every site.
+- [ ] **Headline.** Add `summarise(risks, from, to)` → dark windows, possibly dark windows, last-path hours. Cut periods at the edges of the range.
+- [ ] **Crash.** `maintenanceKey()` throws when a notice has no carrier or ID. Return `null`, and send that notice to review.
+- [ ] **Cancellations by AI.** Add `status` and its quote to `NOTICE_TOOL`. A cancelled or completed email needs only the carrier and reference, not times.
+- [ ] **Keep the old times** when a cancellation has none: change the status only.
+- [ ] **Random test.** Add the comparison from "Technical depth" to `test/`: a simple hour-by-hour check, written separately, must agree with the engine on random networks for every level.
+- [ ] **Quotes.** `checkReading()` returns the checked quotes, because the ticket panel shows them.
+
+**Done when:** each line above has a test, and the demo portfolio gives exactly **1 dark window, 1 possibly dark window, 5 last-path hours** over 14 days. Put those numbers in `test/demo.test.js`.
+
+---
+
+## Phase 2: Save the network
+
+**Goal:** a person can describe their own sites and circuits.
+
+- [ ] **Tables** in `src/db/schema.js`, with Forge SQL's `migrationRunner` and `CREATE TABLE IF NOT EXISTS`:
+
+| Table | Columns |
+|---|---|
+| `sites` | id, name, time_zone, allowed_from, allowed_to, demo |
+| `parts` | id, name, ref, kind, demo |
+| `circuits` | id, site_id, carrier, ref, demo |
+| `circuit_parts` | circuit_id, part_id, source (`manual` or `inferred`) |
+| `notices` | id, maintenance_key, issue_key, the notice fields, refs/quotes/problems as JSON, needs_review, demo |
+| `notice_history` | notice_id, issue_key, change, old start/end/status, at |
+| `freezes` | id, site_id, start_utc, end_utc, reason, demo |
+| `incident_circuits` | issue_key, circuit_id, started_utc, demo |
+| `suggestions` | circuit_a, circuit_b, joint_events, state (`open`, `confirmed`, `dismissed`), demo |
+| `change_circuits` | issue_key, circuit_id, demo |
+
+Forge SQL has no foreign keys, so deleting a site must also delete its circuits and links in code.
+
+- [ ] **Run migrations** through a queue, started by `avi:forge:installed:app`, `avi:forge:upgraded:app` and an hourly `scheduledTrigger`. The upgrade event only fires for major versions, so the hourly run covers the rest.
+- [ ] Until the tables exist, screens say "Setting up, try again in a minute".
+- [ ] **`loadPortfolio()`** in `src/db/portfolio.js` returns the portfolio shape. Risks are computed when needed and never stored.
+- [ ] **"Your network" form** on the Totality page (UI Kit): add, edit and delete sites, circuits, shared parts and freezes. Check input on the backend: real time zone, unique carrier + circuit reference.
+- [ ] **CSV import:** one row per circuit (site, time zone, allowed hours, carrier, reference, shared parts). Show a preview first, and a reason for each rejected row. Good rows are still saved.
+- [ ] **Only Jira admins may change the network.** Check the permission in every resolver that writes, not just on the screen.
+
+`demo` only tells the remover what to delete. Nothing else may read it.
+
+**Done when:** on a fresh install, you can add a site with two circuits that share a part, reload, and still see it. A CSV with three sites and one bad row imports the good rows and explains the bad one. A non-admin gets a clear refusal.
+
+---
+
+## Phase 3: Take in notices
+
+**Goal:** email or paste → read → match → save.
+
+- [ ] **Sample notices** in `test/notices/`: start with 10 standard and 20 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, and one email that tries to give the AI instructions.
+- [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text first, then AI. Returns a list in the notice shape.
+- [ ] **`matchRefs()`** in `src/core`: carrier + reference, ignoring case and spaces, against circuits **and parts**. Anything unmatched becomes a problem, never a guess.
+- [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
+- [ ] **One queue job for both ways in:** ticket key → read description and `.ics` files → `readNotice` → `saveNotice` → comment on the ticket with the result.
+  - *Email:* the existing `avi:jira:created:issue` trigger. Keep the 20-second wait for attachments.
+  - *Paste box* on the Totality page: creates a ticket as the user in the project they pick, then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.
+- [ ] Ignore ordinary tickets quietly: no notice found means no comment. Only read tickets in the project the admin has chosen (one setting on the Totality page), so AI never sees unrelated ones.
+- [ ] Skip a ticket that was already processed, so a retry does nothing.
+- [ ] **Accuracy test:** `npm test` checks the standard samples. AI needs a real site, so add a "Run accuracy test" button for development, and write down the score.
+
+Version 1 reads new tickets only, not later comments on the same ticket.
+
+**Done when:** standard samples are 100% right, free-text samples are at least 90% right with no invented circuit, and a pasted notice is saved with a comment on its ticket within a minute. A reschedule moves the saved window, and a cancellation clears it.
+
+---
+
+## Phase 4: Timeline
+
+**Goal:** the one screen people remember. It replaces the test bar in `static/timeline`, in plain JavaScript like today.
+
+- [ ] **Show it.** Load `getPortfolio`, and bundle `src/core` into the frame so every recalculation is instant.
+  - Headline: `Next 14 days: 1 dark · 1 possibly dark · 5 last-path hours`, with a 14/28-day switch.
+  - One row per site, worst first, with a lane per circuit. Bars are carrier windows; freezes are shaded; unconfirmed bars are striped.
+  - The risk band sits on the site row. Times are in the site's time zone, and say so.
+- [ ] **Explain it.** Click a band to see why, for example: "Northwind MX-1301 stops NW-LEE-014. HN-LEE-220 shares Canal Street duct, so it might stop too." Link to each ticket.
+- [ ] **What-if.** Drag a bar, or move it with the arrow keys. Colours and the headline change at once, with the banner "Preview only, nothing is saved" and a Reset button.
+- [ ] **Safe times.** A button on each bar lists up to three, closest to the original time first. Start at least 7 days ahead, look 28 days ahead, stay inside every affected site's allowed hours, and avoid freezes. Clicking one moves the bar there.
+- [ ] **Draft email.** AI writes a polite request around the computed times. Code then checks that every time, reference and circuit appears exactly, and uses a fixed template if not. Buttons: Copy, and "Save to ticket" as an internal comment. A person sends it.
+- [ ] **Live status.** Label a window "in progress" or "finished" from the clock. No background job is needed.
+- [ ] **Every state:** loading, empty ("Add your network" / "Load demo data"), error with retry, no safe time found, needs review.
+- [ ] Follow Jira's light and dark mode.
+
+Pass the safe-time search only the sites the window affects. On the demo data it takes about 0.4 s, most likely in the local-hours check, so create each time-zone formatter once if it feels slow.
+
+**Done when:** dragging Bluepeak CHG-55120 off the Pune clash turns the red band amber (one line is still down at a time) and the headline drops to 0 dark. The draft email contains exactly the chosen times. Every suggested time, when chosen, shows no dark or possibly dark period caused by that window. All of it works with the keyboard alone.
+
+---
+
+## Phase 5: Ticket panel
+
+**Goal:** the person holding the ticket sees the danger without leaving it. Replaces the text in `jira-issue-panel.jsx`.
+
+- [ ] **Verdict** at the top: level, site, local time, and the reason in one sentence.
+- [ ] **What we read:** each field beside the exact words it came from, and whether it was read by format or by AI.
+- [ ] **Changes so far:** received → rescheduled → cancelled, from `notice_history`, each with a link to its ticket.
+- [ ] **Safe times** and the draft email, using the same functions as the timeline.
+- [ ] **Needs review:** list the problems, let the person correct circuits, times, impact and status, then mark it reviewed. Saving goes through the same checks as a new notice. Without this, an unclear notice would leave a site *Unknown* for ever.
+- [ ] **Review queue:** add the label `totality-needs-review` to the ticket and remove it when done, so the team can show these in a normal JSM queue.
+- [ ] Take the ticket from Atlassian's context. Check that the user can edit the ticket before saving a correction.
+
+**Done when:** every sample ticket shows the right verdict in the JSM agent view, and correcting one field updates both the panel and the timeline.
+
+---
+
+## Phase 6: Demo data
+
+**Goal:** a judge sees the full story in one click.
+
+- [ ] **Load demo data:** add the `demoPortfolio` sites, circuits, parts and freeze, then create real tickets and send them through the normal phase 3 job. Run it in the queue, with progress on screen.
+- [ ] Write the notices as a mix: standard files, one free-text email, one reschedule, one cancellation. All dates are relative to today. After the reschedule and the cancellation, the windows must match `demoPortfolio`, so the headline stays the same.
+- [ ] **Remove demo data:** delete rows marked `demo` and the tickets we created. Ask first, and list what will go.
+- [ ] Loading twice must not create duplicates.
+
+| Site | Story | Shows |
+|---|---|---|
+| Pune store | Two carriers overlap for 2 hours | **Dark** |
+| Leeds warehouse | One notice, but both lines share the Canal Street duct | **Possibly dark** |
+| Austin clinic | Two of three lines overlap for 2 hours | **Last path** |
+
+Later phases add to this data without changing the headline:
+
+| Phase | Adds |
+|---|---|
+| 8 | One notice live right now on Austin's Harbor line (one of three, so the headline stays the same), and one incident at Austin |
+| 9 | Three past events that hit both Northwind and Bluepeak at Austin |
+| 11 | One change on Austin's Harbor line, planned for a safe night |
+
+**Done when:** on a clean site, load gives the headline from phase 1. Remove leaves nothing behind, and a site you typed in yourself is untouched. Loading again gives the same result.
+
+---
+
+## Phase 7: Rovo agent and MCP
+
+**Goal:** the same answers in chat. This is our main bonus entry.
+
+- [ ] Four read-only actions in `src/rovo/`, each calling the engine:
+
+| Action | Question |
+|---|---|
+| `check-site-risk` | "Which sites go dark next week?" |
+| `explain-ticket` | "Is this safe?" (uses the open ticket, or a site and time) |
+| `find-safe-times` | "When could this move to?" |
+| `draft-reschedule` | "Write the email." Returns text only |
+
+- [ ] Each action's function key is `on-<action key>`. Replace `check-ticket-link`.
+- [ ] Use the ticket Atlassian supplies in the context, not one the AI typed. Read it as the user, so nobody learns about a ticket they cannot open.
+- [ ] Prompt: always call an action, repeat only numbers it returned, give the time zone, and say so when something needs review.
+- [ ] **One `SKILL.md`, used twice:** as a `rovo:skill` for our agent, and in the public repository for outside agents.
+- [ ] **MCP:** a `rovo:mcp` module that lists the same four actions. Outside access is off by default, so the setup steps must tell the site admin where to turn it on.
+- [ ] **Ten-question test** on the demo data, including one with no clash, one about an unknown site, and one that asks it to change something.
+
+**Done when:** all ten answers match the timeline, and an outside MCP tool gives the same answer to "Which sites go dark next week?"
+
+---
+
+## Phase 8: Incidents
+
+**Goal:** when something breaks, the cause is already on the ticket.
+
+- [ ] Reuse the phase 3 trigger. For an incident, look for site names, circuit references and parts in its text, by exact match in code. The admin picks which work types count as incidents.
+- [ ] If a notice window at that site is live when the incident starts, link the two tickets and say "Likely cause" in the panel, with the reason. Say *likely*: timing is not proof.
+- [ ] No match: show nothing. Let a person pick the site in the panel.
+- [ ] Save which circuits the incident hit. Phase 9 needs it.
+- [ ] An hourly job repeats the check for incidents created before their notice was read.
+
+**Done when:** an incident at Austin during the live window is linked to its notice within a minute. One outside any window is not linked. Running the job again adds no second link.
+
+---
+
+## Phase 9: Hidden shared parts
+
+**Goal:** find the shared cable nobody told us about. This is our most original idea.
+
+- [ ] `suggestSharedParts()` in `src/core`, with tests. Look at pairs of circuits from **different carriers** at one site that have no known shared part.
+  - An *event* is a past `OUTAGE` window or an incident that hit the circuit.
+  - A *joint event* is one incident that hit both, or two outage windows that overlap.
+  - Suggest when there are at least 3 joint events, and they make up at least half of either circuit's events.
+- [ ] A daily job runs it and saves new suggestions.
+- [ ] Show each suggestion on the timeline with its evidence: "Down together 3 times: 4 Oct, 2 Nov, 30 Nov."
+- [ ] **Confirm** adds a part with source `inferred`. **Dismiss** never suggests that pair again. Nothing is applied without a person.
+
+**Done when:** the demo gives exactly one suggestion, at Austin. Confirming it raises the headline from 5 to 7 last-path hours. Dismissing it survives the next daily run.
+
+---
+
+## Phase 10: Site diagram
+
+**Goal:** see false diversity at a glance.
+
+- [ ] A second view in the timeline frame, drawn as SVG: site → circuits → shared parts → carriers. A shared part is drawn once, with two lines into it.
+- [ ] A time slider from the first to the last window. Down is red, might be down is striped, and each has a word as well.
+- [ ] Levels come from the engine, using a new `circuitLevelsAt(portfolio, time)` in `src/core`. The diagram decides nothing.
+- [ ] Open it from a risk band, already set to that moment. It works with the keyboard, and has a text version for screen readers.
+
+**Done when:** Leeds during its window shows the Canal Street duct with one line down and the other "might be down". An hour after, everything is up.
+
+---
+
+## Phase 11: JSM changes
+
+**Goal:** our own team cannot cause the blackout either.
+
+- [ ] Read open change requests with a planned start and end. Find the two fields by name, because sites name them differently ("Planned start" or "Planned start date").
+- [ ] In the panel on a change, the person picks which circuits it touches. Suggest matches from its text.
+- [ ] Turn each change into a window with impact `OUTAGE` in `loadPortfolio()`. Read dates live and never copy them. Draw changes as outlined bars on the timeline.
+- [ ] **Gate:** a `jira:workflowValidator` function. Block when the change would take a site **dark**, and say why: "Takes Austin clinic dark on Mon 21 Dec 01:00–02:00 Austin time, together with MX-1340 and CHG-55203." *Possibly dark* only warns in the panel.
+- [ ] Use dates from `modifiedFields` when the person edits them in the same step.
+- [ ] If our code fails, allow the change and log it. A broken app must not stop a team's work.
+- [ ] An admin adds the rule to the change workflow. Write the steps with screenshots.
+
+**Done when:** moving the demo change into the Austin overlap and scheduling it is blocked with that message. Moving it back is allowed. On a site without change management, nothing breaks.
+
+---
+
+## Phase 12: Confluence runbook
+
+**Goal:** the night team gets one page.
+
+- [ ] An "Approve and create runbook" button on the ticket panel.
+- [ ] Create the page as the user through the Confluence v2 API, in a space the admin picks. Contents: window in local time, sites and circuits, risk and why, what to check before and after, who to call, how to roll back, link to the ticket.
+- [ ] Facts come from the engine. Leave contacts as blanks to fill in, never invented.
+- [ ] Link the page from the ticket. Pressing the button again opens the same page.
+- [ ] Without Confluence, say "Confluence is not connected" and offer the same text as an internal comment.
+
+**Done when:** approving a demo notice makes one linked page. On a site without Confluence, the rest of the app works.
+
+---
+
+## Phase 13: Harden and release
+
+- [ ] **Fix only.** Work through the smoke test below and fix what breaks. Each bug gets a test first.
+- [ ] **Remove the checks.** `src/jira-events.js`, `src/rovo-actions.js` and both files in `src/resolvers/` import from `src/checks/`. Replace those imports first, then delete the folder.
+- [ ] Remove debug logs, and any log that contains the text of an email.
+- [ ] **Release:** `npm run build`, then `forge deploy -e production`. `npm run deploy` only updates development.
+- [ ] Developer console → the app → **Distribution** → **Sharing** → copy the installation link.
+- [ ] Do not add a licence or submit **this** app to the Marketplace: either one disables the link.
+- [ ] *Marketplace bonus (optional):* register a separate copy of the app and submit that one. Atlassian only lists apps that support several products as paid, so leave Confluence out of the copy. One entry can win only one bonus prize.
+- [ ] **A stranger** installs from the link on a clean site and follows the judges' guide without help.
+
+### Smoke test
+
+1. Install on a clean site. The empty screen explains what to do.
+2. Load demo data. The headline is right.
+3. Open the Pune ticket. The verdict, reason and source words are right.
+4. Drag CHG-55120 away. The red clears and the headline says 0 dark. Reset.
+5. Choose a safe time. It really is safe.
+6. Paste a reschedule, then a cancellation. The window moves, then clears.
+7. Paste an unclear notice. It asks for review, and correcting it works.
+8. **Your own data:** add a site and two circuits, and paste two overlapping notices. The site turns dark.
+9. Ask the agent "Which sites go dark next week?" It matches the timeline.
+10. Repeat steps 2–4 in dark mode, and with the keyboard only.
+11. Open the Austin incident. It links to the notice.
+12. Confirm the Austin suggestion. The headline goes from 5 to 7 last-path hours.
+13. Open the Leeds diagram and move the slider.
+14. Schedule the demo change into the Austin overlap. Jira blocks it.
+15. Create a runbook. Then try it on a site without Confluence.
+16. Ask the same question through an outside MCP tool.
+17. Remove demo data. Your own site is still there.
+
+**Done when:** all of them pass on the production build.
+
+---
+
+## Phase 14: Submit
+
+The five criteria count equally: technology, design, impact, idea, presentation.
+
+- [ ] **One real quote** from a network engineer about carrier notices. Ask early: impact is our weakest score.
+- [ ] **Video**, under 5 minutes, public on YouTube, recorded from the production build. No real company names, logos or copyrighted music.
 
 | Time | Shot |
 |---|---|
-| 0:00–0:20 | "Chicago has two carriers so it never goes down. Tuesday at 2 AM, it went down." Problem sentence on screen. |
-| 0:20–0:45 | A carrier email arrives in JSM. The panel shows **Dark** within seconds, with highlighted source words. |
-| 0:45–1:30 | Timeline: headline metric, the Chicago red band. Click it: "Carrier A MX-1182 hits Fiberlink-7, which carrier B also uses." The site diagram with the scrubber shows false diversity. |
-| 1:30–2:15 | What-if drag → green. "Find safe times" → 3 computed slots. Draft reschedule request. |
-| 2:15–2:50 | Carrier sends a reschedule email → the lifecycle updates, and the red clears on its own. |
-| 2:50–3:20 | Internal change CHG-55 blocked by the workflow rule. An incident gets "Likely cause". |
-| 3:20–4:05 | Rovo: "Which sites go dark next week?" (numbers match). From a request: "Is this safe?" Then 5 seconds of the same tool via MCP. |
-| 4:05–4:35 | Trust and build: standard-first parsing, AI with source spans, a deterministic engine, nothing leaves Atlassian. Architecture slide. Parser accuracy score. |
-| 4:35–4:55 | "See totality coming. Totality." |
+| 0:00 | "Pune has two carriers, so it never goes down. This week, it will." |
+| 0:15 | A carrier email becomes a ticket. The panel says **Dark** and shows the words it read |
+| 0:50 | Timeline: the headline, then why Pune goes dark |
+| 1:20 | Leeds: one notice, two lines, one shared duct, shown on the diagram |
+| 1:50 | Drag until the red clears. Safe times. Draft email |
+| 2:25 | The app finds a shared part at Austin that nobody told it about |
+| 2:55 | Jira blocks an internal change that would take Austin dark |
+| 3:15 | An incident arrives with its likely cause. One click writes the runbook |
+| 3:35 | Rovo: "Which sites go dark next week?" The numbers match, and match again through MCP |
+| 4:00 | Your own data: a new site, two pasted notices, dark |
+| 4:20 | Why trust it: AI only copies and quotes, code decides, the accuracy score, nothing leaves Atlassian |
+| 4:40 | The engineer's quote. "See totality coming." |
 
-### Devpost description outline
+- [ ] **Devpost page:** the problem, the user, what it does, how it uses Forge and JSM, how it differs, how it was built, accuracy score, what's next. Select the category and the bonus prizes we enter, each with its write-up.
+- [ ] **Judges' guide:**
+  1. Install from the link on a site with Jira Service Management.
+  2. Apps → Totality → **Load demo data**.
+  3. Read the headline, and click the red band on Pune.
+  4. Drag CHG-55120 until the red on Pune clears.
+  5. Ask the Totality agent "Which sites go dark next week?"
+  6. Add your own site and paste two notices.
+- [ ] **Setup steps** for everything optional: the email channel, choosing the project the app reads, turning on Rovo, adding the change rule, connecting Confluence, allowing outside MCP tools.
+- [ ] Search Devpost for rivals once more, and correct our claims if needed.
+- [ ] Open every link while logged out, then submit by 10:30 PM IST on 22 Dec.
 
-1. The problem sentence.
-2. Who it's for, and why it's a Specialized Industries app (network-operations insider knowledge: carrier notices, false diversity).
-3. What it does (3 pitch bullets).
-4. **How it meets the technology requirement** (required by the rules): a Forge app with a manifest. It integrates JSM (email channel, requests, change management, incidents, workflow rule), Jira (issue panel, project page, issue links), Confluence (runbooks) and Rovo (agent, actions, MCP). It runs on Forge SQL, Forge LLM, triggers, queues and scheduled jobs.
-5. **Theme fit:** one sentence (see the header of this file).
-6. The rules table (section 4).
-7. **How it differs from existing tools:** open-source notice parsers (for example Network to Code's) only turn notices into data, outside the ticketing tool. Totality lives in JSM, finds dark windows across carriers, detects false diversity (declared and inferred from history), blocks unsafe changes, and computes safe windows.
-8. Why it can be trusted (standard first, source spans, Needs review, read-only agent, works on any data).
-9. How it's built (the module map).
-10. Parser accuracy results.
-11. Challenges.
-12. Judges' guide.
-13. What's next.
-
-### Judges' guide (6 steps)
-
-1. Install from the link.
-2. On the admin page, click **Load demo data**.
-3. Open the **Totality** project page and read the headline.
-4. Drag carrier A's Tuesday bar to Thursday and watch Chicago turn green.
-5. Ask the Rovo agent "Which sites go dark next week?"
-6. **Try your own data:** add a site with two circuits on the admin page, then use **Paste a notice** for each circuit with overlapping times. Your site turns Dark.
-
-Optional extras:
-- Forward a sample email to the project address.
-- Try scheduling CHG-55.
-
-### Setup instructions to include (the rules require every configuration step)
-
-- **Required:** install from the link, open a JSM service project, then click Load demo data.
-- **Optional, email intake:** connect the project's email channel and add the "Carrier maintenance" request type (or use Paste a notice instead).
-- **Optional, change gate:** add the Totality validator to the change workflow's "Schedule"/"Implement" transition in the workflow editor. This needs JSM Premium or Enterprise change management. Without it, clashes still show in the panel and timeline.
-- **Optional, Rovo:** open Rovo chat and pick the Totality agent. Rovo must be on (it is on the Codegeist dev sites).
-- **Optional, MCP:** a site admin enables external MCP access for the app, then connects an MCP client. Steps are in `skill.md`.
-- **Optional, Confluence:** install Confluence on the same site for runbook pages. Without it, runbooks are attached to the request.
-
-### Bonus write-ups
-
-- **Best Agents (main target):** 4 read-only actions over a deterministic engine, context-aware from the open request, 10-question test.
-- **MCP:** the same actions, plus an open-source `skill.md` published in a public GitHub repo, as the rules suggest, so users can add it to their own agents.
-- **Marketplace:** the listing or review-ticket link. The judge copy is a separate app ID with an installation link.
-
-One submission can win one track prize plus at most one bonus.
-
-### Rules checklist (from the official Rules, read 11 Dec 2026)
-
-| Rule | How we meet it |
-|---|---|
-| Forge app integrating at least one Atlassian product | JSM, Jira, Confluence, Rovo |
-| Installs from an installation link on a judge's site | Judge copy with sharing on. Tested on a fresh site before submitting. |
-| Runs consistently and works as shown in the video | The video is recorded from the same build as the judge copy. The smoke checklist passes on that build. |
-| Not a single hardcoded demo path | The "no hardcoded demo path" rule (section 7) plus smoke step 6 and judges' guide step 6 |
-| Video under 5 min, public YouTube, no third-party trademarks or copyrighted music | Video rules above |
-| Instructions for every configuration step | Setup instructions above |
-| Text description, technology requirement, bonus write-ups | Devpost outline items 4 and 9, plus bonus write-ups |
-| English | Everything is written in English |
-| Original work; open source allowed if licences are followed and built upon | Any iCal library is used under its licence. The engine and app are our own. |
-| Third-party data | Demo data is made up (Carrier A/B/C, made-up circuits) |
+**Done when:** Devpost shows the entry as submitted.
 
 ---
 
-## 11. Judging criteria: how each is covered
+## Where the original 16 features are
 
-| Criterion (20% each) | How Totality scores |
-|---|---|
-| **Technical implementation** | Works on any data, not a hardcoded demo path (judges can type in their own site and notices). Standards-first parser plus AI fallback with validated source spans. Notice lifecycle. Multi-path sweep-line engine with shared elements. Computed safe-window finder. Shared-risk inference. Async queue. Forge SQL. Accuracy corpus and unit tests. |
-| **Design** | Signature timeline, site diagram with scrubber, what-if drag, source view. Atlaskit and tokens, dark mode, accessible levels, every state designed. |
-| **Potential impact** | Every multi-site network team gets carrier notices. Uses the team's existing JSM incidents and changes. Industry-standard format. Quotes from engineers (to do). |
-| **Innovation** | First app to detect dark windows across carriers **and** false diversity inside the ticketing tool. Computed safe windows. Clearly differs from existing open-source parsers, which only turn notices into data (Devpost outline item 7). No telecom entry in the 2023–2026 galleries. |
-| **Presentation** | One story (Chicago), a hands-on judge moment, numbers matching across every surface, under 5 minutes. |
-
-## 12. "How they won" principles
-
-| Principle | How Totality meets it |
-|---|---|
-| 1. One clear user, one pain | NOC lead: "Will a site go dark from carrier maintenance?" |
-| 2. Validated real pain | Industry standard (BCOP / IETF draft), open-source parsers, RIPE talk, plus engineer quotes (to do) |
-| 3. Feels native | Email channel, requests, change management, incidents, workflow gate, Rovo, Confluence: JSM's own IT service management flow |
-| 4. Visible technical depth | Source spans, lifecycle strip, site diagram, safe-window finder, accuracy score: all on screen |
-| 5. Small scope | One user, one question. Extras are on the cut line. |
-| 6. Easy for judges to try | One-click demo data, a 6-step guide, the drag-to-green moment, and "try your own data" |
-| 7. AI on real structure | AI only extracts and words emails. The engine decides. |
-| 8. Differentiated | No rival in telecom, and false-diversity detection is unique |
-
----
-
-## 13. Day-1 checks (each one with a fallback)
-
-| # | Check | Fallback |
+| # | Feature | Phase |
 |---|---|---|
-| 1 | Demo site via `forge site provision` has JSM (with change management), Confluence and Rovo | Find a Premium or Enterprise site. Without change management, drop feature 13 and keep the panel clash. |
-| 2 | The trigger can read the request description and the `.ics` attachment content via REST | Paste-in box on the panel |
-| 3 | An iCal parser library runs in the Forge runtime | Small hand-written parser for the BCOP fields |
-| 4 | `@forge/llm` list + one call returns JSON | Regex templates per demo carrier, with every result in Needs review |
-| 5 | `jira:issuePanel` shows in the JSM agent view | `jira:issueContext` |
-| 6 | `rovo:agent` with one action appears in Rovo chat and gets the issue key from context | Agent works from Rovo chat with the key typed in |
-| 7 | `jira:workflowValidator` runs on a JSM change workflow | Panel and timeline show the clash, with no block |
-| 8 | Planned start/end on change requests can be read via REST | Custom date fields on the change request type |
-| 9 | `app.compatibility` with Confluence optional, and a Confluence v2 page created from a Jira function | Runbook attached to the request as a comment |
-| 10 | `rovo:mcp` deploys | Drop MCP |
+| 1 | Inventory, editing and CSV import | 2 |
+| 2 | Engine | 1 |
+| 3 | Demo data, with sample change and incident | 6, 8, 9, 11 |
+| 4 | Standard notices and paste box | 3 |
+| 5 | AI reading with source words | 1, 3, 5 |
+| 6 | Reschedule, cancel, complete, duplicate | 1, 3, 5 |
+| 7 | Ticket panel | 5 |
+| 8 | Timeline | 4 |
+| 9 | What-if, safe times, draft email | 4 |
+| 10 | Rovo agent with four actions | 7 |
+| 11 | Site diagram with time slider | 10 |
+| 12 | Hidden shared parts | 9 |
+| 13 | JSM changes and blocking | 11 |
+| 14 | Live status and incident links | 4, 8 |
+| 15 | Confluence runbook | 12 |
+| 16 | MCP and `SKILL.md` | 7 |
 
-## 14. Risks and fallbacks
+**Not doing:** Assets/CMDB, Teamwork Graph, PDF notices, sending email to carriers, portal banners.
 
-| Risk | Fallback |
+---
+
+## Risks
+
+| Risk | What we do |
 |---|---|
-| AI misreads a notice | Validation plus "Needs review", and a never-accept rule for unknown circuits |
-| Judges' site lacks change management | The change feature is optional. The core works on any JSM. |
-| Rovo missing on a judge's site | Core works without it, and the video shows the agent |
-| Agent numbers don't match the timeline | Numbers only come from actions, plus the 10-question test |
-| AI cost from judges | One call per free-text notice, cached, cheapest model, short input |
-| Preview features change | Validator and MCP are on the cut line |
-| Too many features to polish | Follow the priority order strictly, and polish P0 before P1 |
-| Judges test beyond the demo story | No demo-specific code, Paste a notice, and smoke step 6 on hand-made data |
-| Atlassian moves the entry to another track | Frame everything as network-operations expertise. The app still scores on the same 5 criteria in any track. |
-| Video breaks the trademark or music rules | Carrier A/B/C only, no logos, no copyrighted music |
-
-## 15. Not doing (and why)
-
-- **Assets / CMDB:** unreliable from Forge and absent on lower plans. Inventory lives in Forge SQL.
-- **Teamwork Graph:** adds nothing to this user's question.
-- **PDF notice parsing:** low value, high risk.
-- **Sending emails to carriers automatically:** a human always sends. The app only drafts.
-- **Customer-portal banners:** a possible "what's next" item.
+| A platform check fails | Use the fallback in phase 0 |
+| AI misreads a notice | Quotes are checked against the email, unknown circuits are refused, a person reviews |
+| People doubt the shared-part data | They type in what they know. Phase 9 suggests the rest |
+| A judge has no Rovo or email channel | The paste box, timeline and panel work without them |
+| Forge AI is a preview feature | Without it, free-text notices go to review |
+| A judge's site has no change management or Confluence | Phases 11 and 12 switch themselves off with a clear message |
+| A preview module changes or fails | Fallbacks in phase 0 |
 
 ## Sources
 
-- NANOG BCOP draft (maintenance notification format): https://www.euro-ix.net/media/filer_public/d7/c0/d7c05b2f-886e-4c89-bd31-98a84bcb4303/draft_nanog_bcop_1.pdf
-- IETF draft, maintenance notifications using iCalendar: https://datatracker.ietf.org/doc/draft-gunter-calext-maintenance-notifications
-- Network to Code, circuit-maintenance-parser: https://networktocode.com/blog/one-parser-to-rule-all-your-circuit-maintenance-notifications/
-- RIPE 82, handling circuit maintenances proactively: https://ripe82.ripe.net/presentations/6-RIPE82-How-to-handle-your-Circuit-Maintenances-proactively-.pdf
-- JSM change calendar and planned dates: https://support.atlassian.com/jira-service-management-cloud/docs/show-change-requests-on-the-change-calendar/
-- Codegeist 2026 rules: https://codegeist2026.devpost.com/rules
+- Notice format: [NANOG draft](https://www.euro-ix.net/media/filer_public/d7/c0/d7c05b2f-886e-4c89-bd31-98a84bcb4303/draft_nanog_bcop_1.pdf), [IETF draft](https://datatracker.ietf.org/doc/draft-gunter-calext-maintenance-notifications)
+- Existing tools: [circuit-maintenance-parser](https://github.com/networktocode/circuit-maintenance-parser), [Nautobot overlap job](https://docs.nautobot.com/projects/circuit-maintenance/en/latest/user/app_use_cases)
+- Forge: [database migrations](https://developer.atlassian.com/platform/forge/storage-reference/sql-api-schema/), [sharing an app](https://developer.atlassian.com/platform/forge/distribute-your-apps/), [MCP module](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/), [skill module](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-skill/), [workflow validator](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-workflow-validator/), [several products in one app](https://developer.atlassian.com/platform/forge/app-compatibility/), [SQL limits](https://developer.atlassian.com/platform/forge/storage-reference/sql/)
+- JSM: [change request dates](https://support.atlassian.com/jira-service-management-cloud/docs/show-change-requests-on-the-change-calendar/)
+- [Codegeist 2026 rules](https://codegeist2026.devpost.com/rules) (read 15 Dec)
