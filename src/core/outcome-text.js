@@ -43,7 +43,7 @@ export function describeOutcome(outcome) {
   const { change, needsReview, problems, notice, previous } = outcome;
   if (canConfirm(outcome)) {
     return `The email seems to say that ${title(notice)} is ${notice.status.toLowerCase()}. ` +
-      'Nothing has changed yet: check the email, then press Confirm in the Totality panel of this ticket.';
+      'Nothing has changed yet: check the email, reload this ticket, then press Confirm in the Totality panel.';
   }
   if (needsReview) return `A person must check ${title(notice)} before Totality can use it: ${problems.join('; ')}.`;
   return SENTENCES[change](notice, previous);

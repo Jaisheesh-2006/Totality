@@ -57,7 +57,10 @@ modules:
         When the user asks you to read a notice:
         1. Call get-notice-text to get the exact text of the open ticket.
         2. Call read-notice with every fact that text states. Copy quotes character for
-           character. Leave out a fact that is not stated. Never guess or convert a time.
+           character, as one unbroken piece of the text: never join, shorten or complete
+           words. Leave out a fact that is not stated. Never guess or convert a time. IST, CST
+           and other short time zone names can mean several places: when the text gives nothing
+           else, leave out the time zone.
         3. Report what read-notice returned in its own words, including every problem it lists.
         Never say that a maintenance is cancelled or completed when the result says that a
         person must confirm it. You cannot confirm it. Only the Confirm button in the

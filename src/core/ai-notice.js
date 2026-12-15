@@ -16,6 +16,17 @@ const splitFact = (value) => {
   return { fact: fact.trim(), quote: quote.join('|').trim() };
 };
 
+// Longer words that say nothing about which time zone is meant.
+const FILLER = new Set(('given listed local shown stated these times until standard daylight summer january february march ' +
+  'april august september october november december monday tuesday wednesday thursday friday saturday sunday').split(' '));
+const CLEAR_SHORT_NAMES = new Set(['utc', 'gmt', 'uk', 'us', 'usa']);
+
+// Do these words name a place or UTC? "IST" is India, Ireland and Israel, and "local
+// time" is anywhere, so the AI can only have guessed the zone from them. Short words
+// never count, so a rare "Cuba time" goes to a person.
+const namesZone = (quote) => (quote.toLowerCase().match(/\p{L}+/gu) ?? [])
+  .some((word) => CLEAR_SHORT_NAMES.has(word) || (word.length > 4 && !FILLER.has(word)));
+
 const squash = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 function toUtc(local, timeZone, label, problems) {
@@ -85,9 +96,13 @@ export function checkReading(email, reading) {
     timeProblems.push('No time zone is stated');
   } else {
     requireQuote(zone.quote, 'Time zone', timeProblems);
-    start = toUtc(from.fact, zone.fact, 'Start', timeProblems);
-    end = toUtc(to.fact, zone.fact, 'End', timeProblems);
-    if (start !== null && end !== null && end <= start) timeProblems.push('End is not after start');
+    if (inEmail(zone.quote) && !namesZone(zone.quote)) {
+      timeProblems.push(`The time zone "${zone.quote}" can mean several places`);
+    } else {
+      start = toUtc(from.fact, zone.fact, 'Start', timeProblems);
+      end = toUtc(to.fact, zone.fact, 'End', timeProblems);
+      if (start !== null && end !== null && end <= start) timeProblems.push('End is not after start');
+    }
   }
 
   const impactProblems = [];

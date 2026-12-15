@@ -75,3 +75,10 @@ test('network.csv imports cleanly and holds every sample circuit but the unknown
     }
   }
 });
+
+test('guessing India time from "IST" in the sample email is a problem', () => {
+  const name = '14-ambiguous-time-zone.txt';
+  const notice = checkReading(read(name), { ...expected[name].reading, time_zone: 'Asia/Kolkata | IST' });
+  assert.deepEqual([notice.start, notice.end], [null, null]);
+  assert.match(notice.problems.join(), /IST/);
+});

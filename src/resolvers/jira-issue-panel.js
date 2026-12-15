@@ -20,11 +20,12 @@ async function findClosing(issueKey) {
   return waiting.find(({ needsReview, notice }) => canConfirm({ needsReview, problems: notice.problems, notice })) ?? null;
 }
 
+// The answer is always an object: Forge turns a bare null into {} on its way to the screen.
 resolver.define('getClosing', async ({ context }) => {
   const closing = await findClosing(ticketOf(context));
-  if (!closing) return null;
+  if (!closing) return { closing: null };
   const { provider, maintenanceId, status, quotes } = closing.notice;
-  return { name: `${provider} ${maintenanceId}`, status: status.toLowerCase(), words: quotes.status };
+  return { closing: { name: `${provider} ${maintenanceId}`, status: status.toLowerCase(), words: quotes.status } };
 });
 
 // The only place that can apply a cancellation read by AI

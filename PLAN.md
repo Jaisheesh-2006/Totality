@@ -144,7 +144,7 @@ What is genuinely hard here, and how we prove it:
 |---|---|---|
 | **Two levels of certainty** | A carrier rarely says which part it touches. The engine separates "down" from "might be down" and follows shared parts across carriers and sites | On 15 Dec we compared it with a separate hour-by-hour check on 2,000 random networks: 243,408 site-hours, 0 differences |
 | **Safe times** | Every suggestion is tested against all sites, freezes and each site's local night hours | 600 suggestions re-checked the same way, 0 unsafe |
-| **AI that cannot invent** | Every fact needs a quote that is really in the email. An unclear time zone or a clock change goes to a person | Unit tests now. Accuracy score in phase 3 |
+| **AI that cannot invent** | Every fact needs a quote that is really in the email. An unclear time zone or a clock change goes to a person | Unit tests now. 6 of 8 free-text samples on the first try, both misses then fixed (phase 3) |
 | **Notices out of order** | Carriers resend, reschedule and cancel under one reference, and emails arrive late or twice | Lifecycle tests |
 | **Hidden shared parts** | Finds missing network data from past events | Phase 9 |
 | **Speed** | Dragging recalculates in the browser | 500 sites and 500 windows in 31 ms. Safe times for 50 sites in 0.5 s |
@@ -179,17 +179,18 @@ Each part does the job it was made for.
 
 ---
 
-## Where the code stands (15 Dec)
+## Where the code stands (16 Dec)
 
-| Done and tested (111 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (226 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | Rovo reading an email `src/checks/rovo-check.js` | Phases 3 to 12, apart from the pieces on the left |
+| Standard notice reader `src/core/maintnote.js` | | Phases 4 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 13 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
 | Headline numbers `src/core/summary.js` | | |
 | Network rules, CSV import and database `src/core/network*.js`, `src/db/` | | |
+| Taking in notices `src/ingest/`, `src/rovo/`, Notices tab, Confirm | | |
 
 ---
 
@@ -290,21 +291,35 @@ The `_key` columns hold the text without capitals and spaces, and are unique. Fo
 
 **Goal:** email or paste → read → match → save.
 
-- [ ] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, one email that tries to give the AI instructions, and one that only might be cancelled ("will be cancelled if it rains").
-- [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text. Returns a list in the notice shape. An empty list means it is not a standard notice.
-- [ ] **`matchRefs()`** in `src/core`: reference only, ignoring case and spaces, against circuits **and parts** ([why](docs/decisions/match-by-reference.md)). Unmatched, or matched more than once, becomes a problem, never a guess.
-- [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key (`null` means a person must review it) → `keepKnownFacts` → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
-- [ ] **One queue job for both ways in:** ticket key → read description and `.ics` files → `readNotice` → `saveNotice` → comment on the ticket with the result.
+- [x] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, one email that tries to give the AI instructions, and one that only might be cancelled ("will be cancelled if it rains").
+- [x] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text. Returns a list in the notice shape. An empty list means it is not a standard notice.
+- [x] **`matchRefs()`** in `src/core`: reference only, ignoring case and spaces, against circuits **and parts** ([why](docs/decisions/match-by-reference.md)). Unmatched, or matched more than once, becomes a problem, never a guess.
+- [x] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key (`null` means a person must review it) → `keepKnownFacts` → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
+- [x] **One queue job for both ways in:** ticket key → read description and `.ics` files → `readNotice` → `saveNotice` → comment on the ticket with the result.
   - *Email:* the existing `avi:jira:created:issue` trigger. Keep the 20-second wait for attachments.
   - *Paste box* on the Totality page: creates a ticket as the user in the project the admin chose ([why](docs/decisions/one-notice-project.md)), then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.
-- [ ] **Free text, one click:** the agent calls `get-notice-text`, then `read-notice`. `read-notice` reads the ticket again itself, then runs `checkReading` → `matchRefs` → `saveNotice` and comments like the queue job. Check that the user can edit the ticket first. It cannot run from an automation rule: Atlassian blocks actions that save data there.
-- [ ] **A person confirms a cancellation read by AI.** A quote proves the words are in the email, not what they mean. When the AI reads `CANCELLED` or `COMPLETED`, do not apply it yet: the warning stays, and the ticket panel shows the quote with a **Confirm** button. Only that button applies it, never the agent. Standard notices stay automatic.
-- [ ] **Never miss one silently:** when a new ticket has no standard notice but names a circuit we know (exact match, in code), comment "This looks like a notice. Press Read this notice."
-- [ ] Ignore other tickets quietly, with no comment. Only read tickets in the project the admin has chosen (one setting on the Totality page).
-- [ ] Skip a ticket that was already processed, so a retry does nothing.
-- [ ] **Accuracy test:** `npm test` checks the standard samples. Rovo needs a real site, so read the free-text samples by hand with the button, and write down the score.
+- [x] **Free text, one click:** the agent calls `get-notice-text`, then `read-notice`. `read-notice` reads the ticket again itself, then runs `checkReading` → `matchRefs` → `saveNotice` and comments like the queue job. Check that the user can edit the ticket first. It cannot run from an automation rule: Atlassian blocks actions that save data there.
+- [x] **A person confirms a cancellation read by AI.** A quote proves the words are in the email, not what they mean. When the AI reads `CANCELLED` or `COMPLETED`, do not apply it yet: the warning stays, and the ticket panel shows the quote with a **Confirm** button. Only that button applies it, never the agent. Standard notices stay automatic.
+- [x] **Never miss one silently:** when a new ticket has no standard notice but names a circuit we know (exact match, in code), comment "This looks like a notice. Press Read this notice."
+- [x] Ignore other tickets quietly, with no comment. Only read tickets in the project the admin has chosen (one setting on the Totality page).
+- [x] Skip a ticket that was already processed, so a retry does nothing.
+- [x] **Accuracy test:** `npm test` checks the standard samples. Rovo needs a real site, so read the free-text samples by hand with the button, and write down the score.
 
 Version 1 reads new tickets only, not later comments on the same ticket.
+
+**Checked on a real site, 16 Dec**, with the samples in `test/notices/`:
+
+| Check | Result |
+|---|---|
+| Standard samples, automatic test | 10 of 10 |
+| Pasted standard notice, its reschedule, its cancellation, one without a time zone | All right, each with an internal comment within seconds |
+| Free-text samples read by Rovo, first try | 6 of 8, no invented circuit. "IST" was guessed as India, and one quote was not word for word, so it went to a person |
+| Those two, after a stricter check and prompt ("IST" with a new reference) | Both right. The other six were not read again |
+| Confirm | The cancellation changed nothing until it was pressed |
+| **Still open** | A real email with an `.ics` file; silence on other tickets and projects; a non-admin, and a person who may not edit the ticket |
+
+Rovo shows the facts and asks "Confirm selected" before our action saves, so reading takes two clicks, not one.
+A short time zone name (IST, CST, EST) is never enough: the email must name a place or UTC, or a person decides.
 
 **Done when:** standard samples are 100% right, at least 7 of the 8 free-text samples are right with no invented circuit, and a pasted standard notice is saved with a comment on its ticket within a minute. A free-text one is saved after one click. A reschedule moves the saved window, and a cancellation clears it: at once for a standard notice, after **Confirm** for a free-text one. The "if it rains" email clears nothing by itself.
 

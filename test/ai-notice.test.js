@@ -175,3 +175,73 @@ test('a quote keeps its own line breaks and loses only its outer spaces', () => 
   const wrapped = { ...good, start: '2026-12-15T23:30 |   11:30 PM on\n  Tuesday 15 December 2026  ' };
   assert.equal(checkReading(SAMPLE_EMAIL, wrapped).quotes.start, '11:30 PM on\n  Tuesday 15 December 2026');
 });
+
+// --- The words quoted for the time zone must say which zone is meant ---
+
+// The sample email with other words about the time zone, read faithfully.
+const readZone = (zone, words, closing) => checkReading(
+  `${SAMPLE_EMAIL.replace('All times are India time (Asia/Kolkata).', `Please note: ${words}.`)}\n${closing ? `This work ${closing.quote}.` : ''}`,
+  { ...good, time_zone: `${zone} | ${words}`, status: closing ? `${closing.status} | ${closing.quote}` : '' },
+);
+const UNCLEAR_ZONES = [
+  ['Asia/Kolkata', 'IST'],
+  ['Europe/Dublin', 'IST'],
+  ['America/Chicago', 'CST'],
+  ['Asia/Shanghai', 'CST'],
+  ['Europe/London', 'BST'],
+  ['America/New_York', 'EST'],
+  ['America/Los_Angeles', 'PST'],
+  ['Asia/Kolkata', '21-Jan-2027 23:30 IST'],
+  ['Asia/Kolkata', 'All times are IST'],
+  ['Asia/Kolkata', 'Local time'],
+  ['Asia/Kolkata', 'all times are local'],
+  ['Asia/Kolkata', 'ist'],
+  ['Asia/Kolkata', '11:30 pm ist'],
+  ['America/Chicago', 'CDT'],
+  ['America/New_York', 'EDT'],
+  ['America/Los_Angeles', 'PDT'],
+  ['Europe/Paris', 'CET'],
+  ['Australia/Sydney', 'AEST'],
+];
+
+test('a time zone guessed from a short name is a problem, not a time', () => {
+  for (const [zone, words] of UNCLEAR_ZONES) {
+    const notice = readZone(zone, words);
+    const label = `${zone} | ${words}`;
+    assert.deepEqual([notice.start, notice.end], [null, null], label);
+    assert.ok(notice.problems.some((problem) => /time zone/i.test(problem) && problem.includes(words)), `${label}: ${notice.problems}`);
+  }
+});
+
+test('in a closing email an unclear time zone only costs the times', () => {
+  for (const closing of [{ status: 'CANCELLED', quote: 'has been cancelled' }, { status: 'COMPLETED', quote: 'is complete' }]) {
+    for (const [zone, words] of UNCLEAR_ZONES) {
+      const notice = readZone(zone, words, closing);
+      assert.deepEqual([notice.status, notice.start, notice.end, notice.problems], [closing.status, null, null, []], `${zone} | ${words}`);
+    }
+  }
+});
+
+test('a time zone the email makes clear is accepted', () => {
+  const INDIA = Date.UTC(2026, 11, 15, 18);
+  const UK = Date.UTC(2026, 11, 15, 23, 30);
+  const CENTRAL = Date.UTC(2026, 11, 16, 5, 30);
+  for (const [zone, words, start] of [
+    ['Asia/Kolkata', 'India time', INDIA],
+    ['Asia/Kolkata', 'India time (Asia/Kolkata)', INDIA],
+    ['Asia/Kolkata', 'Indian Standard Time (IST)', INDIA],
+    ['Europe/London', 'UK local time (Europe/London)', UK],
+    ['Europe/London', 'UK time', UK],
+    ['America/Chicago', 'US Central Time (America/Chicago)', CENTRAL],
+    ['America/Chicago', 'Central Time', CENTRAL],
+    ['UTC', 'UTC', UK],
+    ['UTC', 'GMT', UK],
+    ['UTC', '04:30 UTC', UK],
+    ['Europe/London', 'uk time', UK],
+    ['UTC', 'utc', UK],
+    ['Asia/Kolkata', 'INDIA TIME', INDIA],
+  ]) {
+    const notice = readZone(zone, words);
+    assert.deepEqual([notice.problems, notice.start, notice.end], [[], start, start + 4 * 60 * 60 * 1000], `${zone} | ${words}`);
+  }
+});

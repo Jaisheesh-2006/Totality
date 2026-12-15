@@ -1,6 +1,6 @@
 # Working together on Totality
 
-Updated Tue 15 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
+Updated Wed 16 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
 Update the status table whenever you finish something.
 
 ## Where things stand
@@ -12,11 +12,11 @@ Update the status table whenever you finish something.
 | Find dark, possibly dark, last-path and unknown sites, and freeze clashes | `src/core/redundancy.js` | Done, tested. Also compared with an hour-by-hour check on 600 random networks |
 | Headline numbers | `src/core/summary.js` | Done, tested |
 | Find safe times | `src/core/safe-window.js` | Done, tested |
-| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. Real Rovo read the sample email correctly, before the `status` input was added (15 Dec); not retried since |
+| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. A short time zone name such as IST goes to a person |
 | Matching references, wording of results | `src/core/match-refs.js`, `src/core/outcome-text.js` | Done, tested |
-| Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Built. Saving is tested; the ticket job is not tried on a site yet |
-| Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Built, not tried on a site yet |
-| "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Built, not tried on a site yet |
+| Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Done, tested. Pasting tried on a real site on 16 Dec. Still to check: a real email with an `.ics` file, and silence on other tickets |
+| Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
+| "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. Still to check: a non-admin, and a person who may not edit the ticket |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
 | 10 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Three were removed when phase 3 replaced them |
 | Draggable bar | `static/timeline/src/` | Works, also inside Jira |

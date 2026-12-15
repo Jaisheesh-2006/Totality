@@ -10,7 +10,7 @@ const App = () => {
 
   useEffect(() => {
     invoke('getClosing')
-      .then(setClosing)
+      .then((answer) => setClosing(answer.closing))
       .catch((error) => {
         setClosing(null);
         setMessage({ appearance: 'error', text: `Could not load: ${errorMessage(error)}` });

@@ -1,21 +1,28 @@
-import React from 'react';
-import ForgeReconciler, { Tab, TabList, TabPanel, Tabs } from '@forge/react';
+import React, { useState } from 'react';
+import ForgeReconciler, { Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
 import { ChecksTab } from './checks-tab';
 import { NetworkTab } from './network-tab';
 import { NoticesTab } from './notices-tab';
 
-const App = () => (
-  <Tabs id="totality-tabs">
-    <TabList>
-      <Tab>Your network</Tab>
-      <Tab>Notices</Tab>
-      <Tab>Platform checks</Tab>
-    </TabList>
-    <TabPanel><NetworkTab /></TabPanel>
-    <TabPanel><NoticesTab /></TabPanel>
-    <TabPanel><ChecksTab /></TabPanel>
-  </Tabs>
-);
+const TABS = [
+  { title: 'Your network', Content: NetworkTab },
+  { title: 'Notices', Content: NoticesTab },
+  { title: 'Platform checks', Content: ChecksTab },
+];
+
+const App = () => {
+  const [selected, setSelected] = useState(0);
+  return (
+    <Tabs id="totality-tabs" selected={selected} onChange={setSelected}>
+      <TabList>{TABS.map(({ title }) => <Tab key={title}>{title}</Tab>)}</TabList>
+      {/* Forge draws every panel at once. Filling only the open one makes a tab load
+          fresh data each time it is opened. */}
+      {TABS.map(({ title, Content }, index) => (
+        <TabPanel key={title}>{index === selected ? <Content /> : <Text> </Text>}</TabPanel>
+      ))}
+    </Tabs>
+  );
+};
 
 ForgeReconciler.render(
   <React.StrictMode>
