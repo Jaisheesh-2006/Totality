@@ -21,6 +21,10 @@ const decodeFile = ({ data }) => {
 const describe = ({ sites, parts, circuits }) =>
   `${count(sites, 'site')}, ${count(circuits, 'circuit')} and ${count(parts, 'shared part')}`;
 
+// Long files push the list of problems out of view, so the message mentions it too.
+const leftOut = ({ rejected }) =>
+  rejected.length > 0 ? ` ${count(rejected.length, 'problem')} found, see the list below.` : '';
+
 const Rejected = ({ rows }) => (
   <DynamicTable
     caption={`${count(rows.length, 'problem')} found`}
@@ -83,7 +87,7 @@ export const ImportCsv = ({ onClose, onImported }) => {
         <Stack space="space.200">
           {problem && <SectionMessage appearance="error"><Text>{problem}</Text></SectionMessage>}
           {done ? (
-            <SectionMessage appearance="success" title="Import finished"><Text>{`Added ${describe(done)}.`}</Text></SectionMessage>
+            <SectionMessage appearance="success" title="Import finished"><Text>{`Added ${describe(done)}.${leftOut(done)}`}</Text></SectionMessage>
           ) : (
             <>
               <Text>One row per circuit. Separate shared parts with a semicolon. An import only adds: it never changes what is already saved.</Text>
@@ -93,7 +97,7 @@ export const ImportCsv = ({ onClose, onImported }) => {
               <TextArea id="csv-text" value={text} isMonospaced minimumRows={6} onChange={(event) => changeText(event.target.value)} />
               {preview && (
                 <SectionMessage appearance={preview.circuits > 0 ? 'information' : 'warning'} title={preview.circuits > 0 ? 'Ready to import' : 'Nothing to import'}>
-                  <Text>{`This adds ${describe(preview)}.`}</Text>
+                  <Text>{`This adds ${describe(preview)}.${leftOut(preview)}`}</Text>
                 </SectionMessage>
               )}
             </>

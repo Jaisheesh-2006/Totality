@@ -2,12 +2,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Button, ButtonGroup, DynamicTable, EmptyState, Heading, Inline, LoadingButton, Modal, ModalBody, ModalFooter,
-  ModalHeader, ModalTitle, ModalTransition, SectionMessage, Spinner, Stack, Text,
+  ModalHeader, ModalTitle, ModalTransition, SectionMessage, Spinner, Stack, Text, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { ImportCsv } from './import-csv';
 import { ItemForm } from './item-form';
 import { PART_KIND_LABELS, count, errorMessage, hourLabel, localLabel, zoneOfFreeze } from './network-words';
+
+// Without this, a tab is only as wide as its content.
+const FULL_WIDTH = xcss({ width: '100%' });
 
 const circuitsAt = (site, { circuits }) => circuits.filter((circuit) => circuit.siteId === site.id);
 const circuitsUsing = (part, { circuits }) => circuits.filter((circuit) => circuit.dependsOn.includes(part.id));
@@ -63,7 +66,10 @@ const SECTIONS = [
       count(circuitsUsing(part, portfolio).length, 'circuit'),
     ],
     label: (part) => part.name,
-    deleting: (part, portfolio) => `Totality will no longer know that ${count(circuitsUsing(part, portfolio).length, 'circuit')} depend on it, so it can miss a risk.`,
+    deleting: (part, portfolio) => {
+      const using = circuitsUsing(part, portfolio).length;
+      return using > 0 ? `It is shared by ${count(using, 'circuit')}. Without it, Totality can miss a risk.` : 'No circuit uses it.';
+    },
   },
   {
     type: 'freeze',
@@ -184,7 +190,7 @@ export const NetworkTab = () => {
 
   if (problem) {
     return (
-      <Box paddingBlock="space.200">
+      <Box paddingBlock="space.200" xcss={FULL_WIDTH}>
         <Stack space="space.200" alignInline="start">
           <SectionMessage appearance="error" title="Could not load your network"><Text>{problem}</Text></SectionMessage>
           <Button onClick={refresh}>Try again</Button>
@@ -195,7 +201,7 @@ export const NetworkTab = () => {
   if (!network) return <Spinner label="Loading your network" />;
   if (!network.ready) {
     return (
-      <Box paddingBlock="space.200">
+      <Box paddingBlock="space.200" xcss={FULL_WIDTH}>
         <Stack space="space.200" alignInline="start">
           <SectionMessage title="Setting up"><Text>Totality is preparing its database. Try again in a minute.</Text></SectionMessage>
           <Button onClick={refresh}>Try again</Button>
@@ -209,7 +215,7 @@ export const NetworkTab = () => {
   const importButton = <Button onClick={() => setDialog({ name: 'import' })}>Import from CSV</Button>;
 
   return (
-    <Box paddingBlock="space.200">
+    <Box paddingBlock="space.200" xcss={FULL_WIDTH}>
       <Stack space="space.400">
         {!canEdit && (
           <SectionMessage title="You can look, but not change"><Text>Only Jira admins can change the network. Ask one to add or correct something.</Text></SectionMessage>

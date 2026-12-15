@@ -7,7 +7,7 @@ import {
   ModalHeader, ModalTitle, RequiredAsterisk, SectionMessage, Select, Stack, Text, Textfield, TimePicker, useForm,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { PART_KIND_LABELS, browserZone, errorMessage, hourLabel, toLocalFields, zoneOfFreeze } from './network-words';
+import { PART_KIND_LABELS, allZones, browserZone, errorMessage, hourLabel, toLocalFields, zoneOfFreeze } from './network-words';
 
 const EVERY_SITE = 'every-site';
 
@@ -15,11 +15,7 @@ const option = (value, label = value) => ({ value, label });
 const HOURS = Array.from({ length: 24 }, (_, hour) => option(hour, hourLabel(hour)));
 const KINDS = Object.entries(PART_KIND_LABELS).map(([value, label]) => option(value, label));
 
-// Browsers list some cities only under an old name, such as Asia/Calcutta, and
-// leave out UTC. `current` keeps a saved zone selectable whatever its name.
-const CURRENT_NAMES = ['UTC', 'Asia/Kolkata', 'Asia/Kathmandu', 'Asia/Ho_Chi_Minh', 'Asia/Yangon', 'Europe/Kyiv'];
-const zones = (current) =>
-  [...new Set([...Intl.supportedValuesOf('timeZone'), ...CURRENT_NAMES, current])].sort().map((zone) => option(zone));
+const zones = (saved) => allZones(saved).map((zone) => option(zone));
 
 const siteOptions = ({ sites }) => sites.map((site) => option(site.id, site.name));
 
