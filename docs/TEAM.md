@@ -1,6 +1,6 @@
 # Working together on Totality
 
-Updated Mon 14 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
+Updated Tue 15 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
 Update the status table whenever you finish something.
 
 ## Where things stand
@@ -11,13 +11,17 @@ Update the status table whenever you finish something.
 | New / rescheduled / cancelled / duplicate | `src/core/lifecycle.js` | Done, tested |
 | Find when a site is dark | `src/core/redundancy.js` | Done, tested |
 | Find safe times | `src/core/safe-window.js` | Done, tested |
-| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested with made-up answers. Not yet run on real Forge AI |
+| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. Real Rovo read the sample email correctly |
+| Rovo agent reads a free-text ticket | `src/checks/rovo-check.js`, `manifest.yml` | Works on one sample email. Saves nothing yet |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
-| Six platform checks, shown on the Totality page | `src/checks/` | Written. **Not yet run on a real Jira site** |
-| Draggable bar | `static/timeline/src/` | Works in a browser. Not yet tried inside Jira |
-| Database, saving notices, real timeline, ticket panel, agent | | Not started |
+| 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec. Results are in PLAN.md, Phase 0 |
+| Draggable bar | `static/timeline/src/` | Works, also inside Jira |
+| Database, saving notices, real timeline, ticket panel, agent questions | | Not started |
 
-The app in Jira only shows the checks so far. Delete `src/checks/` before the production deploy.
+The app in Jira only shows the checks so far. Delete `src/checks/` before the production deploy, with its
+manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
+All permissions are in the manifest (15 Dec): deploying it needs `forge deploy --approve MAJOR_VERSION_RULE`, then
+`forge install --upgrade` on your site.
 
 ## Decide together first
 
@@ -25,7 +29,6 @@ The app in Jira only shows the checks so far. Delete `src/checks/` before the pr
 
 | Question | PLAN.md | Code today | Suggestion |
 |---|---|---|---|
-| Carrier A's notice names only A's circuit, and B shares A's last mile. Is the site dark? | Dark | `possible`. Dark only if the notice names the shared part | Keep `possible`: A's work may be on a stretch B does not use, and a network engineer would notice |
 | "Last path" level (one circuit left) | Yes, amber | Missing | Add it. The "last-path hours" headline is good |
 | `DEGRADED` circuits | Not down | Might be down | Keep "might be": a degraded line is not a safe only path |
 | Order of safe times | Earliest first, at least 7 days ahead | Closest to the original time | Closest, plus the notice period from PLAN.md |
@@ -36,6 +39,14 @@ The app in Jira only shows the checks so far. Delete `src/checks/` before the pr
 *Outage RCA Investigator* (telecom: finds the change that caused an outage) and *RackTwin* (data centre
 maintenance clashes). Neither compares carrier notices. Our pitch is preventing the outage, so incident
 linking should not be the headline.
+
+**Decided 15 Dec:** when carrier A's notice names only A's circuit and carrier B shares A's last mile, the site is
+*possibly dark*, not dark, because A may be working on a stretch B does not use. It is dark only if the notice names
+the shared part. The code already works this way.
+
+**Decided 15 Dec:** free-text notices are read by the Rovo agent, not Forge LLM. Forge LLM bills us for every use, and an
+unpaid bill would block the app during judging. The cost is that a person presses a button for free-text emails.
+Standard `.ics` notices stay automatic.
 
 ## Suggested scope
 
@@ -73,8 +84,9 @@ Person B also asks a network engineer for **one real quote** about carrier notic
 These let both of us work at once. Agree together before changing them.
 
 **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`, by B.
-`text` is the email, `icsFiles` is a list of file contents. Tries `parseMaintnote` first and uses AI only
-when that finds nothing. Resolves to a list of notices:
+`text` is the email, `icsFiles` is a list of file contents. Runs `parseMaintnote` only, no AI. Resolves to a list of
+notices, or an empty list when it is not a standard notice. Free text comes in through the Rovo `read-notice` action
+and `checkReading()`, in the same shape:
 
 ```
 { provider, maintenanceId, circuitRefs: [], start, end, impact, status, sequence, source, problems: [] }

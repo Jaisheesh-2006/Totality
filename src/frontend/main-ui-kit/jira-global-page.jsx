@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, Frame, Heading, Inline, LoadingButton, Lozenge, SectionMessage, Spinner, Stack, Text,
+  Box, Button, CodeBlock, Frame, Heading, Inline, LoadingButton, Lozenge, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
 import { events, invoke } from '@forge/bridge';
 
@@ -20,6 +20,17 @@ const Check = ({ number, title, status, detail, children }) => (
     {children}
   </Stack>
 );
+
+const FROM_PANEL = 'Open an emailed ticket and press "Run ticket checks" in the Totality panel.';
+const SMALL_CHECKS = [
+  { name: 'create', title: 'Create a ticket', hint: FROM_PANEL },
+  { name: 'comment', title: 'Internal comment', hint: FROM_PANEL },
+  { name: 'dates', title: 'Planned start and end of a change', hint: FROM_PANEL },
+  { name: 'link', title: 'Link two tickets', hint: FROM_PANEL },
+  { name: 'page', title: 'Confluence page', hint: 'Can the app create a page in your personal space?' },
+  { name: 'gate', title: 'Block a change', hint: 'Add the Totality rule to the change workflow, then move a change with "Totality block test" in its title.' },
+  { name: 'mcp', title: 'Outside AI tool', hint: 'Connect an outside AI tool and ask it to check the Totality connection.' },
+];
 
 const statusOf = (result) => (result ? (result.pass ? 'pass' : 'fail') : 'waiting');
 
@@ -97,14 +108,15 @@ const App = () => {
   if (!checks && !error) return <Spinner label="Loading checks" />;
 
   const { trigger, ics } = ticketChecks(checks?.tickets ?? []);
-  const statuses = [statusOf(checks?.sql), statusOf(checks?.ai), trigger.status, ics.status, statusOf(checks?.rovo), statusOf(checks?.drag)];
+  const statuses = [statusOf(checks?.sql), statusOf(checks?.ai), trigger.status, ics.status, statusOf(checks?.rovo), statusOf(checks?.drag),
+    ...SMALL_CHECKS.map(({ name }) => statusOf(checks?.[name]))];
   const passed = statuses.filter((status) => status === 'pass').length;
 
   return (
     <Box paddingBlock="space.200">
       <Stack space="space.400">
         <Inline space="space.200" alignBlock="center">
-          <Heading as="h2" size="medium">{`Platform checks: ${passed} of 6 passed`}</Heading>
+          <Heading as="h2" size="medium">{`Platform checks: ${passed} of ${statuses.length} passed`}</Heading>
           <Button onClick={refresh}>Refresh</Button>
         </Inline>
         {error && (
@@ -119,10 +131,13 @@ const App = () => {
           </Inline>
         </Check>
 
-        <Check number={2} title="AI reading" status={statuses[1]} detail={checks?.ai?.detail ?? 'Can AI read a free-text notice correctly?'}>
-          <Inline>
-            <LoadingButton isLoading={running === 'runAiCheck'} isDisabled={running !== null} onClick={() => run('runAiCheck')}>Run AI check</LoadingButton>
-          </Inline>
+        <Check
+          number={2}
+          title="Rovo reads an email"
+          status={statuses[1]}
+          detail={checks?.ai?.detail ?? 'Create a ticket with the text below as its description. Open it, press "Read this notice" in the Totality panel, then refresh this page.'}
+        >
+          <CodeBlock text={checks?.sampleEmail ?? ''} showLineNumbers={false} shouldWrapLongLines />
         </Check>
 
         <Check number={3} title="Emailed ticket" status={trigger.status} detail={trigger.detail} />
@@ -133,6 +148,16 @@ const App = () => {
         <Check number={6} title="Timeline dragging" status={statuses[5]} detail={checks?.drag?.detail ?? 'Drag the blue bar to another time.'}>
           <Frame resource="timeline" height="140px" />
         </Check>
+
+        {SMALL_CHECKS.map(({ name, title, hint }, index) => (
+          <Check key={name} number={index + 7} title={title} status={statusOf(checks?.[name])} detail={checks?.[name]?.detail ?? hint}>
+            {name === 'page' && (
+              <Inline>
+                <LoadingButton isLoading={running === 'runPageCheck'} isDisabled={running !== null} onClick={() => run('runPageCheck')}>Run Confluence check</LoadingButton>
+              </Inline>
+            )}
+          </Check>
+        ))}
       </Stack>
     </Box>
   );

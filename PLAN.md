@@ -100,7 +100,8 @@ A level always has an icon and a word as well as a colour.
 
 ### Reading notices
 
-- Try the standard format first. Use AI only when that finds nothing.
+- Try the standard format first. That is automatic and uses no AI.
+- Free text is read by our Rovo agent, when a person presses **Read this notice**. Rovo is paid from the site's own allowance. We do not use Forge LLM: it has no free amount, and an unpaid bill would block the app during judging.
 - **AI copies facts and quotes the words it used. Code decides.** AI never works out a risk or picks a time.
 - Anything unclear goes into `problems`, and a person reviews it.
 - A notice with problems never changes a colour and never overwrites a saved notice. It marks its sites *Unknown*.
@@ -159,7 +160,6 @@ Each part does the job it was made for.
 | JSM email channel and requests | Carrier email becomes a ticket with no new inbox | 3 |
 | Jira trigger `avi:jira:created:issue` | Reads the notice or incident when it arrives | 3, 8 |
 | Async queue and consumer | Reading, migrations and demo loading, away from the screen | 2, 3, 6 |
-| Forge LLM | Reads free-text notices inside Atlassian | 3 |
 | Forge SQL | Network, notices and history | 2 |
 | Forge KVS | Settings | 3 |
 | `jira:globalPage` with a Custom UI frame | Timeline and site diagram | 4, 10 |
@@ -170,7 +170,7 @@ Each part does the job it was made for.
 | JSM change management | Planned start and end of internal work | 11 |
 | `jira:workflowValidator` (preview) | Stops an unsafe change | 11 |
 | `scheduledTrigger` | Hourly and daily jobs (we use 2 of the 5 allowed) | 2, 8, 9 |
-| `rovo:agent`, `action`, `rovo:skill` (preview) | Questions in chat, from the open ticket | 7 |
+| `rovo:agent`, `action`, `rovo:skill` (preview) | Reads free-text notices, and answers questions from the open ticket | 3, 7 |
 | `rovo:mcp` (preview) | The same answers in outside AI tools | 7 |
 | Confluence (optional) | Runbook page | 12 |
 
@@ -181,10 +181,10 @@ Each part does the job it was made for.
 
 ## Where the code stands (15 Dec)
 
-| Done and tested (32 tests) | Exists, unproven | Not started |
+| Done and tested (36 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | AI reading on real Forge AI | Phases 2 to 12, apart from the pieces on the left |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | Six platform checks `src/checks/` | |
+| Standard notice reader `src/core/maintnote.js` | Rovo reading an email `src/checks/rovo-check.js` | Phases 2 to 12, apart from the pieces on the left |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 13 platform checks `src/checks/` | |
 | Dark and possibly dark `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
@@ -195,36 +195,37 @@ Each part does the job it was made for.
 
 **Goal:** find out before building if something we rely on does not work.
 
-- [ ] Give each developer their own environment, so deploys do not overwrite each other: `forge environments create`, then `forge settings set default-environment <name>`.
-- [ ] Add every permission and module we need **now**, in one go. Each new permission creates a major version that a site admin must approve again.
+- [x] Give each developer their own environment, so deploys do not overwrite each other: `forge environments create`, then `forge settings set default-environment <name>`.
+- [x] Add every permission and module we need **now**, in one go. Each new permission creates a major version that a site admin must approve again.
   - `write:jira-work`: create tickets from the paste box and demo loader, and add comments.
   - `write:servicedesk-request`: internal comments on a request.
   - `write:page:confluence` and `read:space:confluence`: the runbook.
   - Keep `read:jira-work` and `storage:app`.
   - `app.compatibility`: Jira required, Confluence optional.
   - `app.rovo` (tag, description, keywords): needed for `rovo:skill`, and for `rovo:mcp` from 5 Jan 2027, which is the day judging starts.
-- [ ] `npm run deploy`, then install: `forge install`, or `forge install --upgrade` where an older version is installed. The current test site is still on version 2.
-- [ ] Run the six checks on the Totality page: database, AI, emailed ticket, attached file, Rovo, dragging.
-- [ ] Use a site whose JSM plan includes change management (Premium or Enterprise), with Confluence and Rovo on.
-- [ ] Check the rest of the table by hand, with the smallest possible test for each.
-- [ ] Write the result of each check in the table below.
+- [x] `npm run deploy`, then install: `forge install`, or `forge install --upgrade` where an older version is installed. `one-atlas-wznm` is on version 3; `one-atlas-pbts` is still on version 2.
+- [x] Run the six checks on the Totality page: database, Rovo reading an email, emailed ticket, attached file, Rovo, dragging.
+- [x] Use a site whose JSM plan includes change management (Premium or Enterprise), with Confluence and Rovo on.
+- [x] Run checks 7 to 13 on the Totality page. "Run ticket checks" in the ticket panel does four of them at once. Each check says how to run it.
+- [x] Write the result of each check in the table below.
 
-| Check | If it fails |
-|---|---|
-| Database | Stop and fix. Everything needs it |
-| AI reading | Every free-text notice goes to review, and a person types the fields |
-| Email creates a ticket the app sees | The paste box is the main way in |
-| `.ics` attachment is readable | Paste the file's text |
-| Rovo passes the open ticket | The user types the ticket key |
-| Dragging inside Jira | Keep the arrow keys and the safe-times list |
-| Panel in the agent view | Use `jira:issueContext` instead |
-| App can create a ticket | Save the pasted notice without a ticket |
-| Internal comment stays hidden from the customer | Copy button only |
-| Planned start and end can be read from a change | Type the dates in the panel |
-| Validator can be added to the JSM change workflow (new workflow editor) | Show the warning in the panel, without blocking |
-| Incident can be linked to a notice ticket | Show the link in the panel only |
-| Confluence page can be created, and a missing Confluence is noticed | Post the runbook as an internal comment |
-| `rovo:mcp` deploys and an outside tool can connect | Keep the agent only |
+| Check | If it fails | Result |
+|---|---|---|
+| Database | Stop and fix. Everything needs it | **Pass**, 15 Dec (759 ms) |
+| Rovo reads an email and passes us the facts | A person types the fields of every free-text notice | **Pass**, 15 Dec, on one sample email |
+| The panel button opens our agent on the open ticket | The user opens Rovo and picks Totality | **Pass**, 15 Dec |
+| Email creates a ticket the app sees | The paste box is the main way in | **Pass**, 15 Dec. The demo site's own `ito@` address never received mail; a new one from **Create Atlassian email** worked |
+| `.ics` attachment is readable | Paste the file's text | **Pass**, 15 Dec. The file was there immediately |
+| Rovo passes the open ticket | The user types the ticket key | **Pass**, 15 Dec |
+| Dragging inside Jira | Keep the arrow keys and the safe-times list | **Pass** |
+| Panel in the agent view | Use `jira:issueContext` instead | **Pass**, 15 Dec. It opens from the Totality button under the ticket title |
+| App can create a ticket | Save the pasted notice without a ticket | **Pass**, 15 Dec |
+| Internal comment stays hidden from the customer | Copy button only | **Pass**, 15 Dec. Posted as the app, and not shown in the customer portal |
+| Planned start and end can be read from a change | Type the dates in the panel | **Pass**, 15 Dec |
+| Validator can be added to the JSM change workflow (new workflow editor) | Show the warning in the panel, without blocking | **Pass**, 15 Dec. Jira showed our message and the change stayed in Review |
+| Incident can be linked to a notice ticket | Show the link in the panel only | **Pass**, 15 Dec. Linked two service requests as the app |
+| Confluence page can be created, and a missing Confluence is noticed | Post the runbook as an internal comment | **Pass**, 15 Dec. Without Confluence, Atlassian answers 403 "The app is not installed on this instance", so we can tell |
+| `rovo:mcp` deploys and an outside tool can connect | Keep the agent only | **Pass**, 15 Dec, from Claude Code. An admin must first turn it on: admin.atlassian.com → Connected apps → totality → Enable tools |
 
 **Done when:** every row has a result, and any failure has its fallback written into the phase it affects.
 
@@ -240,7 +241,7 @@ Each part does the job it was made for.
 - [ ] **Freezes.** Add `findFreezeClashes(circuits, windows, freezes)`. A freeze without `siteId` covers every site.
 - [ ] **Headline.** Add `summarise(risks, from, to)` → dark windows, possibly dark windows, last-path hours. Cut periods at the edges of the range.
 - [ ] **Crash.** `maintenanceKey()` throws when a notice has no carrier or ID. Return `null`, and send that notice to review.
-- [ ] **Cancellations by AI.** Add `status` and its quote to `NOTICE_TOOL`. A cancelled or completed email needs only the carrier and reference, not times.
+- [ ] **Cancellations by AI.** Add `status`, as "fact | exact words" like the others, to the inputs of the `read-notice` action (it has 7, and 10 is the limit) and to `checkReading()`. A cancelled or completed email needs only the carrier and reference, not times.
 - [ ] **Keep the old times** when a cancellation has none: change the status only.
 - [ ] **Random test.** Add the comparison from "Technical depth" to `test/`: a simple hour-by-hour check, written separately, must agree with the engine on random networks for every level.
 - [ ] **Quotes.** `checkReading()` returns the checked quotes, because the ticket panel shows them.
@@ -287,20 +288,22 @@ Forge SQL has no foreign keys, so deleting a site must also delete its circuits 
 
 **Goal:** email or paste → read → match → save.
 
-- [ ] **Sample notices** in `test/notices/`: start with 10 standard and 20 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, and one email that tries to give the AI instructions.
-- [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text first, then AI. Returns a list in the notice shape.
+- [ ] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, and one email that tries to give the AI instructions.
+- [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text. Returns a list in the notice shape. An empty list means it is not a standard notice.
 - [ ] **`matchRefs()`** in `src/core`: carrier + reference, ignoring case and spaces, against circuits **and parts**. Anything unmatched becomes a problem, never a guess.
 - [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
 - [ ] **One queue job for both ways in:** ticket key → read description and `.ics` files → `readNotice` → `saveNotice` → comment on the ticket with the result.
   - *Email:* the existing `avi:jira:created:issue` trigger. Keep the 20-second wait for attachments.
   - *Paste box* on the Totality page: creates a ticket as the user in the project they pick, then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.
-- [ ] Ignore ordinary tickets quietly: no notice found means no comment. Only read tickets in the project the admin has chosen (one setting on the Totality page), so AI never sees unrelated ones.
+- [ ] **Free text, one click:** the agent calls `get-notice-text`, then `read-notice`. `read-notice` reads the ticket again itself, then runs `checkReading` → `matchRefs` → `saveNotice` and comments like the queue job. Check that the user can edit the ticket first. It cannot run from an automation rule: Atlassian blocks actions that save data there.
+- [ ] **Never miss one silently:** when a new ticket has no standard notice but names a circuit we know (exact match, in code), comment "This looks like a notice. Press Read this notice."
+- [ ] Ignore other tickets quietly, with no comment. Only read tickets in the project the admin has chosen (one setting on the Totality page).
 - [ ] Skip a ticket that was already processed, so a retry does nothing.
-- [ ] **Accuracy test:** `npm test` checks the standard samples. AI needs a real site, so add a "Run accuracy test" button for development, and write down the score.
+- [ ] **Accuracy test:** `npm test` checks the standard samples. Rovo needs a real site, so read the free-text samples by hand with the button, and write down the score.
 
 Version 1 reads new tickets only, not later comments on the same ticket.
 
-**Done when:** standard samples are 100% right, free-text samples are at least 90% right with no invented circuit, and a pasted notice is saved with a comment on its ticket within a minute. A reschedule moves the saved window, and a cancellation clears it.
+**Done when:** standard samples are 100% right, at least 7 of the 8 free-text samples are right with no invented circuit, and a pasted standard notice is saved with a comment on its ticket within a minute. A free-text one is saved after one click. A reschedule moves the saved window, and a cancellation clears it.
 
 ---
 
@@ -315,7 +318,7 @@ Version 1 reads new tickets only, not later comments on the same ticket.
 - [ ] **Explain it.** Click a band to see why, for example: "Northwind MX-1301 stops NW-LEE-014. HN-LEE-220 shares Canal Street duct, so it might stop too." Link to each ticket.
 - [ ] **What-if.** Drag a bar, or move it with the arrow keys. Colours and the headline change at once, with the banner "Preview only, nothing is saved" and a Reset button.
 - [ ] **Safe times.** A button on each bar lists up to three, closest to the original time first. Start at least 7 days ahead, look 28 days ahead, stay inside every affected site's allowed hours, and avoid freezes. Clicking one moves the bar there.
-- [ ] **Draft email.** AI writes a polite request around the computed times. Code then checks that every time, reference and circuit appears exactly, and uses a fixed template if not. Buttons: Copy, and "Save to ticket" as an internal comment. A person sends it.
+- [ ] **Draft email.** A fixed template filled with the computed times, reference and circuits. No AI needed. Buttons: Copy, and "Save to ticket" as an internal comment. A person sends it.
 - [ ] **Live status.** Label a window "in progress" or "finished" from the clock. No background job is needed.
 - [ ] **Every state:** loading, empty ("Add your network" / "Load demo data"), error with retry, no safe time found, needs review.
 - [ ] Follow Jira's light and dark mode.
@@ -331,11 +334,12 @@ Pass the safe-time search only the sites the window affects. On the demo data it
 **Goal:** the person holding the ticket sees the danger without leaving it. Replaces the text in `jira-issue-panel.jsx`.
 
 - [ ] **Verdict** at the top: level, site, local time, and the reason in one sentence.
+- [ ] **Read this notice** button (in the panel since phase 0): show it only when the ticket has no saved notice. Without Rovo, show the fields to type in instead.
 - [ ] **What we read:** each field beside the exact words it came from, and whether it was read by format or by AI.
 - [ ] **Changes so far:** received → rescheduled → cancelled, from `notice_history`, each with a link to its ticket.
 - [ ] **Safe times** and the draft email, using the same functions as the timeline.
 - [ ] **Needs review:** list the problems, let the person correct circuits, times, impact and status, then mark it reviewed. Saving goes through the same checks as a new notice. Without this, an unclear notice would leave a site *Unknown* for ever.
-- [ ] **Review queue:** add the label `totality-needs-review` to the ticket and remove it when done, so the team can show these in a normal JSM queue.
+- [ ] **Review queue:** add the label `totality-needs-review` to the ticket, also when a free-text notice has not been read yet, and remove it when done, so the team can show these in a normal JSM queue.
 - [ ] Take the ticket from Atlassian's context. Check that the user can edit the ticket before saving a correction.
 
 **Done when:** every sample ticket shows the right verdict in the JSM agent view, and correcting one field updates both the panel and the timeline.
@@ -347,7 +351,7 @@ Pass the safe-time search only the sites the window affects. On the demo data it
 **Goal:** a judge sees the full story in one click.
 
 - [ ] **Load demo data:** add the `demoPortfolio` sites, circuits, parts and freeze, then create real tickets and send them through the normal phase 3 job. Run it in the queue, with progress on screen.
-- [ ] Write the notices as a mix: standard files, one free-text email, one reschedule, one cancellation. All dates are relative to today. After the reschedule and the cancellation, the windows must match `demoPortfolio`, so the headline stays the same.
+- [ ] Write the notices as a mix: standard files, one reschedule, one cancellation. Add one free-text email that waits unread, for the judge to read with one click. It is about an Austin line at a time that clashes with nothing, so reading it does not change the headline. All dates are relative to today. After the reschedule and the cancellation, the windows must match `demoPortfolio`, so the headline stays the same.
 - [ ] **Remove demo data:** delete rows marked `demo` and the tickets we created. Ask first, and list what will go.
 - [ ] Loading twice must not create duplicates.
 
@@ -373,14 +377,14 @@ Later phases add to this data without changing the headline:
 
 **Goal:** the same answers in chat. This is our main bonus entry.
 
-- [ ] Four read-only actions in `src/rovo/`, each calling the engine:
+- [ ] Four read-only actions in `src/rovo/`, each calling the engine. `read-notice` from phase 3 stays the only action that saves anything:
 
 | Action | Question |
 |---|---|
 | `check-site-risk` | "Which sites go dark next week?" |
 | `explain-ticket` | "Is this safe?" (uses the open ticket, or a site and time) |
 | `find-safe-times` | "When could this move to?" |
-| `draft-reschedule` | "Write the email." Returns text only |
+| `draft-reschedule` | "Write the email." Returns the phase 4 template. Rovo may reword it, but not its times or references |
 
 - [ ] Each action's function key is `on-<action key>`. Replace `check-ticket-link`.
 - [ ] Use the ticket Atlassian supplies in the context, not one the AI typed. Read it as the user, so nobody learns about a ticket they cannot open.
@@ -485,7 +489,7 @@ Later phases add to this data without changing the headline:
 4. Drag CHG-55120 away. The red clears and the headline says 0 dark. Reset.
 5. Choose a safe time. It really is safe.
 6. Paste a reschedule, then a cancellation. The window moves, then clears.
-7. Paste an unclear notice. It asks for review, and correcting it works.
+7. Paste an unclear notice. It asks for review, and correcting it works. Then press **Read this notice** on the free-text demo ticket. It is saved, with the words it came from.
 8. **Your own data:** add a site and two circuits, and paste two overlapping notices. The site turns dark.
 9. Ask the agent "Which sites go dark next week?" It matches the timeline.
 10. Repeat steps 2–4 in dark mode, and with the keyboard only.
@@ -511,7 +515,7 @@ The five criteria count equally: technology, design, impact, idea, presentation.
 | Time | Shot |
 |---|---|
 | 0:00 | "Pune has two carriers, so it never goes down. This week, it will." |
-| 0:15 | A carrier email becomes a ticket. The panel says **Dark** and shows the words it read |
+| 0:15 | A standard carrier email becomes a ticket, and the panel says **Dark** by itself. A free-text one is read by Rovo with one click, and shows the words it read |
 | 0:50 | Timeline: the headline, then why Pune goes dark |
 | 1:20 | Leeds: one notice, two lines, one shared duct, shown on the diagram |
 | 1:50 | Drag until the red clears. Safe times. Draft email |
@@ -529,8 +533,9 @@ The five criteria count equally: technology, design, impact, idea, presentation.
   2. Apps → Totality → **Load demo data**.
   3. Read the headline, and click the red band on Pune.
   4. Drag CHG-55120 until the red on Pune clears.
-  5. Ask the Totality agent "Which sites go dark next week?"
-  6. Add your own site and paste two notices.
+  5. Open the free-text demo ticket and press **Read this notice**.
+  6. Ask the Totality agent "Which sites go dark next week?"
+  7. Add your own site and paste two notices.
 - [ ] **Setup steps** for everything optional: the email channel, choosing the project the app reads, turning on Rovo, adding the change rule, connecting Confluence, allowing outside MCP tools.
 - [ ] Search Devpost for rivals once more, and correct our claims if needed.
 - [ ] Open every link while logged out, then submit by 10:30 PM IST on 22 Dec.
@@ -571,8 +576,8 @@ The five criteria count equally: technology, design, impact, idea, presentation.
 | A platform check fails | Use the fallback in phase 0 |
 | AI misreads a notice | Quotes are checked against the email, unknown circuits are refused, a person reviews |
 | People doubt the shared-part data | They type in what they know. Phase 9 suggests the rest |
-| A judge has no Rovo or email channel | The paste box, timeline and panel work without them |
-| Forge AI is a preview feature | Without it, free-text notices go to review |
+| A judge has no Rovo or email channel | The paste box, timeline and panel work without them. Free-text fields are typed by hand |
+| Nobody presses the button on a free-text notice | A comment and the review queue point to it |
 | A judge's site has no change management or Confluence | Phases 11 and 12 switch themselves off with a clear message |
 | A preview module changes or fails | Fallbacks in phase 0 |
 

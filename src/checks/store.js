@@ -1,5 +1,6 @@
 // Check results live in key-value storage, not Forge SQL, so a database
 // problem cannot hide the results of the other checks.
+import { NeedsAuthenticationError } from '@forge/api';
 import { kvs, WhereConditions } from '@forge/kvs';
 
 const TICKET = 'check-ticket:';
@@ -20,6 +21,8 @@ export const runCheck = async (name, check) => {
   try {
     result = await check();
   } catch (error) {
+    // Forge shows its "Allow access" prompt only if this error reaches it.
+    if (error instanceof NeedsAuthenticationError) throw error;
     console.error(`Check ${name} failed`, error);
     result = { pass: false, detail: errorText(error) };
   }
