@@ -1,0 +1,12 @@
+# Decisions
+
+Why things are the way they are. One small file each. The rules for adding one are in [AGENTS.md](../../AGENTS.md).
+
+| Read this before touching | Decision |
+|---|---|
+| AI, reading emails | [Rovo reads emails, not Forge LLM](rovo-not-forge-llm.md) |
+| Risk levels, shared parts | [A shared last mile is "possibly dark"](shared-last-mile.md) |
+| Saving notices, ticket panel, agent | [A person confirms a cancellation read by AI](ai-cancellations.md) |
+| "Your network" screen, CSV import, permissions | [Phase 2 is built in full](phase-2-scope.md) |
+| `src/db/schema.js` | [Each phase creates its own tables](tables-per-phase.md) |
+| Anything that saves or deletes | [A half-finished write may warn too much, never too little](safe-write-order.md) |

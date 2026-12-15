@@ -7,6 +7,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 
 ## Repo map
 - src/core — the decisions (parsing, lifecycle, clash engine, safe times, time zones); plain functions with tests
+- src/db — Forge SQL tables, saving and loading; the only code that talks to the database
 - src/demo — made-up sites and maintenance, in the shape `loadPortfolio()` will return
 - src/checks — temporary platform checks; delete before the production deploy
 - src/frontend/main-ui-kit — UI Kit screens (global page, issue panel)
@@ -14,6 +15,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - static/timeline — Custom UI draggable timeline, built by `scripts/build.mjs`
 - test/ — `node:test` tests and fixtures
 - docs/TEAM.md — current state, file owners, shared data shapes
+- docs/decisions — why things are the way they are, one small file per decision
 
 ## Commands
 - Install: `npm install`
@@ -39,6 +41,31 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - Never put API tokens or passwords in the project folder, chat or a prompt, and never commit `.env*`; the person logs in with `forge login` themselves
 - Fictional carriers only, no real names or logos
 
+## Design principles (SOLID, for plain functions)
+We write small modules, not classes. Simplest solution first: never add a layer "for later".
+- **Single responsibility:** one file, one reason to change. `src/core` decides, `src/db` stores, `src/resolvers` checks permission and input, screens display
+- **Open/closed:** add a case as a new entry in a table or a new file, not another `if` in working code
+- **Liskov:** things that share a shape are interchangeable. `demoPortfolio()` and `loadPortfolio()` return the same fields
+- **Interface segregation:** pass a function only what it needs (`circuits, windows`), never a whole context object
+- **Dependency inversion:** `src/core` imports nothing from Forge. Pass in the clock, new IDs and the query function, so tests need no mocks
+
+## How the app is judged
+First pass/fail: fits the theme and really uses Forge. Then five criteria with equal weight (ties go to the first):
+1. **Technological Implementation:** works when a judge tests it with their own data; not a wrapper or a hardcoded demo
+2. **Design:** a complete product: loading, empty, error and no-permission states, not only the happy path
+3. **Potential Impact:** solves a real problem for network operations leads, and the demo proves it
+4. **Innovation/Idea:** different from what exists (shared parts, safe times)
+5. **Presentation:** the video shows it working end to end and is easy to follow
+
+Before building something, name the criterion it improves. If there is none, do not build it.
+
+## Decisions (docs/decisions is our second brain)
+- Before changing behaviour, read `docs/decisions/README.md` and the files it lists for that topic
+- When a choice is made that the code cannot explain, save it in the same commit: one decision per file, `docs/decisions/<topic>.md`, 15 lines at most, plus one line in the index
+- Format: **Decision** (one sentence) · **Why** · **Means** (what to do or not do) · **Date**
+- Decision changed? Edit its file. Never keep two that disagree
+- Only decisions people made. Open questions stay in `docs/TEAM.md`
+
 ## Conventions (only non-obvious ones)
 - Vanilla, idiomatic JavaScript
 - Verbose comments that an intermediate JavaScript developer new to Forge can follow
@@ -50,7 +77,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - The user loves puns: share a clever Forge one when it fits
 
 ## Definition of done
-- `npm test` passes · tests added or updated · `forge lint` clean · status table in `docs/TEAM.md` updated
+- `npm test` passes · tests added or updated · `forge lint` clean · status table in `docs/TEAM.md` updated · decision saved, if one was made
 
 ## Gotchas
 - Git Bash finds the wrong `whoami`, so the Forge CLI fails to secure the saved login and deletes it: use PowerShell
@@ -63,4 +90,4 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - `manifest.yml` and `package.json` cause merge conflicts: pull first, keep changes small
 
 ## Read more
-- Design: PLAN.md · State and ownership: docs/TEAM.md · Overview: README.md
+- Design: PLAN.md · State and ownership: docs/TEAM.md · Decisions: docs/decisions/README.md · Overview: README.md

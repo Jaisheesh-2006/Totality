@@ -41,13 +41,7 @@ All permissions are in the manifest (15 Dec): deploying it needs `forge deploy -
 maintenance clashes). Neither compares carrier notices. Our pitch is preventing the outage, so incident
 linking should not be the headline.
 
-**Decided 15 Dec:** when carrier A's notice names only A's circuit and carrier B shares A's last mile, the site is
-*possibly dark*, not dark, because A may be working on a stretch B does not use. It is dark only if the notice names
-the shared part. The code already works this way.
-
-**Decided 15 Dec:** free-text notices are read by the Rovo agent, not Forge LLM. Forge LLM bills us for every use, and an
-unpaid bill would block the app during judging. The cost is that a person presses a button for free-text emails.
-Standard `.ics` notices stay automatic.
+What is already decided, and why, is in [decisions](decisions/README.md).
 
 ## Suggested scope
 
@@ -57,7 +51,7 @@ Standard `.ics` notices stay automatic.
 4. Rovo agent with three questions
 5. Load demo data
 
-Plus a small "add a circuit" form, so judges can use their own data. Next if we are ahead: hidden shared-cable
+Plus the full "Your network" screen ([why](decisions/phase-2-scope.md)), so judges can use their own data. Next if we are ahead: hidden shared-cable
 suggestions. Later: site diagram, JSM changes, incident linking, Confluence runbooks, MCP.
 
 **Marketplace:** an app submitted there cannot be shared by installation link, so it needs the separate judge copy
