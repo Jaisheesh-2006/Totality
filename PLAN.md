@@ -132,7 +132,7 @@ window     { id, provider, maintenanceId, circuitIds: [], partIds: [], start, en
 freeze     { id, siteId | null, start, end, reason }        null = every site
 ```
 
-`demoPortfolio(Date.now())` already returns the portfolio shape (its parts still need a `ref`), so screens can be built against it before the database exists.
+`demoPortfolio(Date.now())` already returns the portfolio shape, so screens can be built against it before the database exists.
 
 ---
 
@@ -181,14 +181,15 @@ Each part does the job it was made for.
 
 ## Where the code stands (15 Dec)
 
-| Done and tested (85 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (111 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | Rovo reading an email `src/checks/rovo-check.js` | Phases 2 to 12, apart from the pieces on the left |
+| Standard notice reader `src/core/maintnote.js` | Rovo reading an email `src/checks/rovo-check.js` | Phases 3 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 13 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
 | Headline numbers `src/core/summary.js` | | |
+| Network rules, CSV import and database `src/core/network*.js`, `src/db/` | | |
 
 ---
 
@@ -255,29 +256,29 @@ Each part does the job it was made for.
 
 **Goal:** a person can describe their own sites and circuits.
 
-- [ ] **Tables** in `src/db/schema.js`, with Forge SQL's `migrationRunner` and `CREATE TABLE IF NOT EXISTS`:
+- [x] **Tables** in `src/db/schema.js`, with Forge SQL's `migrationRunner` and `CREATE TABLE IF NOT EXISTS`. Each phase adds only the tables it uses ([why](docs/decisions/tables-per-phase.md)):
 
-| Table | Columns |
-|---|---|
-| `sites` | id, name, time_zone, allowed_from, allowed_to, demo |
-| `parts` | id, name, ref, kind, demo |
-| `circuits` | id, site_id, carrier, ref, demo |
-| `circuit_parts` | circuit_id, part_id, source (`manual` or `inferred`) |
-| `notices` | id, maintenance_key, issue_key, the notice fields, refs/quotes/problems as JSON, needs_review, demo |
-| `notice_history` | notice_id, issue_key, change, old start/end/status, at |
-| `freezes` | id, site_id, start_utc, end_utc, reason, demo |
-| `incident_circuits` | issue_key, circuit_id, started_utc, demo |
-| `suggestions` | circuit_a, circuit_b, joint_events, state (`open`, `confirmed`, `dismissed`), demo |
-| `change_circuits` | issue_key, circuit_id, demo |
+| Table | Phase | Columns |
+|---|---|---|
+| `sites` | 2 | id, name, name_key, time_zone, allowed_from, allowed_to, demo |
+| `parts` | 2 | id, name, name_key, ref, kind, demo |
+| `circuits` | 2 | id, site_id, carrier, ref, match_key, demo |
+| `circuit_parts` | 2 | circuit_id, part_id, source (`manual` or `inferred`) |
+| `freezes` | 2 | id, site_id, start_utc, end_utc, reason, demo |
+| `notices` | 3 | id, maintenance_key, issue_key, the notice fields, refs/quotes/problems as JSON, needs_review, demo |
+| `notice_history` | 3 | notice_id, issue_key, change, old start/end/status, at |
+| `incident_circuits` | 8 | issue_key, circuit_id, started_utc, demo |
+| `suggestions` | 9 | circuit_a, circuit_b, joint_events, state (`open`, `confirmed`, `dismissed`), demo |
+| `change_circuits` | 11 | issue_key, circuit_id, demo |
 
-Forge SQL has no foreign keys, so deleting a site must also delete its circuits and links in code.
+The `_key` columns hold the text without capitals and spaces, and are unique. Forge SQL has no foreign keys and no transactions, so code deletes what belongs to a site, in a [safe order](docs/decisions/safe-write-order.md).
 
-- [ ] **Run migrations** through a queue, started by `avi:forge:installed:app`, `avi:forge:upgraded:app` and an hourly `scheduledTrigger`. The upgrade event only fires for major versions, so the hourly run covers the rest.
-- [ ] Until the tables exist, screens say "Setting up, try again in a minute".
-- [ ] **`loadPortfolio()`** in `src/db/portfolio.js` returns the portfolio shape. Risks are computed when needed and never stored.
-- [ ] **"Your network" form** on the Totality page (UI Kit): add, edit and delete sites, circuits, shared parts and freezes. Check input on the backend: real time zone, unique carrier + circuit reference.
-- [ ] **CSV import:** one row per circuit (site, time zone, allowed hours, carrier, reference, shared parts). Show a preview first, and a reason for each rejected row. Good rows are still saved.
-- [ ] **Only Jira admins may change the network.** Check the permission in every resolver that writes, not just on the screen.
+- [x] **Run migrations** through a queue, started by `avi:forge:installed:app`, `avi:forge:upgraded:app`, an hourly `scheduledTrigger`, and opening the page. The upgrade event only fires for major versions, so the last two cover the rest.
+- [x] Until the tables exist, screens say "Setting up, try again in a minute".
+- [x] **`loadPortfolio()`** in `src/db/portfolio.js` returns the portfolio shape. Risks are computed when needed and never stored. `windows` is empty until phase 3.
+- [x] **"Your network" form** on the Totality page (UI Kit): add, edit and delete sites, circuits, shared parts and freezes. The backend checks input with `src/core/network.js`: real time zone, unique carrier + circuit reference.
+- [x] **CSV import:** one row per circuit (site, time zone, allowed hours, carrier, reference, shared parts). Shows a preview first, and a reason for each rejected row. Good rows are still saved.
+- [x] **Only Jira admins may change the network.** Every resolver that writes checks the permission, not just the screen.
 
 `demo` only tells the remover what to delete. Nothing else may read it.
 

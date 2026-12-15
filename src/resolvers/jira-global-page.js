@@ -3,8 +3,11 @@ import { SAMPLE_EMAIL } from '../checks/sample-email.js';
 import { checkPage } from '../checks/small-checks.js';
 import { checkSql } from '../checks/sql-check.js';
 import { getResult, recentTickets, runCheck, saveResult } from '../checks/store.js';
+import { defineNetwork } from './network.js';
 
 const resolver = new Resolver();
+
+defineNetwork(resolver);
 
 const NAMES = ['sql', 'ai', 'rovo', 'drag', 'create', 'comment', 'dates', 'gate', 'link', 'page', 'mcp'];
 

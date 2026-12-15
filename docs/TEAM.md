@@ -17,9 +17,12 @@ Update the status table whenever you finish something.
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
 | 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec. Results are in PLAN.md, Phase 0 |
 | Draggable bar | `static/timeline/src/` | Works, also inside Jira |
-| Database, saving notices, real timeline, ticket panel, agent questions | | Not started |
+| Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
+| Database, saving and loading the network | `src/db/` | Done, tested on SQLite. Not yet run on a real site |
+| "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Built. Not yet tried on a real site |
+| Saving notices, real timeline, ticket panel, agent questions | | Not started |
 
-The app in Jira only shows the checks so far. Delete `src/checks/` before the production deploy, with its
+The app in Jira shows your network and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
 All permissions are in the manifest (15 Dec): deploying it needs `forge deploy --approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade` on your site.
@@ -100,8 +103,8 @@ and `checkReading()`, in the same shape:
 { sites, parts, circuits, windows, freezes }
 ```
 
-`demoPortfolio(Date.now())` in `src/demo/portfolio.js` returns exactly this shape **today**, so build against
-it and swap in `loadPortfolio()` when it is ready.
+It works today, with `windows` empty until notices are saved. `demoPortfolio(Date.now())` in `src/demo/portfolio.js`
+returns the same shape with made-up maintenance, so build screens against it until then.
 
 Every screen and the agent pass that to `findRisks`, `summarise` and `findSafeWindows`, so the numbers always match.
 
