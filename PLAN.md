@@ -289,7 +289,7 @@ Forge SQL has no foreign keys, so deleting a site must also delete its circuits 
 
 **Goal:** email or paste → read → match → save.
 
-- [ ] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, and one email that tries to give the AI instructions.
+- [ ] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, one email that tries to give the AI instructions, and one that only might be cancelled ("will be cancelled if it rains").
 - [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text. Returns a list in the notice shape. An empty list means it is not a standard notice.
 - [ ] **`matchRefs()`** in `src/core`: carrier + reference, ignoring case and spaces, against circuits **and parts**. Anything unmatched becomes a problem, never a guess.
 - [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key (`null` means a person must review it) → `keepKnownFacts` → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
@@ -297,6 +297,7 @@ Forge SQL has no foreign keys, so deleting a site must also delete its circuits 
   - *Email:* the existing `avi:jira:created:issue` trigger. Keep the 20-second wait for attachments.
   - *Paste box* on the Totality page: creates a ticket as the user in the project they pick, then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.
 - [ ] **Free text, one click:** the agent calls `get-notice-text`, then `read-notice`. `read-notice` reads the ticket again itself, then runs `checkReading` → `matchRefs` → `saveNotice` and comments like the queue job. Check that the user can edit the ticket first. It cannot run from an automation rule: Atlassian blocks actions that save data there.
+- [ ] **A person confirms a cancellation read by AI.** A quote proves the words are in the email, not what they mean. When the AI reads `CANCELLED` or `COMPLETED`, do not apply it yet: the warning stays, and the ticket panel shows the quote with a **Confirm** button. Only that button applies it, never the agent. Standard notices stay automatic.
 - [ ] **Never miss one silently:** when a new ticket has no standard notice but names a circuit we know (exact match, in code), comment "This looks like a notice. Press Read this notice."
 - [ ] Ignore other tickets quietly, with no comment. Only read tickets in the project the admin has chosen (one setting on the Totality page).
 - [ ] Skip a ticket that was already processed, so a retry does nothing.
@@ -304,7 +305,7 @@ Forge SQL has no foreign keys, so deleting a site must also delete its circuits 
 
 Version 1 reads new tickets only, not later comments on the same ticket.
 
-**Done when:** standard samples are 100% right, at least 7 of the 8 free-text samples are right with no invented circuit, and a pasted standard notice is saved with a comment on its ticket within a minute. A free-text one is saved after one click. A reschedule moves the saved window, and a cancellation clears it.
+**Done when:** standard samples are 100% right, at least 7 of the 8 free-text samples are right with no invented circuit, and a pasted standard notice is saved with a comment on its ticket within a minute. A free-text one is saved after one click. A reschedule moves the saved window, and a cancellation clears it: at once for a standard notice, after **Confirm** for a free-text one. The "if it rains" email clears nothing by itself.
 
 ---
 
