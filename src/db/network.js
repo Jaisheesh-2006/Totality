@@ -1,0 +1,103 @@
+// Saves and deletes sites, shared parts, circuits and freezes. The items must have
+// passed the checks in src/core/network.js first.
+//
+// Forge SQL cannot group statements into a transaction, so any of these functions
+// can stop halfway. The order of the statements is chosen so that this may warn too
+// much, but never hides a risk (docs/decisions/safe-write-order.md).
+import { circuitKey, matchKey } from '../core/network.js';
+import { runQuery } from './query.js';
+
+const ROWS_PER_INSERT = 200; // One request to Forge SQL can be at most 1 MiB.
+
+// How each type of item becomes a database row.
+const TABLES = {
+  site: {
+    table: 'sites',
+    toRow: ({ id, name, timeZone, allowedFrom, allowedTo }) => ({
+      id, name, name_key: matchKey(name), time_zone: timeZone, allowed_from: allowedFrom, allowed_to: allowedTo,
+    }),
+  },
+  part: {
+    table: 'parts',
+    toRow: ({ id, name, ref, kind }) => ({ id, name, name_key: matchKey(name), ref, kind }),
+  },
+  circuit: {
+    table: 'circuits',
+    toRow: ({ id, siteId, carrier, ref }) => ({ id, site_id: siteId, carrier, ref, match_key: circuitKey({ carrier, ref }) }),
+  },
+  freeze: {
+    table: 'freezes',
+    toRow: ({ id, siteId, start, end, reason }) => ({ id, site_id: siteId, start_utc: start, end_utc: end, reason }),
+  },
+};
+
+const marks = (values) => values.map(() => '?').join(', ');
+
+// Table and column names come only from this file, never from a person.
+async function insertRows(query, table, rows) {
+  for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
+    const batch = rows.slice(i, i + ROWS_PER_INSERT);
+    const columns = Object.keys(batch[0]);
+    await query(
+      `INSERT INTO ${table} (${columns.join(', ')}) VALUES ${batch.map(() => `(${marks(columns)})`).join(', ')}`,
+      batch.flatMap((row) => columns.map((column) => row[column])),
+    );
+  }
+}
+
+const linkRows = (circuitId, partIds) => partIds.map((partId) => ({ circuit_id: circuitId, part_id: partId }));
+
+// `type` is 'site', 'part', 'circuit' or 'freeze'.
+export async function addItems(type, items, query = runQuery) {
+  const { table, toRow } = TABLES[type];
+  // Links first: a circuit without its links would look safer than it is, while
+  // links without a circuit are ignored.
+  if (type === 'circuit') {
+    await insertRows(query, 'circuit_parts', items.flatMap(({ id, dependsOn }) => linkRows(id, dependsOn)));
+  }
+  await insertRows(query, table, items.map(toRow));
+}
+
+export async function updateItem(type, item, query = runQuery) {
+  const { table, toRow } = TABLES[type];
+  const { id, ...columns } = toRow(item);
+  let removed = [];
+  if (type === 'circuit') {
+    const links = await query('SELECT part_id FROM circuit_parts WHERE circuit_id = ?', [id]);
+    const saved = links.map((link) => link.part_id);
+    removed = saved.filter((partId) => !item.dependsOn.includes(partId));
+    await insertRows(query, 'circuit_parts', linkRows(id, item.dependsOn.filter((partId) => !saved.includes(partId))));
+  }
+  const names = Object.keys(columns);
+  await query(
+    `UPDATE ${table} SET ${names.map((name) => `${name} = ?`).join(', ')} WHERE id = ?`,
+    [...Object.values(columns), id],
+  );
+  if (removed.length > 0) {
+    await query(`DELETE FROM circuit_parts WHERE circuit_id = ? AND part_id IN (${marks(removed)})`, [id, ...removed]);
+  }
+}
+
+// Deleting a site also deletes its circuits and freezes. The site itself goes last,
+// so it stays on the screen and can be deleted again if this stops halfway. For a
+// part or circuit its links go last. A link can stay behind if this stops at exactly
+// the wrong moment; it is never read, because it leads to an id that is never reused.
+export async function deleteItem(type, id, query = runQuery) {
+  if (type === 'site') {
+    const circuits = await query('SELECT id FROM circuits WHERE site_id = ?', [id]);
+    await query('DELETE FROM circuits WHERE site_id = ?', [id]);
+    for (const circuit of circuits) await query('DELETE FROM circuit_parts WHERE circuit_id = ?', [circuit.id]);
+    await query('DELETE FROM freezes WHERE site_id = ?', [id]);
+  }
+  await query(`DELETE FROM ${TABLES[type].table} WHERE id = ?`, [id]);
+  if (type === 'circuit') await query('DELETE FROM circuit_parts WHERE circuit_id = ?', [id]);
+  if (type === 'part') await query('DELETE FROM circuit_parts WHERE part_id = ?', [id]);
+}
+
+// `items` is what readNetworkCsv() accepted. Circuits go last because they point to
+// the rest. If this stops halfway, importing the same file again adds what is missing.
+export async function addImport({ sites, parts, circuits }, query = runQuery) {
+  await addItems('site', sites, query);
+  await addItems('part', parts, query);
+  await addItems('circuit', circuits, query);
+}

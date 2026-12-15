@@ -26,10 +26,22 @@ modules:
         - avi:jira:created:issue
       filter:
         ignoreSelf: true
+    - key: app-installed
+      function: on-setup-needed
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+  scheduledTrigger:
+    - key: hourly-setup
+      function: on-setup-needed
+      interval: hour
   consumer:
     - key: ticket-consumer
       queue: ticket-queue
       function: on-ticket-queued
+    - key: setup-consumer
+      queue: setup-queue
+      function: on-setup-queued
   sql:
     - key: main
       engine: mysql
@@ -132,6 +144,11 @@ modules:
     - key: on-ticket-queued
       handler: jira-events.onTicketQueued
       timeoutSeconds: 120
+    - key: on-setup-needed
+      handler: app-setup.queueSetup
+    - key: on-setup-queued
+      handler: app-setup.runSetup
+      timeoutSeconds: 300
     - key: on-change-gate
       handler: jira-events.changeGate
     - key: on-check-connection

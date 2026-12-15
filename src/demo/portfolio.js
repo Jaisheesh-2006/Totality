@@ -20,7 +20,7 @@ export function demoPortfolio(now) {
       { id: 'leeds', name: 'Leeds warehouse', timeZone: 'Europe/London', allowedFrom: 22, allowedTo: 6 },
       { id: 'austin', name: 'Austin clinic', timeZone: 'America/Chicago', allowedFrom: 22, allowedTo: 6 },
     ],
-    parts: [{ id: 'leeds-duct', name: 'Canal Street duct', kind: 'last-mile' }],
+    parts: [{ id: 'leeds-duct', name: 'Canal Street duct', ref: 'CSD-09', kind: 'last-mile' }],
     circuits: [
       circuit('pun-1', 'pune', 'Northwind Fiber', 'NW-PUN-001'),
       circuit('pun-2', 'pune', 'Bluepeak Telecom', 'BP-PUN-7741'),
