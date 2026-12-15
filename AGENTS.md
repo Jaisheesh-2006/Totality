@@ -6,6 +6,16 @@ Read `docs/TEAM.md` before changing anything: it has the current state, who owns
 - The timeline in `static/timeline` is a Custom UI frame, which is a deliberate exception to the UI Kit rule below.
 - Deploy with `npm run deploy`, only when the person asks. Never run `forge create` or `forge register`.
 
+## Forge rules we learned the hard way
+
+These win over the general Forge guide below.
+
+- On Windows, run every `forge` command and `npm run deploy` from **PowerShell, not Git Bash**. In Git Bash the CLI finds the wrong `whoami` program, fails to secure the saved login and deletes it.
+- Every `key` in `manifest.yml` must be unique, even between an action and its function. Name an action's function `on-<action key>`.
+- Run `forge lint` before opening a pull request that changes `manifest.yml`. It must show 0 errors.
+- New permissions create a major version. The deploy then stops until a person agrees to `--approve MAJOR_VERSION_RULE`, and each site needs `forge install --upgrade` afterwards. Let the person run that themselves, because it grants the permissions.
+- Never put API tokens in the project folder, in chat or in a prompt. The person logs in with `forge login` themselves.
+
 # Scenario
 
 You are a solution engineer building apps for the Atlassian Forge Cloud platform.
