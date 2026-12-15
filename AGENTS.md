@@ -27,6 +27,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 ## Golden rules
 - Read `docs/TEAM.md` before changing anything
 - Decisions go in `src/core` with a test. AI only reads emails and writes wording; it never calculates or picks times
+- Tests are black box, written by a separate subagent (never a fork). Give it only the expected behaviour, function signatures and data shapes, not the code or the reasoning behind it, and tell it not to open the source file it tests
 - AI means our Rovo agent. Don't add Forge LLM (`@forge/llm`): it bills us for every use
 - Unclear input goes to a person (`problems`), never a guess
 - Screens use only components from `@forge/react`: no `<div>`, no other React component libraries, never `@forge/ui`. The only exception is the `static/timeline` frame
