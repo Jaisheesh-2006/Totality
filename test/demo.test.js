@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoPortfolio } from '../src/demo/portfolio.js';
-import { findBlackouts } from '../src/core/redundancy.js';
+import { findBlackouts, findRisks } from '../src/core/redundancy.js';
 import { findSafeWindows } from '../src/core/safe-window.js';
+import { summarise } from '../src/core/summary.js';
 
 const HOUR = 60 * 60 * 1000;
 const now = Date.UTC(2026, 11, 14, 9);
@@ -26,4 +27,10 @@ test('demo story: the Bluepeak work can move somewhere safe', () => {
     const moved = windows.map((w) => (w.id === 'w2' ? { ...w, ...slot } : w));
     assert.ok(!findBlackouts(circuits, moved).some((b) => b.siteId === 'pune'));
   }
+});
+
+test('demo story: the two-week summary', () => {
+  // Last path: Pune for 1 + 2 hours around its blackout, and Austin for 2.
+  const { risks } = findRisks(circuits, windows);
+  assert.deepEqual(summarise(risks, now, now + 14 * 24 * HOUR), { darkWindows: 1, possibleWindows: 1, lastPathHours: 5 });
 });

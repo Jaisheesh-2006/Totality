@@ -3,46 +3,81 @@
 // Shapes used here:
 //   circuit: { id, siteId, ref, carrier, dependsOn: [partId] }
 //            `dependsOn` lists shared physical parts: last mile, building entry, hub.
-//   window:  { id, start, end, impact, status, circuitIds: [], partIds: [] }
+//   window:  { id, start, end, impact, status, circuitIds: [], partIds: [], needsReview }
+//   freeze:  { id, siteId, start, end }  no siteId means every site
 //
 // Two levels of certainty, because a notice rarely says which part is touched:
-//   dark     - every circuit is definitely down.
-//   possible - every circuit is down or might be, because it shares a physical
-//              part with a circuit that is down ("false diversity").
+//   dark      - every circuit is definitely down.
+//   possible  - every circuit is down or might be, because it shares a physical
+//               part with a circuit that is down ("false diversity").
+//   last-path - exactly one circuit is definitely up, at a site that has more.
+import { isClosed } from './lifecycle.js';
 
 const DOWN = 2;
 const MAYBE = 1;
 const UP = 0;
 
-const isActive = (window) => window.status !== 'CANCELLED' && window.status !== 'COMPLETED';
+const byStartThenSite = (a, b) => a.start - b.start || a.siteId.localeCompare(b.siteId);
 
-// How hard one window hits one circuit, and why.
-function hit(window, circuit, circuitsById) {
-  if (window.impact === 'NO-IMPACT' || window.impact === 'REDUCED-REDUNDANCY') return null;
-  // "Degraded" means still working, but not something to rely on as the only path.
-  const direct = window.impact === 'DEGRADED' ? MAYBE : DOWN;
-  if (window.circuitIds?.includes(circuit.id)) return { level: direct, via: null };
+// A finished or cancelled window, or one a person must still review, adds no risk.
+const counts = (window) => !isClosed(window.status) && !window.needsReview;
+
+// How a window reaches a circuit, whatever its impact, or null when it does not.
+// `direct` is true when the notice names the circuit or a part it uses, and false
+// when it only names another circuit that shares a part with this one.
+function reach(window, circuit, circuitsById) {
+  if (window.circuitIds?.includes(circuit.id)) return { direct: true, via: null };
   const part = window.partIds?.find((id) => circuit.dependsOn?.includes(id));
-  if (part) return { level: direct, via: part };
+  if (part) return { direct: true, via: part };
   for (const id of window.circuitIds ?? []) {
     const shared = circuitsById
       .get(id)
       ?.dependsOn?.find((partId) => circuit.dependsOn?.includes(partId));
-    if (shared) return { level: MAYBE, via: shared };
+    if (shared) return { direct: false, via: shared };
   }
   return null;
 }
 
-// Every period in which a site has no path it can rely on, in time order.
-export function findBlackouts(circuits, windows) {
-  const circuitsById = new Map(circuits.map((circuit) => [circuit.id, circuit]));
+// How hard one window hits one circuit, and why.
+function hit(window, circuit, circuitsById) {
+  if (window.impact === 'NO-IMPACT' || window.impact === 'REDUCED-REDUNDANCY') return null;
+  const reached = reach(window, circuit, circuitsById);
+  if (!reached) return null;
+  // "Degraded" means still working, but not something to rely on as the only path.
+  const level = reached.direct && window.impact !== 'DEGRADED' ? DOWN : MAYBE;
+  return { level, via: reached.via };
+}
+
+const indexById = (circuits) => new Map(circuits.map((circuit) => [circuit.id, circuit]));
+
+// The sites a window can affect, each once.
+const sitesTouched = (window, circuits, circuitsById) => [
+  ...new Set(
+    circuits.filter((circuit) => reach(window, circuit, circuitsById)).map((c) => c.siteId),
+  ),
+];
+
+// The worst level that is true for a whole site, or null when it is fine.
+function siteSeverity(levels) {
+  const up = levels.filter((level) => level === UP).length;
+  if (up === 0) return levels.every((level) => level === DOWN) ? 'dark' : 'possible';
+  return up === 1 && levels.length > 1 ? 'last-path' : null;
+}
+
+// Returns { risks, unknownSiteIds }:
+//   risks          - every dark, possible and last-path period, in time order.
+//                    `unconfirmed` is true when a cause is only tentative.
+//   unknownSiteIds - sites with a notice a person must still review. Such a notice
+//                    may have wrong or missing times, so it never adds a risk.
+export function findRisks(circuits, windows) {
+  const circuitsById = indexById(circuits);
   const bySite = new Map();
   for (const circuit of circuits) {
     if (!bySite.has(circuit.siteId)) bySite.set(circuit.siteId, []);
     bySite.get(circuit.siteId).push(circuit);
   }
-  const active = windows.filter(isActive);
-  const blackouts = [];
+  const active = windows.filter(counts);
+  const risks = [];
 
   for (const [siteId, siteCircuits] of bySite) {
     const hits = [];
@@ -65,12 +100,11 @@ export function findBlackouts(circuits, windows) {
       const levels = siteCircuits.map((circuit) =>
         Math.max(UP, ...live.filter((h) => h.circuit === circuit).map((h) => h.level)),
       );
-      const worst = Math.min(...levels);
-      if (worst === UP) {
+      const severity = siteSeverity(levels);
+      if (!severity) {
         open = null;
         continue;
       }
-      const severity = worst === DOWN ? 'dark' : 'possible';
       const causes = live.map((h) => ({
         circuitId: h.circuit.id,
         windowId: h.window.id,
@@ -78,13 +112,43 @@ export function findBlackouts(circuits, windows) {
         sharedPartId: h.via,
       }));
       const signature = JSON.stringify([severity, causes]);
-      if (open && open.signature === signature && open.blackout.end === start) {
-        open.blackout.end = end;
+      if (open && open.signature === signature && open.risk.end === start) {
+        open.risk.end = end;
       } else {
-        open = { signature, blackout: { siteId, start, end, severity, causes } };
-        blackouts.push(open.blackout);
+        const unconfirmed = live.some((h) => h.window.status === 'TENTATIVE');
+        open = { signature, risk: { siteId, start, end, severity, causes, unconfirmed } };
+        risks.push(open.risk);
       }
     }
   }
-  return blackouts.sort((a, b) => a.start - b.start || a.siteId.localeCompare(b.siteId));
+  const unclear = windows.filter((window) => window.needsReview);
+  return {
+    risks: risks.sort(byStartThenSite),
+    unknownSiteIds: [
+      ...new Set(unclear.flatMap((window) => sitesTouched(window, circuits, circuitsById))),
+    ].sort(),
+  };
+}
+
+// Every period in which a site has no path it can rely on, in time order.
+export const findBlackouts = (circuits, windows) =>
+  findRisks(circuits, windows).risks.filter((risk) => risk.severity !== 'last-path');
+
+// Where maintenance falls inside a change freeze, whatever its impact: one entry
+// per freeze, window and site, holding only the part that overlaps.
+export function findFreezeClashes(circuits, windows, freezes) {
+  const circuitsById = indexById(circuits);
+  const clashes = [];
+  for (const window of windows) {
+    if (!counts(window)) continue;
+    for (const siteId of sitesTouched(window, circuits, circuitsById)) {
+      for (const freeze of freezes) {
+        if (freeze.siteId && freeze.siteId !== siteId) continue;
+        const start = Math.max(window.start, freeze.start);
+        const end = Math.min(window.end, freeze.end);
+        if (start < end) clashes.push({ freezeId: freeze.id, windowId: window.id, siteId, start, end });
+      }
+    }
+  }
+  return clashes.sort(byStartThenSite);
 }

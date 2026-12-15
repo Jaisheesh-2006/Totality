@@ -8,10 +8,11 @@ Update the status table whenever you finish something.
 | Part | Where | State |
 |---|---|---|
 | Read the standard notice format (MAINTNOTE) | `src/core/maintnote.js` | Done, tested |
-| New / rescheduled / cancelled / duplicate | `src/core/lifecycle.js` | Done, tested |
-| Find when a site is dark | `src/core/redundancy.js` | Done, tested |
+| New / rescheduled / cancelled / duplicate | `src/core/lifecycle.js` | Done, tested. A cancellation without times keeps the saved ones; one for only some circuits goes to a person |
+| Find dark, possibly dark, last-path and unknown sites, and freeze clashes | `src/core/redundancy.js` | Done, tested. Also compared with an hour-by-hour check on 600 random networks |
+| Headline numbers | `src/core/summary.js` | Done, tested |
 | Find safe times | `src/core/safe-window.js` | Done, tested |
-| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. Real Rovo read the sample email correctly |
+| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. Real Rovo read the sample email correctly, before the `status` input was added (15 Dec); not retried since |
 | Rovo agent reads a free-text ticket | `src/checks/rovo-check.js`, `manifest.yml` | Works on one sample email. Saves nothing yet |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
 | 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec. Results are in PLAN.md, Phase 0 |
@@ -29,7 +30,7 @@ All permissions are in the manifest (15 Dec): deploying it needs `forge deploy -
 
 | Question | PLAN.md | Code today | Suggestion |
 |---|---|---|---|
-| "Last path" level (one circuit left) | Yes, amber | Missing | Add it. The "last-path hours" headline is good |
+| "Last path" level (one circuit left) | Yes, amber | Added 15 Dec | Done |
 | `DEGRADED` circuits | Not down | Might be down | Keep "might be": a degraded line is not a safe only path |
 | Order of safe times | Earliest first, at least 7 days ahead | Closest to the original time | Closest, plus the notice period from PLAN.md |
 | Where the timeline lives | Project page | Page under Apps | Keep Apps: it works with any project |
@@ -89,12 +90,14 @@ notices, or an empty list when it is not a standard notice. Free text comes in t
 and `checkReading()`, in the same shape:
 
 ```
-{ provider, maintenanceId, circuitRefs: [], start, end, impact, status, sequence, source, problems: [] }
+{ provider, maintenanceId, circuitRefs: [], start, end, impact, status, sequence, source, quotes: {}, problems: [] }
 ```
 
 - Times are UTC milliseconds, or `null` when unclear.
 - `sequence` is `null` for AI readings. `status` is `'CONFIRMED'` unless the email says otherwise.
-  `checkReading()` does not return these two yet, so B adds them.
+  `checkReading()` returns both. In a cancelled or completed AI reading, `circuitRefs` can be empty, and `start`,
+  `end` and `impact` can be `null`: run `keepKnownFacts()` before `classifyUpdate()`, and save its result.
+- `quotes` holds the email's exact words for `start`, `end`, `timeZone`, `impact` and `status`, when found.
 - Anything in `problems` means a person must review it. Never guess.
 
 **`loadPortfolio()`** in `src/db/portfolio.js`, by A. Resolves to everything the screens need:
@@ -106,7 +109,7 @@ and `checkReading()`, in the same shape:
 `demoPortfolio(Date.now())` in `src/demo/portfolio.js` returns exactly this shape **today**, so build against
 it and swap in `loadPortfolio()` when it is ready.
 
-Every screen and the agent pass that to `findBlackouts` and `findSafeWindows`, so the numbers always match.
+Every screen and the agent pass that to `findRisks`, `summarise` and `findSafeWindows`, so the numbers always match.
 
 ## Rules
 

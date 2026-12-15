@@ -3,9 +3,11 @@
 // The facts it may send are the inputs of the read-notice action in manifest.yml.
 // This file decides whether to believe it: a quote that is not really in the
 // email, or a time we cannot pin down, becomes a problem for a person to review.
+import { isClosed } from './lifecycle.js';
 import { localToUtcCandidates } from './time.js';
 
 const IMPACTS = ['NO-IMPACT', 'REDUCED-REDUNDANCY', 'DEGRADED', 'OUTAGE'];
+const STATUSES = ['TENTATIVE', 'CONFIRMED', 'CANCELLED', 'IN-PROCESS', 'COMPLETED'];
 
 // An action can have only 10 inputs, so a fact and the words that prove it arrive
 // together as "fact | exact words from the email".
@@ -42,38 +44,77 @@ export function checkReading(email, reading) {
   const problems = [];
   const source = squash(email);
   const inEmail = (value) => squash(value) !== '' && source.includes(squash(value));
-  const requireQuote = (value, label) => {
-    if (!inEmail(value)) problems.push(`${label} could not be found in the email`);
+  const requireQuote = (value, label, list = problems) => {
+    if (!inEmail(value)) list.push(`${label} could not be found in the email`);
   };
 
   const from = splitFact(reading?.start);
   const to = splitFact(reading?.end);
   const zone = splitFact(reading?.time_zone);
   const impact = splitFact(reading?.impact);
+  const stated = splitFact(reading?.status);
+
+  // Most emails never say "confirmed", so that is the default and needs no quote.
+  // A status we cannot prove becomes TENTATIVE, which stays active: an invented
+  // "cancelled" must never hide a clash.
+  let status = stated.fact || 'CONFIRMED';
+  if (!STATUSES.includes(status)) {
+    problems.push('Status is unclear');
+    status = 'TENTATIVE';
+  } else if (status !== 'CONFIRMED' && !inEmail(stated.quote)) {
+    problems.push('Status could not be found in the email');
+    status = 'TENTATIVE';
+  }
+  const closed = isClosed(status);
 
   // Rovo actions cannot receive lists, so circuits arrive as "REF-1, REF-2".
   const circuitRefs = String(reading?.circuit_refs ?? '').split(',').map((ref) => ref.trim()).filter(Boolean);
-  if (circuitRefs.length === 0) problems.push('No circuit is named');
+  if (circuitRefs.length === 0 && !closed) problems.push('No circuit is named');
   for (const ref of circuitRefs) requireQuote(ref, `Circuit ${ref}`);
   requireQuote(reading?.provider, 'Carrier');
   requireQuote(reading?.maintenance_id, 'Maintenance reference');
-  requireQuote(from.quote, 'Start time');
-  requireQuote(to.quote, 'End time');
-  requireQuote(impact.quote, 'Impact');
 
+  // Times and impact are checked into their own lists, because a cancelled or
+  // completed notice does not need them.
+  const timeProblems = [];
   let start = null;
   let end = null;
+  requireQuote(from.quote, 'Start time', timeProblems);
+  requireQuote(to.quote, 'End time', timeProblems);
   if (!zone.fact) {
-    problems.push('No time zone is stated');
+    timeProblems.push('No time zone is stated');
   } else {
-    requireQuote(zone.quote, 'Time zone');
-    start = toUtc(from.fact, zone.fact, 'Start', problems);
-    end = toUtc(to.fact, zone.fact, 'End', problems);
-    if (start !== null && end !== null && end <= start) problems.push('End is not after start');
+    requireQuote(zone.quote, 'Time zone', timeProblems);
+    start = toUtc(from.fact, zone.fact, 'Start', timeProblems);
+    end = toUtc(to.fact, zone.fact, 'End', timeProblems);
+    if (start !== null && end !== null && end <= start) timeProblems.push('End is not after start');
   }
 
+  const impactProblems = [];
   const known = IMPACTS.includes(impact.fact);
-  if (!known) problems.push('Impact is unclear, so it is treated as an outage');
+  requireQuote(impact.quote, 'Impact', impactProblems);
+  if (!known) impactProblems.push('Impact is unclear, so it is treated as an outage');
+  let impactFact = known ? impact.fact : 'OUTAGE';
+
+  if (closed) {
+    // Leave out what is not proven: keepKnownFacts() then uses the saved notice.
+    if (timeProblems.length > 0) start = end = null;
+    if (impactProblems.length > 0) impactFact = null;
+  } else {
+    problems.push(...timeProblems, ...impactProblems);
+  }
+
+  // The exact words behind each fact, shown to people beside it. The carrier,
+  // reference and circuits are copied word for word, so they need no quote.
+  const quotes = Object.fromEntries(
+    Object.entries({
+      start: from.quote,
+      end: to.quote,
+      timeZone: zone.quote,
+      impact: impact.quote,
+      status: stated.quote,
+    }).filter(([, quote]) => inEmail(quote)),
+  );
 
   return {
     provider: reading?.provider ?? '',
@@ -81,8 +122,11 @@ export function checkReading(email, reading) {
     circuitRefs,
     start,
     end,
-    impact: known ? impact.fact : 'OUTAGE',
+    impact: impactFact,
+    status,
+    sequence: null, // Free-text emails have no version number.
     source: 'ai',
+    quotes,
     problems,
   };
 }

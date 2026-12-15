@@ -35,6 +35,8 @@ export function findSafeWindows({
 }) {
   const target = windows.find((window) => window.id === windowId);
   if (!target) throw new Error(`Unknown window: ${windowId}`);
+  // The engine ignores unreviewed windows, so every time would wrongly look safe.
+  if (target.needsReview) return [];
   const others = windows.filter((window) => window.id !== windowId);
   const duration = target.end - target.start;
   const step = stepMinutes * MINUTE;

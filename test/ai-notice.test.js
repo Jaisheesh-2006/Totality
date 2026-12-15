@@ -60,3 +60,118 @@ test('unclear impact is treated as an outage; an empty answer does not crash', (
   assert.equal(checkReading(SAMPLE_EMAIL, { ...good, impact: 'UNKNOWN | unavailable' }).impact, 'OUTAGE');
   assert.ok(checkReading(SAMPLE_EMAIL, undefined).problems.length > 3);
 });
+
+// --- status, sequence and quotes ---
+
+test('no status in the reading means confirmed', () => {
+  for (const status of [undefined, '', '   ', 'CONFIRMED']) {
+    const notice = checkReading(SAMPLE_EMAIL, { ...good, status });
+    assert.equal(notice.status, 'CONFIRMED');
+    assert.equal(notice.sequence, null);
+    assert.deepEqual(notice.problems, []);
+  }
+});
+
+test('a status is accepted when the email really says it', () => {
+  const email = `${SAMPLE_EMAIL}\nThis is a provisional date. Our crew has started.`;
+  for (const [status, quote] of [['TENTATIVE', 'provisional date'], ['IN-PROCESS', 'crew has started']]) {
+    const reading = { ...good, status: `${status} | ${quote}` };
+    const notice = checkReading(email, reading);
+    assert.equal(notice.status, status);
+    assert.equal(notice.quotes.status, quote);
+    assert.deepEqual(notice.problems, []);
+    // It is still an ordinary notice, so its facts are still required.
+    assert.match(checkReading(email, { ...reading, time_zone: '' }).problems.join(), /No time zone/);
+  }
+});
+
+test('an unproven or unknown status is a problem and stays tentative', () => {
+  for (const status of ['CANCELLED', 'CANCELLED | has been cancelled', 'COMPLETED | all done', 'IN-PROCESS', 'TENTATIVE', 'POSTPONED | begin at 11:30 PM']) {
+    const notice = checkReading(SAMPLE_EMAIL, { ...good, status });
+    assert.equal(notice.status, 'TENTATIVE', status);
+    assert.match(notice.problems.join(), /Status/, status);
+  }
+  // Not proven to be a cancellation, so missing facts are not excused.
+  const bare = checkReading(SAMPLE_EMAIL, { ...good, time_zone: '', status: 'CANCELLED | has been cancelled' });
+  assert.match(bare.problems.join(), /No time zone/);
+});
+
+const CLOSING_EMAIL = 'Maintenance CHG-55120 by Bluepeak Telecom has been cancelled. The earlier work on BP-PUN-7741 is complete.';
+const bareClosing = { provider: 'Bluepeak Telecom', maintenance_id: 'CHG-55120', status: 'CANCELLED | has been cancelled' };
+
+test('a closing email needs only the carrier and the reference', () => {
+  const blank = { circuit_refs: '', start: '', end: '', time_zone: '', impact: '' };
+  for (const [status, quote] of [['CANCELLED', 'has been cancelled'], ['COMPLETED', 'is complete']]) {
+    const reading = { ...bareClosing, status: `${status} | ${quote}` };
+    for (const given of [reading, { ...reading, ...blank }]) { // facts absent, or present but empty
+      const notice = checkReading(CLOSING_EMAIL, given);
+      assert.deepEqual(notice.problems, []);
+      assert.equal(notice.status, status);
+      assert.deepEqual([notice.start, notice.end, notice.impact], [null, null, null]);
+      assert.deepEqual(notice.circuitRefs, []);
+      assert.deepEqual(notice.quotes, { status: quote });
+    }
+  }
+});
+
+test('a closing email must still name the right maintenance', () => {
+  for (const wrong of [{ provider: 'Harbor Networks' }, { provider: '' }, { maintenance_id: 'CHG-99999' }, { maintenance_id: '' }]) {
+    assert.notDeepEqual(checkReading(CLOSING_EMAIL, { ...bareClosing, ...wrong }).problems, [], JSON.stringify(wrong));
+  }
+});
+
+test('circuits given in a closing email must really be there', () => {
+  const read = (circuit_refs) => checkReading(CLOSING_EMAIL, { ...bareClosing, circuit_refs });
+  assert.deepEqual(read('BP-PUN-7741').circuitRefs, ['BP-PUN-7741']);
+  assert.deepEqual(read('BP-PUN-7741').problems, []);
+  assert.match(read('BP-PUN-7741, BP-XXX-1').problems.join(), /BP-XXX-1/);
+});
+
+// The full sample notice, but cancelled.
+const readCancelled = (extra) => checkReading(
+  `${SAMPLE_EMAIL}\nThis work has been cancelled.`,
+  { ...good, status: 'CANCELLED | has been cancelled', ...extra },
+);
+
+test('a closing email returns its times as a pair or not at all', () => {
+  const full = readCancelled({});
+  assert.deepEqual([full.start, full.end, full.impact], [SAMPLE_EXPECTED.start, SAMPLE_EXPECTED.end, 'OUTAGE']);
+
+  for (const unusable of [
+    { end: '' }, // missing
+    { time_zone: '' },
+    { time_zone: 'Asia/Kolkata | Pune local time' }, // invented quotes
+    { start: '2026-12-15T23:30 | 10 PM on Friday' },
+    { start: '2026-02-31T10:00 | 11:30 PM' }, // impossible date
+    { end: '2026-12-15T22:00 | 3:30 AM' }, // ends before it starts
+  ]) {
+    const notice = readCancelled(unusable);
+    assert.deepEqual([notice.start, notice.end], [null, null], JSON.stringify(unusable));
+    assert.deepEqual(notice.problems, [], JSON.stringify(unusable));
+  }
+});
+
+test('a closing email never guesses an impact', () => {
+  for (const impact of ['', 'UNKNOWN | unavailable', 'OUTAGE | total blackout', 'OUTAGE']) {
+    const notice = readCancelled({ impact });
+    assert.equal(notice.impact, null, impact);
+    assert.deepEqual(notice.problems, [], impact);
+  }
+});
+
+test('quotes hold only words that are really in the email', () => {
+  assert.deepEqual(checkReading(SAMPLE_EMAIL, good).quotes, {
+    start: '11:30 PM on Tuesday 15 December 2026',
+    end: '3:30 AM the following morning',
+    timeZone: 'India time (Asia/Kolkata)',
+    impact: 'completely unavailable',
+  });
+  const partly = { ...good, start: '2026-12-15T23:30 | 10 PM on Friday', end: '2026-12-16T03:30', status: 'CANCELLED | is off' };
+  assert.deepEqual(Object.keys(checkReading(SAMPLE_EMAIL, partly).quotes).sort(), ['impact', 'timeZone']);
+  assert.deepEqual(checkReading(SAMPLE_EMAIL, undefined).quotes, {});
+});
+
+test('a quote keeps its own line breaks and loses only its outer spaces', () => {
+  const wrapped = { ...good, start: '2026-12-15T23:30 |   11:30 PM on\n  Tuesday 15 December 2026  ' };
+  assert.equal(checkReading(SAMPLE_EMAIL, wrapped).quotes.start, '11:30 PM on\n  Tuesday 15 December 2026');
+});

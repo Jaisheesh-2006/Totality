@@ -117,6 +117,11 @@ modules:
           type: string
           required: false
           description: "One of NO-IMPACT, REDUCED-REDUNDANCY, DEGRADED, OUTAGE or UNKNOWN, then | and the exact words that describe it."
+        status:
+          title: Status
+          type: string
+          required: false
+          description: "One of TENTATIVE, IN-PROCESS, CANCELLED or COMPLETED, then | and the exact words that say so. Example: CANCELLED | has been cancelled. Leave out if the text states none of these."
   function:
     - key: resolver
       handler: jira-global-page.handler

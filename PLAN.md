@@ -181,13 +181,14 @@ Each part does the job it was made for.
 
 ## Where the code stands (15 Dec)
 
-| Done and tested (36 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (85 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
 | Standard notice reader `src/core/maintnote.js` | Rovo reading an email `src/checks/rovo-check.js` | Phases 2 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 13 platform checks `src/checks/` | |
-| Dark and possibly dark `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
+| Every risk level and freeze clashes `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
+| Headline numbers `src/core/summary.js` | | |
 
 ---
 
@@ -233,18 +234,18 @@ Each part does the job it was made for.
 
 ## Phase 1: Finish the engine
 
-**Goal:** the rules above are fully true in code. Only `src/core` and `test/`, so it can run alongside phase 0.
+**Goal:** the rules above are fully true in code. Only `src/core` and `test/`, plus the `status` input in `manifest.yml`.
 
-- [ ] **Last path.** In `redundancy.js`, add `findRisks()`, which also returns `last-path` periods. Keep `findBlackouts()` as `findRisks()` without them, so `findSafeWindows` does not change.
-- [ ] **Unknown.** `findRisks()` ignores windows with `needsReview` and returns the sites they touch. Today, a window without times makes the dark warning silently disappear.
-- [ ] **Unconfirmed.** Mark a risk when any of its causes is `TENTATIVE`.
-- [ ] **Freezes.** Add `findFreezeClashes(circuits, windows, freezes)`. A freeze without `siteId` covers every site.
-- [ ] **Headline.** Add `summarise(risks, from, to)` → dark windows, possibly dark windows, last-path hours. Cut periods at the edges of the range.
-- [ ] **Crash.** `maintenanceKey()` throws when a notice has no carrier or ID. Return `null`, and send that notice to review.
-- [ ] **Cancellations by AI.** Add `status`, as "fact | exact words" like the others, to the inputs of the `read-notice` action (it has 7, and 10 is the limit) and to `checkReading()`. A cancelled or completed email needs only the carrier and reference, not times.
-- [ ] **Keep the old times** when a cancellation has none: change the status only.
-- [ ] **Random test.** Add the comparison from "Technical depth" to `test/`: a simple hour-by-hour check, written separately, must agree with the engine on random networks for every level.
-- [ ] **Quotes.** `checkReading()` returns the checked quotes, because the ticket panel shows them.
+- [x] **Last path.** In `redundancy.js`, add `findRisks()`, which also returns `last-path` periods. Keep `findBlackouts()` as `findRisks()` without them, so `findSafeWindows` does not change.
+- [x] **Unknown.** `findRisks()` ignores windows with `needsReview` and returns the sites they touch. Today, a window without times makes the dark warning silently disappear.
+- [x] **Unconfirmed.** Mark a risk when any of its causes is `TENTATIVE`.
+- [x] **Freezes.** Add `findFreezeClashes(circuits, windows, freezes)`. A freeze without `siteId` covers every site.
+- [x] **Headline.** Add `summarise(risks, from, to)` → dark windows, possibly dark windows, last-path hours. Cut periods at the edges of the range.
+- [x] **Crash.** `maintenanceKey()` throws when a notice has no carrier or ID. Return `null`, and send that notice to review.
+- [x] **Cancellations by AI.** Add `status`, as "fact | exact words" like the others, to the inputs of the `read-notice` action (it has 7, and 10 is the limit) and to `checkReading()`. A cancelled or completed email needs only the carrier and reference, not times.
+- [x] **Keep the old times** when a cancellation has none: change the status only. One that names only some of the saved circuits goes to a person.
+- [x] **Random test.** Add the comparison from "Technical depth" to `test/`: a simple hour-by-hour check, written separately, must agree with the engine on random networks for every level.
+- [x] **Quotes.** `checkReading()` returns the checked quotes, because the ticket panel shows them.
 
 **Done when:** each line above has a test, and the demo portfolio gives exactly **1 dark window, 1 possibly dark window, 5 last-path hours** over 14 days. Put those numbers in `test/demo.test.js`.
 
@@ -291,7 +292,7 @@ Forge SQL has no foreign keys, so deleting a site must also delete its circuits 
 - [ ] **Sample notices** in `test/notices/`: start with 10 standard and 8 free-text, each with its expected answer. Include reschedules, cancellations, missing time zones, several circuits, and one email that tries to give the AI instructions.
 - [ ] **`readNotice({ text, icsFiles })`** in `src/ingest/read-notice.js`: `parseMaintnote` on files and text. Returns a list in the notice shape. An empty list means it is not a standard notice.
 - [ ] **`matchRefs()`** in `src/core`: carrier + reference, ignoring case and spaces, against circuits **and parts**. Anything unmatched becomes a problem, never a guess.
-- [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
+- [ ] **`saveNotice()`** in `src/ingest/save-notice.js`: find by maintenance key (`null` means a person must review it) → `keepKnownFacts` → `classifyUpdate` → save, and add a history row. Set `receivedAt` from the ticket's creation time. Without it, AI-read reschedules are dropped as out of date.
 - [ ] **One queue job for both ways in:** ticket key → read description and `.ics` files → `readNotice` → `saveNotice` → comment on the ticket with the result.
   - *Email:* the existing `avi:jira:created:issue` trigger. Keep the 20-second wait for attachments.
   - *Paste box* on the Totality page: creates a ticket as the user in the project they pick, then queues the job itself, because `ignoreSelf` hides our own tickets from the trigger.

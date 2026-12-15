@@ -9,9 +9,33 @@ const sameContent = (a, b) =>
   a.impact === b.impact &&
   [...a.circuitRefs].sort().join('\n') === [...b.circuitRefs].sort().join('\n');
 
+// Statuses that end a maintenance: the engine ignores these notices.
+export const isClosed = (status) => status === 'CANCELLED' || status === 'COMPLETED';
+
 // A maintenance ID is only unique within one carrier, so the key has both.
-export const maintenanceKey = (notice) =>
-  `${notice.provider.trim().toLowerCase()}|${notice.maintenanceId.trim().toLowerCase()}`;
+// Returns null when either is missing: that notice cannot be matched to a saved
+// one, so a person must review it.
+export function maintenanceKey(notice) {
+  const provider = notice.provider?.trim().toLowerCase();
+  const maintenanceId = notice.maintenanceId?.trim().toLowerCase();
+  return provider && maintenanceId ? `${provider}|${maintenanceId}` : null;
+}
+
+// "MX-1234 is cancelled" often leaves out the rest. Fill those gaps from the saved
+// notice, so the history still shows what was cancelled. Call this before
+// classifyUpdate(), and save what it returns.
+export function keepKnownFacts(current, incoming) {
+  if (!current || !isClosed(incoming.status)) return incoming;
+  // Start and end stay together: one old and one new time could be nonsense.
+  const { start, end } = incoming.start === null || incoming.end === null ? current : incoming;
+  return {
+    ...incoming,
+    start,
+    end,
+    circuitRefs: incoming.circuitRefs.length > 0 ? incoming.circuitRefs : current.circuitRefs,
+    impact: incoming.impact ?? current.impact,
+  };
+}
 
 // `current` is the stored notice, or null. Returns { change, apply }:
 // store the incoming notice only when `apply` is true.
@@ -32,6 +56,13 @@ export function classifyUpdate(current, incoming) {
   }
 
   if (incoming.status !== current.status) {
+    // Closing only some of the circuits must not hide the outage on the others.
+    if (
+      isClosed(incoming.status) &&
+      !current.circuitRefs.every((ref) => incoming.circuitRefs.includes(ref))
+    ) {
+      return { change: 'conflict', apply: false };
+    }
     const named = { CANCELLED: 'cancelled', COMPLETED: 'completed', 'IN-PROCESS': 'started' };
     if (named[incoming.status]) return { change: named[incoming.status], apply: true };
   }
