@@ -20,7 +20,7 @@ Update the status table whenever you finish something.
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
 | 9 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Four were removed when phases 3 and 4 replaced them |
-| Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried in a local browser on 16 Dec. Still to try on a real site (PLAN.md, Phase 4) |
+| Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried on a real site on 16 Dec. Not seen live: the refusal for a person who may not edit the ticket (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |

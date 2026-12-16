@@ -185,12 +185,13 @@ Each part does the job it was made for.
 |---|---|---|
 | Standard notice reader `src/core/maintnote.js` | | Phases 5 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 9 platform checks `src/checks/` | |
-| Every risk level and freeze clashes `src/core/redundancy.js` | Timeline, tried only in a local browser `static/timeline/` | |
+| Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
 | Headline numbers `src/core/summary.js` | | |
 | Network rules, CSV import and database `src/core/network*.js`, `src/db/` | | |
 | Taking in notices `src/ingest/`, `src/rovo/`, Notices tab, Confirm | | |
+| Timeline `static/timeline/`, `src/core/timeline.js` | | |
 
 ---
 
@@ -348,7 +349,7 @@ A short time zone name (IST, CST, EST) is never enough: the email must name a pl
 
 Pass the safe-time search **all** circuits. With only the affected sites it misses a notice at another site that shares a part ([why](docs/decisions/safe-times.md)). Keeping one formatter per time zone cut the search on the demo data from about 570 ms to under 100 ms.
 
-**Checked on 16 Dec** in a local browser, with the demo data and a stand-in for Jira: the headline, dragging, the keyboard alone, every safe time, the draft, every state, and Jira's real dark colours. **Not yet checked on a real site:** the height of the frame, opening a ticket, Copy, and saving a draft as an internal comment.
+**Checked on 16 Dec** in a local browser, with the demo data and a stand-in for Jira: the headline, dragging, the keyboard alone, every safe time, the draft, every state, and Jira's real dark colours. **Checked on a real site the same day:** two pasted Pune notices turned the site dark within 30 seconds. The reasons, dragging, safe times, the ticket link, Copy and the height of the frame work, and the saved draft is an internal comment. **Not seen live:** the refusal for a person who may not edit the ticket, and dark mode inside Jira.
 
 **Done when:** dragging Bluepeak CHG-55120 off the Pune clash turns the red band amber (one line is still down at a time) and the headline drops to 0 dark. The draft email contains exactly the chosen times. Every suggested time, when chosen, shows no dark or possibly dark period caused by that window. All of it works with the keyboard alone.
 

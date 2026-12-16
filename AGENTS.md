@@ -41,6 +41,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - Never run `forge create` or `forge register`; never deploy with `--no-verify` unless asked
 - Work directly on `main`: no branches or pull requests. Pull first, pass `npm test`, then push. Never force-push
 - Never put API tokens or passwords in the project folder, chat or a prompt, and never commit `.env*`; the person logs in with `forge login` themselves
+- To open an Atlassian site (Jira, Confluence, the developer console), use Claude in Chrome, where the person is signed in, not the built-in browser pane
 - Fictional carriers only, no real names or logos
 
 ## Design principles (SOLID, for plain functions)
