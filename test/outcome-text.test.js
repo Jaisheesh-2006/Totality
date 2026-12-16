@@ -11,7 +11,7 @@ const previous = { start: Date.UTC(2026, 11, 10, 22, 30), end: Date.UTC(2026, 11
 const NO_FACTS = { circuitRefs: [], start: null, end: null, impact: null };
 const NOTHING = { ...NO_FACTS, provider: null, maintenanceId: null };
 const STATUS = { cancelled: 'CANCELLED', completed: 'COMPLETED', started: 'IN-PROCESS' };
-const SAVED = ['new', 'updated', 'started', 'rescheduled', 'cancelled', 'completed'];
+const SAVED = ['new', 'updated', 'started', 'rescheduled', 'cancelled', 'completed', 'corrected'];
 const CLOSED = ['CANCELLED', 'COMPLETED'];
 
 const outcome = (change, noticeChanges = {}, rest = {}) => ({
@@ -77,7 +77,7 @@ test('saved notices name their circuits', () => {
 });
 
 test('times are said in UTC', () => {
-  for (const change of ['new', 'updated', 'rescheduled']) says(outcome(change), /15 Dec 2026, 01:00/, /04:00/, /UTC/);
+  for (const change of ['new', 'updated', 'rescheduled', 'corrected']) says(outcome(change), /15 Dec 2026, 01:00/, /04:00/, /UTC/);
 });
 
 test('a reschedule shows the old and the new times', () => {
@@ -91,6 +91,7 @@ test('each kind of outcome says what happened', () => {
   says(outcome('started'), /started|under ?way|in progress|begun/i);
   says(outcome('cancelled'), /cancelled/i);
   says(outcome('completed'), /complete|finished/i);
+  says(outcome('corrected'), /corrected/i);
   for (const change of ['duplicate', 'out-of-date']) says(outcome(change), /nothing (has |was )?changed/i);
 });
 

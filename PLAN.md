@@ -122,7 +122,7 @@ Times are UTC milliseconds. Change these only after agreeing.
 
 ```
 notice     { provider, maintenanceId, circuitRefs: [], start, end, impact, status, sequence,
-             source: 'maintnote' | 'ai', quotes: {}, problems: [], receivedAt }
+             source: 'maintnote' | 'ai' | 'person', quotes: {}, problems: [], receivedAt, corrected? }
 portfolio  { sites, parts, circuits, windows, freezes }
 site       { id, name, timeZone, allowedFrom, allowedTo }
 part       { id, name, ref, kind }
@@ -184,7 +184,7 @@ Each part does the job it was made for.
 | Done and tested (275 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
 | Standard notice reader `src/core/maintnote.js` | | Phases 5 to 12, apart from the pieces on the left |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 9 platform checks `src/checks/` | |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 5 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |

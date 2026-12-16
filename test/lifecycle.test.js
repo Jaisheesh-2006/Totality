@@ -41,6 +41,48 @@ test('two different notices with the same version go to a person', () => {
   assert.deepEqual(change({ start: 150 }), { change: 'conflict', apply: false });
 });
 
+// --- A person checked the incoming notice ---
+
+const checked = (incoming, current = base) => classifyUpdate(current, { ...base, ...incoming }, { confirmed: true });
+const UNNUMBERED = { ...base, sequence: null };
+
+test('a checked notice with the same version is applied under its normal name', () => {
+  for (const [current, unchecked] of [[base, 'conflict'], [UNNUMBERED, 'out-of-date']]) {
+    for (const [facts, expected] of [
+      [{ start: 150 }, 'rescheduled'],
+      [{ status: 'CANCELLED' }, 'cancelled'],
+      [{ status: 'CANCELLED', circuitRefs: ['B', 'A'] }, 'cancelled'],
+      [{ impact: 'DEGRADED' }, 'updated'],
+      [{ circuitRefs: ['A'] }, 'updated'],
+    ]) {
+      const incoming = { ...facts, sequence: current.sequence };
+      const label = JSON.stringify(incoming);
+      assert.deepEqual(checked(incoming, current), { change: expected, apply: true }, label);
+      for (const options of [undefined, {}, { confirmed: false }]) {
+        assert.deepEqual(
+          classifyUpdate(current, { ...base, ...incoming }, options), { change: unchecked, apply: false }, label,
+        );
+      }
+    }
+  }
+});
+
+test('checking a notice does not make it newer, whole or different', () => {
+  for (const [incoming, expected, current] of [
+    [{ sequence: 0, start: 150 }, 'out-of-date', base],
+    [{ sequence: 0, start: 150, receivedAt: 20 }, 'out-of-date', base],
+    [{ sequence: null, start: 150, receivedAt: 5 }, 'out-of-date', UNNUMBERED],
+    [{ status: 'CANCELLED', circuitRefs: ['A'] }, 'conflict', base],
+    [{ status: 'COMPLETED', circuitRefs: ['B'] }, 'conflict', base],
+    [{ status: 'CANCELLED', circuitRefs: ['A'], sequence: 2 }, 'conflict', base],
+    [{}, 'duplicate', base],
+    [{ circuitRefs: ['B', 'A'] }, 'duplicate', base],
+    [{ sequence: null }, 'duplicate', UNNUMBERED],
+  ]) {
+    assert.deepEqual(checked(incoming, current), { change: expected, apply: false }, JSON.stringify(incoming));
+  }
+});
+
 test('emails without a sequence number are ordered by arrival', () => {
   const current = { ...base, sequence: null };
   assert.equal(change({ sequence: null, receivedAt: 20 }, current).change, 'duplicate');

@@ -93,7 +93,7 @@ resolver.define('saveReview', change(async (issueKey, { item: typed }) => {
   const item = id ? saved.find((other) => other.id === id) : null;
   if (id && !item) return refuse('This notice is gone. Somebody may have changed it. Reload the panel.');
   if (!id && saved.length > 0) return refuse('This ticket already has a notice. Reload the panel and correct that one.');
-  if (item && item.issueKey !== issueKey) return refuse(`${item.issueKey} has changed this maintenance since. Correct it there.`);
+  if (item && item.issueKey !== issueKey) return refuse(`The newest facts about this maintenance come from ${item.issueKey}. Correct it there.`);
 
   const network = await loadNetwork();
   const isAccepted = Boolean(item) && !item.needsReview;

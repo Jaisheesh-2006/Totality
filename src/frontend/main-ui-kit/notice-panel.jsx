@@ -192,7 +192,7 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
         : <SectionMessage appearance="information"><Text>{noVerdictReason(notice, window, now)}</Text></SectionMessage>)}
       {!isCurrent && (
         <Text>
-          {'A newer ticket changed this maintenance: '}
+          {'The newest facts about this maintenance come from '}
           <Link href={`/browse/${item.issueKey}`} openNewTab>{item.issueKey}</Link>
         </Text>
       )}

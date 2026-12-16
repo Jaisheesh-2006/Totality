@@ -32,6 +32,24 @@ test('converts local times using the named time zone', () => {
   assert.equal(notice.start, Date.UTC(2026, 11, 15, 1));
 });
 
+test('quotes the whole line behind each fact', () => {
+  const quotes = {
+    start: 'DTSTART:20261215T010000Z',
+    end: 'DTEND:20261215T040000Z',
+    impact: 'X-MAINTNOTE-IMPACT:OUTAGE',
+    status: 'X-MAINTNOTE-STATUS:CONFIRMED',
+  };
+  assert.deepEqual(one(ics).quotes, quotes);
+  // A long line is folded in the file, and quoted in one piece.
+  const folded = ics.replace(quotes.start, 'DTSTART;TZID=Europe/\n London:20270112T220000');
+  assert.equal(one(folded).quotes.start, 'DTSTART;TZID=Europe/London:20270112T220000');
+
+  for (const [key, line] of Object.entries(quotes)) {
+    const { [key]: missing, ...others } = quotes;
+    assert.deepEqual(one(ics.replace(`${line}\n`, '')).quotes, others, key);
+  }
+});
+
 test('flags times it cannot be sure about instead of guessing', () => {
   const cases = {
     'DTSTART:20261215T010000': /no time zone/,

@@ -25,8 +25,8 @@ export const findByReference = async (reference, query = runQuery) =>
 export const findWaiting = async (issueKey, query = runQuery) =>
   (await query(`SELECT ${COLUMNS} FROM notices WHERE issue_key = ? AND needs_review = 1 ORDER BY id`, [issueKey])).map(toItem);
 
-// Everything about this ticket: what waits for a person, and every accepted notice it
-// created or changed, also when a newer ticket has changed that one since.
+// Everything about this ticket: what waits for a person, and every accepted notice that
+// its email was about, also when another ticket holds the newest facts.
 export const findByTicket = async (issueKey, query = runQuery) =>
   (await query(
     `SELECT ${COLUMNS} FROM notices WHERE issue_key = ? OR id IN (SELECT notice_id FROM notice_history WHERE issue_key = ?) ORDER BY needs_review DESC, id`,

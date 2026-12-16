@@ -19,12 +19,14 @@ Update the status table whenever you finish something.
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
-| 9 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Four were removed when phases 3 and 4 replaced them |
+| 5 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Eight were removed when phases 3, 4 and 5 replaced them |
 | Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried on a real site on 16 Dec, also in dark mode. A person who may not edit the ticket cannot save the draft (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
-| Rest of the ticket panel, agent questions | | Not started |
+| Verdict per site, and the rules for a correction | `src/core/verdict.js`, `src/core/review.js` | Done, tested |
+| Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Built. Not tried on a real site yet |
+| Agent questions | | Not started |
 
 The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
@@ -94,11 +96,13 @@ and `checkReading()`, in the same shape:
 { provider, maintenanceId, circuitRefs: [], start, end, impact, status, sequence, source, quotes: {}, problems: [] }
 ```
 
+- `source` is `'maintnote'`, `'ai'`, or `'person'` when somebody typed it in. After a correction, `corrected` lists the
+  names of the changed facts.
 - Times are UTC milliseconds, or `null` when unclear.
 - `sequence` is `null` for AI readings. `status` is `'CONFIRMED'` unless the email says otherwise.
   `checkReading()` returns both. In a cancelled or completed AI reading, `circuitRefs` can be empty, and `start`,
   `end` and `impact` can be `null`: run `keepKnownFacts()` before `classifyUpdate()`, and save its result.
-- `quotes` holds the email's exact words for `start`, `end`, `timeZone`, `impact` and `status`, when found.
+- `quotes` holds the exact words, or the exact lines of the file, for `start`, `end`, `timeZone`, `impact` and `status`, when found.
 - Anything in `problems` means a person must review it. Never guess.
 
 **`loadPortfolio()`** in `src/db/portfolio.js`, by A. Resolves to everything the screens need:

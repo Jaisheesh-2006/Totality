@@ -5,6 +5,7 @@
 **Why:** A quote proves the words are in the email, not what they mean ("will be cancelled if it rains"). A wrong cancellation hides a real outage.
 
 **Means:**
+- **It is not cancelled** throws the reading away. Correcting it is the third choice.
 - The warning stays until then, and the site does not turn *Unknown*. The agent can never confirm.
 - Standard notices cancel automatically.
 

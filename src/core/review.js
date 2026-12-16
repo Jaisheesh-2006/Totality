@@ -22,12 +22,11 @@ function readTimes(errors, input, original, closing) {
   // Cancelled work needs no times: keepKnownFacts() takes them from the saved notice.
   if (closing && typed.every((time) => time === '')) return { start: null, end: null };
   const timeZone = clean(input?.timeZone);
-  if (!standardZone(timeZone)) {
-    errors.timeZone = 'Choose the time zone these times are in.';
-    return { start: null, end: null };
-  }
-  const start = readLocalTime(errors, 'start', typed[0], timeZone);
-  const end = readLocalTime(errors, 'end', typed[1], timeZone);
+  const isZone = standardZone(timeZone) !== null;
+  if (!isZone) errors.timeZone = 'Choose the time zone these times are in.';
+  // Without a real zone nothing is saved. UTC is only used to report a missing time as well.
+  const start = readLocalTime(errors, 'start', typed[0], isZone ? timeZone : 'UTC');
+  const end = readLocalTime(errors, 'end', typed[1], isZone ? timeZone : 'UTC');
   if (start === null || end === null) return { start: null, end: null };
   if (end <= start) errors.end = 'The end must be after the start.';
   return { start: keepSeconds(start, original.start), end: keepSeconds(end, original.end) };
