@@ -1,5 +1,6 @@
 // What the "Notices" tab can ask the backend to do: choose the project that holds the
 // notices, and turn pasted text into a ticket.
+import { noticeTitle } from '../core/notice-title.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject, setNoticeProject } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
@@ -40,10 +41,9 @@ async function pasteNotice({ payload }) {
   if (!project) return refuse('A Jira admin must choose a project for notices first.');
 
   const [notice] = await readNotice({ text, icsFiles: [] });
-  const name = [notice?.provider, notice?.maintenanceId].filter(Boolean).join(' ');
-  // Jira refuses titles with line breaks or over 255 characters.
-  const summary = `Maintenance notice${name && `: ${name}`}`.replace(/\s+/g, ' ').slice(0, 200);
-  const issueKey = await createTicket({ projectId: project.id, issueTypeId: project.issueTypeId, summary, text });
+  const issueKey = await createTicket({
+    projectId: project.id, issueTypeId: project.issueTypeId, summary: noticeTitle(text, notice), text,
+  });
   // Our own tickets do not reach the trigger (ignoreSelf in manifest.yml).
   await queueTicket({ issueKey, pasted: true });
   return { ok: true, issueKey, isStandard: Boolean(notice) };

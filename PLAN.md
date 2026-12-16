@@ -320,7 +320,7 @@ Version 1 reads new tickets only, not later comments on the same ticket.
 | Real email about a broken printer | No comment |
 | A ticket in another project that names our circuit | No comment |
 | A non-admin | Sees the project, but no **Change project** button |
-| A person who can view the ticket but has no Jira Service Management license | Does not see the Totality panel, so cannot confirm |
+| A person who can view the ticket but not edit it | Does not see the Totality panel, so cannot confirm. Jira itself shows the panel button only to people who [may edit the ticket](https://developer.atlassian.com/platform/forge/manifest-reference/modules/jira-issue-panel/) |
 | **Not seen live** | The backend refusing a **Confirm** or a project change. Both are checked in code, but the screen never offered the button |
 
 Rovo shows the facts and asks "Confirm selected" before our action saves, so reading takes two clicks, not one.

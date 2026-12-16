@@ -16,7 +16,7 @@ Update the status table whenever you finish something.
 | Matching references, wording of results | `src/core/match-refs.js`, `src/core/outcome-text.js` | Done, tested |
 | Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Done, tested. Pasting and real emails tried on a real site on 16 Dec. |
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
-| "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person without a Jira Service Management license does not see the panel. Not seen live: the backend refusing either |
+| "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
 | 10 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Three were removed when phase 3 replaced them |
 | Draggable bar | `static/timeline/src/` | Works, also inside Jira |
