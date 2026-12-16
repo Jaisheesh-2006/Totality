@@ -87,6 +87,7 @@ Before building something, name the criterion it improves. If there is none, do 
 - Plain `forge deploy` ships a stale or missing timeline: use `npm run deploy`
 - New permissions create a major version: the deploy stops until a person agrees to `--approve MAJOR_VERSION_RULE`, and each site then needs `forge install --upgrade`. Let the person run both, because it grants the permissions
 - `forge tunnel` hot-reloads code, but a `manifest.yml` change needs a redeploy and tunnel restart
+- In a service project, `mypermissions` says yes to people who cannot edit the ticket: use `canEditTicket()` in `src/resolvers/permissions.js`
 - There is no UI Kit `Table`: use `DynamicTable`
 - `--non-interactive` only on `deploy`, `environments` and `install`
 - `PLAN.md` and the code differ in places: check "Decide together first" in `docs/TEAM.md`
