@@ -318,7 +318,10 @@ Version 1 reads new tickets only, not later comments on the same ticket.
 | Confirm | The cancellation changed nothing until it was pressed |
 | Real email with an `.ics` file | Read after 28 seconds. It was older than the saved cancellation, so it changed nothing and said so |
 | Real email about a broken printer | No comment |
-| **Still open** | A ticket in another project; a non-admin, and a person who may not edit the ticket |
+| A ticket in another project that names our circuit | No comment |
+| A non-admin | Sees the project, but no **Change project** button |
+| A person who can view the ticket but has no Jira Service Management license | Does not see the Totality panel, so cannot confirm |
+| **Not seen live** | The backend refusing a **Confirm** or a project change. Both are checked in code, but the screen never offered the button |
 
 Rovo shows the facts and asks "Confirm selected" before our action saves, so reading takes two clicks, not one.
 A short time zone name (IST, CST, EST) is never enough: the email must name a place or UTC, or a person decides.
