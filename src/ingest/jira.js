@@ -55,6 +55,15 @@ export async function addInternalComment(issueKey, lines) {
   if (comment.jsdPublic !== false) console.error(`The comment on ${issueKey} may be visible to customers`);
 }
 
+// Adds or removes one label and leaves the others alone.
+export async function setLabel(issueKey, label, isOn) {
+  const response = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}`, {
+    ...post({ update: { labels: [{ [isOn ? 'add' : 'remove']: label }] } }),
+    method: 'PUT',
+  });
+  if (!response.ok) throw new Error(`Jira answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
+}
+
 // Created as the person who pasted it, so Jira decides whether they may. A code block
 // keeps every space and line break, which the standard format depends on.
 export async function createTicket({ projectId, issueTypeId, summary, text }) {

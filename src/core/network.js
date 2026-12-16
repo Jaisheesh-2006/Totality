@@ -13,7 +13,7 @@ export const PART_KINDS = ['last-mile', 'building-entry', 'hub', 'other'];
 const MAX_LENGTH = 100;
 
 // Input comes from a browser or a file, so it may not even be text.
-const clean = (input) => (typeof input === 'string' ? input.trim() : '');
+export const clean = (input) => (typeof input === 'string' ? input.trim() : '');
 
 // Carriers write "NW-PUN-001" and "nw-pun 001 " for the same circuit, so names
 // and references are compared without capitals and spaces.
@@ -47,7 +47,7 @@ const isTaken = (items, id, key, keyOf) => items.some((item) => item.id !== id &
 const nameKey = ({ name }) => matchKey(name);
 
 // Puts a message in `errors` when a text is missing or too long for the database.
-function checkText(errors, field, value, label, required = true) {
+export function checkText(errors, field, value, label, required = true) {
   if (!value && required) errors[field] = `${label} is required.`;
   if (value.length > MAX_LENGTH) errors[field] = `${label} can have at most ${MAX_LENGTH} characters.`;
 }
@@ -124,7 +124,7 @@ export function checkCircuit(input, { sites, parts, circuits }) {
 
 // Turn "2026-12-24T18:00" in a time zone into UTC milliseconds. Adds an error and
 // returns null when that is not exactly one moment.
-function readLocalTime(errors, field, input, timeZone) {
+export function readLocalTime(errors, field, input, timeZone) {
   const match = clean(input).match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/);
   if (!match) {
     errors[field] = 'Choose a date and a time.';

@@ -1,4 +1,4 @@
-// The seven smaller checks from PLAN.md, phase 0. Each one does the smallest real
+// The smaller checks from PLAN.md, phase 0. Each one does the smallest real
 // thing that a later feature depends on, then saves whether it worked.
 import api, { route } from '@forge/api';
 import { runCheck, saveResult } from './store.js';
@@ -17,67 +17,6 @@ async function read(response) {
   const text = await response.text();
   if (!response.ok) throw new Error(`Atlassian answered ${response.status}: ${text.slice(0, 300)}`);
   return text ? JSON.parse(text) : null;
-}
-
-// Sites name these fields differently ("Planned start" or "Planned start date").
-async function readChangeDates(projectId) {
-  const fields = await read(await api.asUser().requestJira(route`/rest/api/3/field`));
-  const named = (pattern) => fields.filter((field) => field.schema?.customId && pattern.test(field.name));
-  const starts = named(/^planned start/i);
-  const ends = named(/^planned end/i);
-  if (!starts.length || !ends.length) return { pass: false, detail: 'This site has no planned start and end fields.' };
-
-  const filled = starts.map((field) => `cf[${field.schema.customId}] is not EMPTY`).join(' OR ');
-  const { issues } = await read(await api.asUser().requestJira(route`/rest/api/3/search/jql`, post({
-    jql: `project = ${projectId} AND (${filled}) ORDER BY created DESC`,
-    fields: [...starts, ...ends].map((field) => field.id),
-    maxResults: 50,
-  })));
-  const valueOf = (issue, candidates) => candidates.map((field) => issue.fields[field.id]).find(Boolean);
-  const change = issues.find((issue) => valueOf(issue, starts) && valueOf(issue, ends));
-  return change
-    ? { pass: true, detail: `${change.key} is planned from ${valueOf(change, starts)} to ${valueOf(change, ends)}.` }
-    : { pass: false, detail: 'No change in this space has both a planned start and a planned end.' };
-}
-
-// Started from the ticket panel, on the ticket that is open.
-export async function runTicketChecks(issueKey) {
-  const { fields } = await read(await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}?fields=project,issuetype`));
-  const { permissions } = await read(await api.asUser().requestJira(
-    route`/rest/api/3/mypermissions?issueKey=${issueKey}&permissions=ADD_COMMENTS,LINK_ISSUES`,
-  ));
-  // The app comments and links as itself below, so the person must be allowed to do both.
-  if (!permissions.ADD_COMMENTS.havePermission || !permissions.LINK_ISSUES.havePermission) {
-    throw new Error('You need permission to comment on and link this ticket.');
-  }
-
-  let newKey;
-  await runCheck('create', async () => {
-    newKey = (await read(await api.asUser().requestJira(route`/rest/api/3/issue`, post({
-      fields: { project: { id: fields.project.id }, issuetype: { id: fields.issuetype.id }, summary: TEST_TITLE },
-    })))).key;
-    return { pass: true, detail: `Created ${newKey}. You can delete it when all checks are done.` };
-  });
-
-  await runCheck('link', async () => {
-    if (!newKey) return { pass: false, detail: 'There was no new ticket to link, because creating one failed.' };
-    await read(await api.asApp().requestJira(route`/rest/api/3/issueLink`, post({
-      type: { name: 'Relates' }, inwardIssue: { key: newKey }, outwardIssue: { key: issueKey },
-    })));
-    return { pass: true, detail: `Linked ${newKey} to ${issueKey}.` };
-  });
-
-  await runCheck('comment', async () => {
-    const comment = await read(await api.asApp().requestJira(
-      route`/rest/servicedeskapi/request/${issueKey}/comment`,
-      post({ body: 'Totality check: customers must not see this comment.', public: false }),
-    ));
-    return comment.public === false
-      ? { pass: true, detail: `Jira saved the comment on ${issueKey} as internal. Open the ticket in the portal to confirm it is hidden.` }
-      : { pass: false, detail: `The comment on ${issueKey} is public. Delete it.` };
-  });
-
-  await runCheck('dates', () => readChangeDates(fields.project.id));
 }
 
 export const checkPage = (accountId) => runCheck('page', async () => {

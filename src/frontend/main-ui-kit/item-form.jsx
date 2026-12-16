@@ -1,4 +1,4 @@
-// The one form that adds or edits a site, circuit, shared part or freeze. What each
+// The one form that adds or edits a site, circuit, shared part, freeze or notice. What each
 // type asks for is described in FORMS, so a new type needs a new entry, not a new form.
 // The backend checks every value again; this form only shows what it answers.
 import React, { useState } from 'react';
@@ -7,20 +7,39 @@ import {
   ModalHeader, ModalTitle, RequiredAsterisk, SectionMessage, Select, Stack, Text, Textfield, TimePicker, useForm,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { PART_KIND_LABELS, allZones, browserZone, errorMessage, hourLabel, toLocalFields, zoneOfFreeze } from './network-words';
+import { matchKey } from '../../core/network.js';
+import { IMPACT_LABELS } from '../../core/outcome-text.js';
+import { PART_KIND_LABELS, STATUS_LABELS, allZones, browserZone, errorMessage, hourLabel, toLocalFields, zoneOfFreeze } from './network-words';
 
 const EVERY_SITE = 'every-site';
 
 const option = (value, label = value) => ({ value, label });
 const HOURS = Array.from({ length: 24 }, (_, hour) => option(hour, hourLabel(hour)));
-const KINDS = Object.entries(PART_KIND_LABELS).map(([value, label]) => option(value, label));
+const labelOptions = (labels) => Object.entries(labels).map(([value, label]) => option(value, label));
 
 const zones = (saved) => allZones(saved).map((zone) => option(zone));
 
 const siteOptions = ({ sites }) => sites.map((site) => option(site.id, site.name));
 
+// Everything a notice can name. Two items with the same reference are one choice; the
+// backend then says that the reference is not unique.
+function refOptions({ sites, circuits, parts }) {
+  const all = [
+    ...circuits.map(({ ref, siteId }) => option(ref, `${ref} (${sites.find(({ id }) => id === siteId).name})`)),
+    ...parts.filter(({ ref }) => ref).map(({ ref, name }) => option(ref, `${ref} (${name})`)),
+  ];
+  return [...new Map(all.map((item) => [matchKey(item.value), item])).values()];
+}
+
+// The notice's own words under a field, so nobody has to look for them.
+const wordsFor = (item, fact) => {
+  const words = item?.notice.quotes?.[fact];
+  return words && `The notice says: "${words}"`;
+};
+
 // `fields` describes the inputs, `start` gives their first values and `toItem` turns
-// what was typed into what the backend expects. `item` is null when adding.
+// what was typed into what the backend expects. `item` is null when adding. Only a type
+// that is not part of the network has its own `title` and `resolver`.
 const FORMS = {
   site: {
     noun: 'site',
@@ -48,7 +67,7 @@ const FORMS = {
     noun: 'shared part',
     fields: () => [
       { name: 'name', label: 'Name', input: 'text', required: true, help: 'For example: Canal Street duct.' },
-      { name: 'kind', label: 'Kind', input: 'select', required: true, options: KINDS },
+      { name: 'kind', label: 'Kind', input: 'select', required: true, options: labelOptions(PART_KIND_LABELS) },
       { name: 'ref', label: 'Reference', input: 'text', help: 'If the carrier names this part in notices.' },
     ],
     start: (item) => ({ name: item?.name ?? '', kind: item?.kind ?? 'last-mile', ref: item?.ref ?? '' }),
@@ -75,6 +94,39 @@ const FORMS = {
     toItem: ({ reason, siteId, timeZone, startDate, startTime, endDate, endTime }) => ({
       reason, timeZone, siteId: siteId === EVERY_SITE ? null : siteId, start: `${startDate}T${startTime}`, end: `${endDate}T${endTime}`,
     }),
+  },
+  // `item` is { id, isAccepted, notice, timeZone }. The carrier and the reference of an
+  // accepted notice are locked (docs/decisions/person-corrects-notices.md).
+  notice: {
+    title: (item) => (item ? 'Correct this notice' : 'Type in this notice'),
+    resolver: 'saveReview',
+    fields: (portfolio, item) => [
+      ...(item?.isAccepted ? [] : [
+        { name: 'provider', label: 'Carrier', input: 'text', required: true },
+        { name: 'maintenanceId', label: 'Maintenance reference', input: 'text', required: true, help: 'The number the carrier gives this work.' },
+      ]),
+      { name: 'circuitRefs', label: 'Circuits and shared parts', input: 'multi', required: true, options: refOptions(portfolio), help: 'Missing one? Add it first, on the Totality page under Your network.' },
+      { name: 'startDate', label: 'Start', input: 'date', required: true, with: 'startTime', errorFrom: 'start', help: wordsFor(item, 'start') },
+      { name: 'endDate', label: 'End', input: 'date', required: true, with: 'endTime', errorFrom: 'end', help: wordsFor(item, 'end') },
+      { name: 'timeZone', label: 'Time zone of these times', input: 'select', required: true, options: zones(item?.timeZone ?? browserZone()), help: wordsFor(item, 'timeZone') },
+      { name: 'impact', label: 'Impact', input: 'select', required: true, options: labelOptions(IMPACT_LABELS), help: wordsFor(item, 'impact') },
+      { name: 'status', label: 'Status', input: 'select', required: true, options: labelOptions(STATUS_LABELS), help: wordsFor(item, 'status') ?? 'A cancelled or completed notice needs no times.' },
+    ],
+    start: (item, portfolio) => {
+      const { provider, maintenanceId, circuitRefs = [], start = null, end = null, impact = null, status = 'CONFIRMED' } = item?.notice ?? {};
+      const timeZone = item?.timeZone ?? browserZone();
+      const local = (time) => (time === null ? { date: '', time: '' } : toLocalFields(time, timeZone));
+      const named = new Set(circuitRefs.map(matchKey));
+      return {
+        provider: provider ?? '', maintenanceId: maintenanceId ?? '', timeZone, impact, status,
+        circuitRefs: refOptions(portfolio).map(({ value }) => value).filter((ref) => named.has(matchKey(ref))),
+        startDate: local(start).date, startTime: local(start).time, endDate: local(end).date, endTime: local(end).time,
+      };
+    },
+    toItem: ({ startDate, startTime, endDate, endTime, ...facts }) => {
+      const join = (date, time) => (date || time ? `${date}T${time}` : '');
+      return { ...facts, start: join(startDate, startTime), end: join(endDate, endTime) };
+    },
   },
 };
 
@@ -129,8 +181,8 @@ export const ItemForm = ({ type, item, portfolio, onClose, onSaved }) => {
     setProblem(null);
     const values = { ...typed, ...Object.fromEntries(fields.map((field) => [field.name, fromInput(field, typed[field.name])])) };
     try {
-      const answer = await invoke('saveNetworkItem', { type, item: { ...form.toItem(values), id: item?.id } });
-      if (answer.ok) await onSaved();
+      const answer = await invoke(form.resolver ?? 'saveNetworkItem', { type, item: { ...form.toItem(values), id: item?.id } });
+      if (answer.ok) await onSaved(answer);
       else setProblem(answer);
     } catch (error) {
       setProblem({ message: `Could not save: ${errorMessage(error)}`, errors: {} });
@@ -140,7 +192,7 @@ export const ItemForm = ({ type, item, portfolio, onClose, onSaved }) => {
   return (
     <Form onSubmit={save}>
       <ModalHeader>
-        <ModalTitle>{`${item ? 'Edit' : 'Add a'} ${form.noun}`}</ModalTitle>
+        <ModalTitle>{form.title?.(item) ?? `${item ? 'Edit' : 'Add a'} ${form.noun}`}</ModalTitle>
       </ModalHeader>
       <ModalBody>
         <Stack space="space.200">

@@ -12,7 +12,7 @@ defineNetwork(resolver);
 defineNotices(resolver);
 defineTimeline(resolver);
 
-const NAMES = ['sql', 'rovo', 'create', 'comment', 'dates', 'gate', 'link', 'page', 'mcp'];
+const NAMES = ['sql', 'rovo', 'gate', 'page', 'mcp'];
 
 resolver.define('getChecks', async () => {
   const results = await Promise.all(NAMES.map(getResult));

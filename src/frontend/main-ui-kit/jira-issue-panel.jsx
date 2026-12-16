@@ -1,75 +1,151 @@
-import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Inline, LoadingButton, SectionMessage, Spinner, Stack, Text } from '@forge/react';
-import { invoke, rovo } from '@forge/bridge';
+// The Totality panel on a ticket. This file loads the ticket and picks what to show;
+// notice-panel.jsx shows one notice.
+import React, { useCallback, useEffect, useState } from 'react';
+import ForgeReconciler, {
+  Button, ButtonGroup, LoadingButton, Modal, ModalTransition, SectionMessage, Spinner, Stack, Text,
+} from '@forge/react';
+import { invoke, rovo, view } from '@forge/bridge';
+import { DismissButton } from './dismiss-button';
+import { ItemForm } from './item-form';
 import { errorMessage } from './network-words';
+import { NoticePanel, zoneOfNotice } from './notice-panel';
+
+const isRovoOn = () => rovo.isEnabled().catch(() => false);
+
+// Why this ticket cannot have a notice, or null.
+function whyNot({ projectName, isNoticeProject, portfolio }) {
+  if (!projectName) return 'A Jira admin must first choose the project for notices, on the Totality page under Notices.';
+  if (!isNoticeProject) return `Totality only reads notices in the project ${projectName}.`;
+  if (portfolio.circuits.length === 0) return 'Totality cannot match a notice yet. A Jira admin must first add your circuits, on the Totality page under Your network.';
+  return null;
+}
+
+const Unread = ({ ticket, running, actions }) => {
+  const problem = whyNot(ticket);
+  if (problem) return <SectionMessage title="Nothing to show here"><Text>{problem}</Text></SectionMessage>;
+  return (
+    <Stack space="space.200">
+      <Text>
+        {`Totality has no notice from this ticket. It reads standard notices by itself. For any other email, ${
+          ticket.isRovoOn ? 'let the Totality agent read it.' : 'type in the facts, because Rovo is not turned on for this site.'}`}
+      </Text>
+      {ticket.canEdit ? (
+        <ButtonGroup label="What to do with this ticket">
+          {ticket.isRovoOn && <Button appearance="primary" isDisabled={running !== null} onClick={actions.read}>Read this notice</Button>}
+          <Button appearance={ticket.isRovoOn ? 'default' : 'primary'} isDisabled={running !== null} onClick={() => actions.edit(null)}>Type it in</Button>
+          <DismissButton label="Not a notice" running={running} onDismiss={() => actions.dismiss()} />
+        </ButtonGroup>
+      ) : <Text>You need permission to edit this ticket to read it as a notice.</Text>}
+    </Stack>
+  );
+};
 
 const App = () => {
-  const [closing, setClosing] = useState(undefined); // undefined while loading, null when nothing waits
+  const [ticket, setTicket] = useState(null); // What getTicket answered, with { now, isRovoOn }
+  const [failure, setFailure] = useState(null); // Why loading failed
   const [message, setMessage] = useState(null); // { appearance, text }
-  const [running, setRunning] = useState(null); // The name of the button that is working.
+  const [running, setRunning] = useState(null); // The name of the resolver that is working
+  const [loading, setLoading] = useState(false);
+  const [editing, setEditing] = useState(null); // { item }, where item is null for a new notice
 
-  useEffect(() => {
-    invoke('getClosing')
-      .then((answer) => setClosing(answer.closing))
-      .catch((error) => {
-        setClosing(null);
-        setMessage({ appearance: 'error', text: `Could not load: ${errorMessage(error)}` });
-      });
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [answer, rovoOn] = await Promise.all([invoke('getTicket'), isRovoOn()]);
+      setTicket({ ...answer, now: Date.now(), isRovoOn: rovoOn });
+      setFailure(null);
+    } catch (error) {
+      setFailure(errorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // Opens the Rovo chat with our agent and the request already filled in.
-  const readNotice = async () => {
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Says what happened, then loads the panel and the ticket around it again.
+  const finish = async (answer) => {
+    setMessage({ appearance: answer.ok ? 'success' : 'warning', text: answer.message });
+    await load();
+    view.refresh().catch(() => {}); // Only for the new comment and label. The panel is already right.
+  };
+
+  const run = async (name, payload) => {
+    setRunning(name);
+    setMessage(null);
     try {
-      if (!(await rovo.isEnabled())) {
-        setMessage({ appearance: 'warning', text: 'Rovo is not turned on for this site.' });
-        return;
-      }
+      await finish(await invoke(name, payload));
+    } catch (error) {
+      setMessage({ appearance: 'error', text: `Could not finish: ${errorMessage(error)}. It is safe to try again.` });
+    } finally {
+      setRunning(null);
+    }
+  };
+
+  // Opens the Rovo chat with our agent and the request already filled in.
+  const read = async () => {
+    try {
       await rovo.open({ type: 'forge', agentName: 'Totality', agentKey: 'totality-agent', prompt: 'Read this notice' });
+      setMessage({ appearance: 'information', text: 'The agent reads the notice in the Rovo chat. When it is done, press Reload.' });
     } catch (error) {
       setMessage({ appearance: 'error', text: `Could not open Rovo: ${errorMessage(error)}` });
     }
   };
 
-  const confirm = async () => {
-    setRunning('confirm');
-    try {
-      const answer = await invoke('confirmClosing');
-      setMessage({ appearance: answer.ok ? 'success' : 'warning', text: answer.message });
-      if (answer.ok) setClosing(null);
-    } catch (error) {
-      setMessage({ appearance: 'error', text: `Could not confirm: ${errorMessage(error)}. It is safe to try again.` });
-    } finally {
-      setRunning(null);
-    }
+  const edit = (item) => setEditing({
+    item: item && {
+      id: item.id,
+      isAccepted: !item.needsReview,
+      notice: item.notice,
+      timeZone: zoneOfNotice(item.notice, ticket.portfolio),
+    },
+  });
+
+  const actions = {
+    read,
+    edit,
+    confirm: (id) => run('confirmClosing', { id }),
+    dismiss: (id) => run('dismissNotice', { id }),
   };
 
-  const runChecks = async () => {
-    setRunning('checks');
-    try {
-      await invoke('runTicketChecks');
-      setMessage({ appearance: 'success', text: 'Ticket checks finished. See the results on the Totality page.' });
-    } catch (error) {
-      setMessage({ appearance: 'error', text: `Could not run the checks: ${errorMessage(error)}` });
-    } finally {
-      setRunning(null);
-    }
-  };
+  if (failure || ticket?.ready === false) {
+    return (
+      <Stack space="space.200" alignInline="start">
+        {failure
+          ? <SectionMessage appearance="error" title="Could not load this panel"><Text>{failure}</Text></SectionMessage>
+          : <SectionMessage title="Setting up"><Text>Totality is preparing its database. Try again in a minute.</Text></SectionMessage>}
+        <LoadingButton isLoading={loading} onClick={load}>Try again</LoadingButton>
+      </Stack>
+    );
+  }
+  if (!ticket) return <Spinner label="Loading" />;
 
-  if (closing === undefined) return <Spinner label="Loading" />;
   return (
-    <Stack space="space.200">
+    <Stack space="space.300">
       {message && <SectionMessage appearance={message.appearance}><Text>{message.text}</Text></SectionMessage>}
-      {closing && (
-        <SectionMessage appearance="warning" title={`Is ${closing.name} really ${closing.status}?`}>
-          <Text>{`The email says: "${closing.words}". Totality keeps warning about this maintenance until you confirm.`}</Text>
-          <LoadingButton appearance="primary" isLoading={running === 'confirm'} onClick={confirm}>Confirm</LoadingButton>
-        </SectionMessage>
-      )}
-      <Text>Standard notices are read automatically. For any other email, let the Totality agent read it. The result appears as an internal comment.</Text>
-      <Inline space="space.100">
-        <Button onClick={readNotice}>Read this notice</Button>
-        <LoadingButton isLoading={running === 'checks'} onClick={runChecks}>Run ticket checks</LoadingButton>
-      </Inline>
+      {ticket.notices.length === 0 && <Unread ticket={ticket} running={running} actions={actions} />}
+      {ticket.notices.map((item) => <NoticePanel key={item.id} item={item} ticket={ticket} running={running} actions={actions} />)}
+      <Stack alignInline="start">
+        <LoadingButton appearance="subtle" spacing="compact" isLoading={loading} onClick={load}>Reload</LoadingButton>
+      </Stack>
+      <ModalTransition>
+        {editing && (
+          <Modal onClose={() => setEditing(null)}>
+            <ItemForm
+              type="notice"
+              item={editing.item}
+              portfolio={ticket.portfolio}
+              onClose={() => setEditing(null)}
+              onSaved={async (answer) => {
+                setEditing(null);
+                await finish(answer);
+              }}
+            />
+          </Modal>
+        )}
+      </ModalTransition>
     </Stack>
   );
 };

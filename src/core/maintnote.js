@@ -32,7 +32,7 @@ function parseLine(line) {
     const eq = raw.indexOf('=');
     if (eq > 0) params[raw.slice(0, eq).toUpperCase()] = raw.slice(eq + 1).replace(/^"|"$/g, '');
   }
-  return { name: name.toUpperCase(), params, value: line.slice(colon + 1) };
+  return { name: name.toUpperCase(), params, value: line.slice(colon + 1), line };
 }
 
 function parseTime(property, label, problems) {
@@ -107,6 +107,13 @@ function toNotice(properties) {
   const rawStatus = text('X-MAINTNOTE-STATUS')?.toUpperCase() ?? 'CONFIRMED';
   const status = KNOWN_STATUSES.includes(rawStatus) ? rawStatus : 'TENTATIVE';
 
+  // The exact lines behind each fact, shown to people beside it.
+  const quotes = Object.fromEntries(
+    Object.entries({ start: 'DTSTART', end: 'DTEND', impact: 'X-MAINTNOTE-IMPACT', status: 'X-MAINTNOTE-STATUS' })
+      .map(([fact, name]) => [fact, all(name)[0]?.line])
+      .filter(([, line]) => line),
+  );
+
   return {
     uid: text('UID'),
     provider,
@@ -120,6 +127,7 @@ function toNotice(properties) {
     sequence,
     summary: text('SUMMARY'),
     source: 'maintnote',
+    quotes,
     problems,
   };
 }

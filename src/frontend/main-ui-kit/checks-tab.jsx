@@ -23,12 +23,7 @@ const Check = ({ number, title, status, detail, children }) => (
   </Stack>
 );
 
-const FROM_PANEL = 'Open an emailed ticket and press "Run ticket checks" in the Totality panel.';
 const SMALL_CHECKS = [
-  { name: 'create', title: 'Create a ticket', hint: FROM_PANEL },
-  { name: 'comment', title: 'Internal comment', hint: FROM_PANEL },
-  { name: 'dates', title: 'Planned start and end of a change', hint: FROM_PANEL },
-  { name: 'link', title: 'Link two tickets', hint: FROM_PANEL },
   { name: 'page', title: 'Confluence page', hint: 'Can the app create a page in your personal space?' },
   { name: 'gate', title: 'Block a change', hint: 'Add the Totality rule to the change workflow, then move a change with "Totality block test" in its title.' },
   { name: 'mcp', title: 'Outside AI tool', hint: 'Connect an outside AI tool and ask it to check the Totality connection.' },

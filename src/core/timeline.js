@@ -6,6 +6,16 @@ import { summarise } from './summary.js';
 
 // Worst first. A site without circuits has no level (null) and comes last.
 export const LEVELS = ['dark', 'possible', 'unknown', 'last-path', 'ok'];
+
+// A level always has an icon and a word as well as a colour.
+export const LEVEL_WORDS = {
+  dark: ['✕', 'Dark'],
+  possible: ['▲', 'Possibly dark'],
+  unknown: ['?', 'Unknown'],
+  'last-path': ['!', 'Last path'],
+  ok: ['✓', 'OK'],
+};
+
 const rank = (level) => (level ? LEVELS.indexOf(level) : LEVELS.length);
 
 // Where a window stands right now. No background job is needed: the clock decides.

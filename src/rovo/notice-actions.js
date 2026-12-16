@@ -7,6 +7,7 @@ import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
 import { addInternalComment, readTicket } from '../ingest/jira.js';
+import { updateReviewLabel } from '../ingest/review-label.js';
 import { saveNotice } from '../ingest/save-notice.js';
 import { canEditTicket } from '../resolvers/permissions.js';
 
@@ -49,6 +50,7 @@ export async function readNotice(payload) {
     issueKey, receivedAt: ticket.createdAt, circuits, parts,
   });
   const result = describeOutcome(outcome);
+  await updateReviewLabel(issueKey);
   await addInternalComment(issueKey, [result]);
   return { ticket: issueKey, saved: !outcome.needsReview, result };
 }

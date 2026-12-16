@@ -1,18 +1,11 @@
 // The panel that opens under a site when you press a band or a bar.
 import { draftReschedule } from '../../../src/core/draft-email.js';
 import { explainRisk } from '../../../src/core/explain-risk.js';
-import { maintenanceName } from '../../../src/core/outcome-text.js';
+import { IMPACT_LABELS, maintenanceName } from '../../../src/core/outcome-text.js';
 import { periodLabel } from '../../../src/core/time.js';
 import { liveStatus } from '../../../src/core/timeline.js';
 import { button, make } from './dom.js';
 import { joinRisks, levelLabel } from './draw.js';
-
-const IMPACT_WORDS = {
-  OUTAGE: 'The circuit is down',
-  DEGRADED: 'The circuit may be unreliable',
-  'REDUCED-REDUNDANCY': 'The circuit works, with less backup',
-  'NO-IMPACT': 'No impact expected',
-};
 
 // `place` keeps two links to the same ticket apart.
 export const ticketLink = (issueKey, actions, place = 'details') =>
@@ -98,7 +91,7 @@ function barDetails(view) {
     title(maintenanceName(window), actions),
     facts([
       ['Named in the notice', refs.join(', ')],
-      ['Impact', IMPACT_WORDS[window.impact]],
+      ['Impact', IMPACT_LABELS[window.impact]],
       ['Planned', periodLabel(planned, zone)],
       ['Moved to', moved.has(window.id) && `${periodLabel(window, zone)}, preview only`],
       ['Status', `${status}${window.status === 'TENTATIVE' ? ', not confirmed by the carrier' : ''}`],

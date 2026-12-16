@@ -60,19 +60,20 @@ export function keepKnownFacts(current, incoming) {
 }
 
 // `current` is the stored notice, or null. Returns { change, apply }:
-// store the incoming notice only when `apply` is true.
-export function classifyUpdate(current, incoming) {
+// store the incoming notice only when `apply` is true. `confirmed` means that a person
+// checked the incoming notice. Their version wins over one that is exactly as old, but
+// still not over newer news.
+export function classifyUpdate(current, incoming, { confirmed = false } = {}) {
   if (!current) return { change: 'new', apply: true };
   if (incoming.sequence !== null && current.sequence !== null) {
     if (incoming.sequence < current.sequence) return { change: 'out-of-date', apply: false };
     if (incoming.sequence === current.sequence) {
-      return sameContent(current, incoming)
-        ? { change: 'duplicate', apply: false }
-        : { change: 'conflict', apply: false }; // Same version, different facts: a person decides.
+      if (sameContent(current, incoming)) return { change: 'duplicate', apply: false };
+      if (!confirmed) return { change: 'conflict', apply: false }; // Same version, different facts: a person decides.
     }
   } else if (sameContent(current, incoming)) {
     return { change: 'duplicate', apply: false };
-  } else if (!(incoming.receivedAt > current.receivedAt)) {
+  } else if (!(incoming.receivedAt > current.receivedAt || (confirmed && incoming.receivedAt === current.receivedAt))) {
     // Free-text emails have no sequence number, so the arrival time orders them.
     return { change: 'out-of-date', apply: false };
   }

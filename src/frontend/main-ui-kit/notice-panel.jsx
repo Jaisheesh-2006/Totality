@@ -1,0 +1,209 @@
+// One notice in the ticket panel: the verdict, what a person must do, what was read from
+// the email, its history and safe times. Every decision comes from src/core.
+import React from 'react';
+import {
+  Button, ButtonGroup, DynamicTable, Heading, Inline, Link, List, ListItem, LoadingButton, Lozenge, SectionMessage,
+  Stack, Text,
+} from '@forge/react';
+import { explainRisk } from '../../core/explain-risk.js';
+import { isClosed } from '../../core/lifecycle.js';
+import { matchRefs } from '../../core/match-refs.js';
+import { IMPACT_LABELS, maintenanceName } from '../../core/outcome-text.js';
+import { findReached } from '../../core/redundancy.js';
+import { periodLabel } from '../../core/time.js';
+import { LEVEL_WORDS, liveStatus } from '../../core/timeline.js';
+import { ticketVerdict } from '../../core/verdict.js';
+import { DismissButton } from './dismiss-button';
+import { STATUS_LABELS, browserZone, localLabel } from './network-words';
+import { SafeTimes } from './safe-times';
+
+const APPEARANCE = { dark: 'error', possible: 'error', unknown: 'warning', 'last-path': 'warning', ok: 'success' };
+const SOURCE_LABELS = { maintnote: 'Read by format', ai: 'Read by AI', person: 'Typed in by a person' };
+
+const levelWords = (level) => LEVEL_WORDS[level].join(' ');
+
+// The time zone of the first site this notice can affect, also when it is cancelled.
+export function zoneOfNotice({ circuitRefs }, { sites, circuits, parts }) {
+  const [first] = findReached(matchRefs(circuitRefs, circuits, parts), circuits);
+  return sites.find(({ id }) => id === first?.circuit.siteId)?.timeZone ?? browserZone();
+}
+
+const SiteReasons = ({ entry: { site, level, risks, freezes }, portfolio }) => (
+  <Stack space="space.050">
+    {risks.map((risk) => (
+      <Text key={risk.start}>{`${periodLabel(risk, site.timeZone)}: ${explainRisk(risk, portfolio).join(' ')}`}</Text>
+    ))}
+    {level === 'unknown' && <Text>A notice for this site still needs review, so Totality cannot be sure.</Text>}
+    {level === 'ok' && <Text>This work does not put the site at risk.</Text>}
+    {freezes.map(({ id, reason }) => <Text key={id}>{`It overlaps a change freeze: ${reason}.`}</Text>)}
+  </Stack>
+);
+
+const Verdict = ({ verdict: [worst, ...others], window, portfolio, now }) => (
+  <Stack space="space.100">
+    <SectionMessage appearance={APPEARANCE[worst.level]} title={`${levelWords(worst.level)}: ${worst.site.name}`}>
+      <SiteReasons entry={worst} portfolio={portfolio} />
+    </SectionMessage>
+    {others.map((entry) => (
+      <Stack key={entry.site.id} space="space.050">
+        <Text weight="bold">{`${levelWords(entry.level)}: ${entry.site.name}`}</Text>
+        <SiteReasons entry={entry} portfolio={portfolio} />
+      </Stack>
+    ))}
+    {window.start <= now && <Text>This maintenance is in progress.</Text>}
+  </Stack>
+);
+
+// Why an accepted notice has no verdict any more.
+function noVerdictReason({ status }, window, now) {
+  if (isClosed(status)) return `This maintenance is ${status.toLowerCase()}. Totality no longer warns about it.`;
+  // Windows that ended more than 30 days ago are not loaded.
+  if (!window || liveStatus(window, now) === 'finished') return 'This maintenance is over.';
+  return 'None of its circuits is in your network any more, so Totality cannot warn about it.';
+}
+
+// What each row shows, and which quotes prove it. A fact without `quotes` was copied word
+// for word.
+const FACTS = [
+  { label: 'Carrier', fields: ['provider'], value: ({ provider }) => provider },
+  { label: 'Reference', fields: ['maintenanceId'], value: ({ maintenanceId }) => maintenanceId },
+  { label: 'Circuits', fields: ['circuitRefs'], value: ({ circuitRefs }) => circuitRefs.join(', ') },
+  {
+    label: 'When',
+    fields: ['start', 'end'],
+    quotes: ['start', 'end', 'timeZone'],
+    // A time that could not be read is null, and an end before the start is no period.
+    value: (notice, timeZone) => (notice.start !== null && notice.end > notice.start ? periodLabel(notice, timeZone) : null),
+  },
+  { label: 'Impact', fields: ['impact'], quotes: ['impact'], value: ({ impact }) => IMPACT_LABELS[impact] },
+  { label: 'Status', fields: ['status'], quotes: ['status'], value: ({ status }) => STATUS_LABELS[status] },
+];
+
+function exactWords(notice, { fields, quotes }) {
+  if (!quotes) return fields.some((field) => notice[field]?.length > 0) ? 'Copied as written' : 'Not stated';
+  const found = new Set(quotes.map((name) => notice.quotes?.[name]).filter(Boolean));
+  return [...found].map((text) => `"${text}"`).join(', ') || 'Not stated';
+}
+
+const WhatWeRead = ({ notice, timeZone }) => {
+  const isTypedIn = notice.source === 'person';
+  const columns = ['Fact', 'Totality uses', ...(isTypedIn ? [] : ['Words in the notice'])];
+  const rows = FACTS.map((fact) => {
+    const isCorrected = fact.fields.some((field) => notice.corrected?.includes(field));
+    const shown = fact.value(notice, timeZone) || 'Not clear';
+    const contents = [
+      fact.label,
+      isCorrected ? <Inline space="space.100" shouldWrap><Text>{shown}</Text><Lozenge appearance="information">Corrected</Lozenge></Inline> : shown,
+      ...(isTypedIn ? [] : [isCorrected && !fact.quotes ? 'Changed by a person' : exactWords(notice, fact)]),
+    ];
+    return { key: fact.label, cells: contents.map((content, index) => ({ key: columns[index], content })) };
+  });
+  return (
+    <Stack space="space.100">
+      <Inline space="space.100" alignBlock="center">
+        <Heading as="h3" size="small">What we read</Heading>
+        <Lozenge>{SOURCE_LABELS[notice.source]}</Lozenge>
+      </Inline>
+      <DynamicTable label="What we read" head={{ cells: columns.map((content) => ({ key: content, content })) }} rows={rows} />
+    </Stack>
+  );
+};
+
+// A resent or late email changed nothing, so those two are left out.
+const CHANGE_LABELS = {
+  new: 'Received',
+  updated: 'Updated',
+  rescheduled: 'Moved',
+  corrected: 'Corrected by a person',
+  started: 'Started',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+const Changes = ({ changes, timeZone }) => {
+  const shown = changes.filter(({ change }) => CHANGE_LABELS[change]);
+  if (shown.length === 0) return null;
+  return (
+    <Stack space="space.100">
+      <Heading as="h3" size="small">Changes so far</Heading>
+      <List type="ordered">
+        {shown.map(({ change, previous, issueKey, at }) => (
+          <ListItem key={`${issueKey}|${change}`}>
+            <Text>
+              {`${CHANGE_LABELS[change]} on ${localLabel(at, browserZone())} in `}
+              <Link href={`/browse/${issueKey}`} openNewTab>{issueKey}</Link>
+              {['rescheduled', 'corrected'].includes(change) && previous?.start ? `. Before: ${periodLabel(previous, timeZone)}` : ''}
+            </Text>
+          </ListItem>
+        ))}
+      </List>
+    </Stack>
+  );
+};
+
+// What a person must decide about a notice that waits for them.
+const Todo = ({ item, isEditable, running, actions }) => {
+  const { id, notice, canConfirm } = item;
+  const status = notice.status.toLowerCase();
+  return (
+    <SectionMessage
+      appearance="warning"
+      title={canConfirm ? `Is ${maintenanceName(notice)} really ${status}?` : 'A person must check this notice'}
+    >
+      <Stack space="space.100">
+        {canConfirm
+          ? <Text>{`The email says: "${notice.quotes.status}". Nothing has changed yet. Totality keeps warning about this maintenance until you confirm.`}</Text>
+          : <List type="unordered">{notice.problems.map((problem) => <ListItem key={problem}>{problem}</ListItem>)}</List>}
+        {isEditable ? (
+          <ButtonGroup label="What to do with this notice">
+            {canConfirm && (
+              <LoadingButton appearance="primary" isLoading={running === 'confirmClosing'} isDisabled={running !== null} onClick={() => actions.confirm(id)}>Confirm</LoadingButton>
+            )}
+            <Button appearance={canConfirm ? 'default' : 'primary'} isDisabled={running !== null} onClick={() => actions.edit(item)}>Correct this notice</Button>
+            <DismissButton label={canConfirm ? `It is not ${status}` : 'Not a notice'} running={running} onDismiss={() => actions.dismiss(id)} />
+          </ButtonGroup>
+        ) : <Text>You need permission to edit this ticket to decide.</Text>}
+      </Stack>
+    </SectionMessage>
+  );
+};
+
+// `ticket` is what getTicket answered, with { now }. `actions` is { edit, confirm, dismiss }
+// and `running` the name of the resolver that is working, or null.
+export const NoticePanel = ({ item, ticket, running, actions }) => {
+  const { portfolio, now, issueKey, canEdit, isNoticeProject } = ticket;
+  const { id, notice, needsReview, changes } = item;
+  const window = portfolio.windows.find((other) => other.id === id);
+  const verdict = ticketVerdict(portfolio, id, now);
+  const timeZone = zoneOfNotice(notice, portfolio);
+  const isCurrent = item.issueKey === issueKey;
+  const isEditable = canEdit && isNoticeProject && isCurrent;
+  const isAtRisk = verdict.some(({ level, freezes }) => level !== 'ok' || freezes.length > 0);
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h2" size="medium">{maintenanceName(notice)}</Heading>
+      {needsReview && <Todo item={item} isEditable={isEditable} running={running} actions={actions} />}
+      {needsReview && verdict.length > 0 && (
+        <Text>{`Until then: ${verdict.map(({ level, site }) => `${site.name} is ${levelWords(level)}`).join(', ')}.`}</Text>
+      )}
+      {!needsReview && (verdict.length > 0
+        ? <Verdict verdict={verdict} window={window} portfolio={portfolio} now={now} />
+        : <SectionMessage appearance="information"><Text>{noVerdictReason(notice, window, now)}</Text></SectionMessage>)}
+      {!isCurrent && (
+        <Text>
+          {'A newer ticket changed this maintenance: '}
+          <Link href={`/browse/${item.issueKey}`} openNewTab>{item.issueKey}</Link>
+        </Text>
+      )}
+      <WhatWeRead notice={notice} timeZone={timeZone} />
+      {!needsReview && isEditable && (
+        <Inline><Button isDisabled={running !== null} onClick={() => actions.edit(item)}>Correct this notice</Button></Inline>
+      )}
+      <Changes changes={changes} timeZone={timeZone} />
+      {!needsReview && isAtRisk && window.start > now && (
+        <SafeTimes windowId={id} issueKey={item.issueKey} portfolio={portfolio} now={now} timeZone={verdict[0].site.timeZone} canEdit={canEdit && isCurrent} />
+      )}
+    </Stack>
+  );
+};

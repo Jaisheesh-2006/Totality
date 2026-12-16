@@ -1,21 +1,13 @@
 // Draws the result of buildTimeline(). Nothing is decided here.
 import { maintenanceName } from '../../../src/core/outcome-text.js';
 import { periodLabel } from '../../../src/core/time.js';
+import { LEVEL_WORDS } from '../../../src/core/timeline.js';
 import { browserZone, count } from '../../../src/frontend/main-ui-kit/network-words.js';
 import { button, make } from './dom.js';
 
 const HOUR = 60 * 60 * 1000;
 export const HOUR_WIDTH = 6; // pixels. Wide enough to grab a bar of a few hours.
 export const toPixels = (ms) => (ms / HOUR) * HOUR_WIDTH;
-
-// A level always has an icon and a word as well as a colour.
-const LEVEL_WORDS = {
-  dark: ['✕', 'Dark'],
-  possible: ['▲', 'Possibly dark'],
-  unknown: ['?', 'Unknown'],
-  'last-path': ['!', 'Last path'],
-  ok: ['✓', 'OK'],
-};
 
 export const levelLabel = (level) => {
   const [icon, word] = LEVEL_WORDS[level];

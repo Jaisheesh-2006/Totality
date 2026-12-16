@@ -9,7 +9,7 @@ import { runQuery } from '../db/query.js';
 const MAX_KEY = 255; // The size of the database column.
 
 // `position` is the place of the notice within its ticket, starting at 0. `confirmed`
-// is true only when a person pressed Confirm. `circuits` and `parts` are the saved
+// is true only when a person pressed Confirm or corrected the notice. `circuits` and `parts` are the saved
 // network. Returns an outcome; describeOutcome() puts it into words:
 //   { change, needsReview, problems, notice, previous }
 export async function saveNotice(incoming, {
@@ -21,7 +21,10 @@ export async function saveNotice(incoming, {
   const saved = reference ? await findByReference(reference, query) : [];
   const { current, unsure } = findSaved(saved, received);
   const notice = keepKnownFacts(current?.notice ?? null, received);
-  const { change, apply } = classifyUpdate(current?.notice ?? null, notice);
+  const { change: found, apply } = classifyUpdate(current?.notice ?? null, notice, { confirmed });
+  // The carrier did not change its plan; a person changed what this ticket said.
+  const isCorrection = confirmed && apply && current?.issueKey === issueKey && !isClosed(notice.status);
+  const change = isCorrection ? 'corrected' : found;
   const previous = current && { start: current.notice.start, end: current.notice.end, status: current.notice.status };
   const waitingId = `${issueKey}:${position}`;
 

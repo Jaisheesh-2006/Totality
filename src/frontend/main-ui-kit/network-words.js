@@ -8,6 +8,14 @@ export const PART_KIND_LABELS = {
   other: 'Other',
 };
 
+export const STATUS_LABELS = {
+  TENTATIVE: 'Not confirmed by the carrier yet',
+  CONFIRMED: 'Planned',
+  'IN-PROCESS': 'Started',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
+
 const two = (number) => String(number).padStart(2, '0');
 
 export const hourLabel = (hour) => `${two(hour)}:00`;

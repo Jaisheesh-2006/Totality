@@ -25,6 +25,14 @@ export const findByReference = async (reference, query = runQuery) =>
 export const findWaiting = async (issueKey, query = runQuery) =>
   (await query(`SELECT ${COLUMNS} FROM notices WHERE issue_key = ? AND needs_review = 1 ORDER BY id`, [issueKey])).map(toItem);
 
+// Everything about this ticket: what waits for a person, and every accepted notice it
+// created or changed, also when a newer ticket has changed that one since.
+export const findByTicket = async (issueKey, query = runQuery) =>
+  (await query(
+    `SELECT ${COLUMNS} FROM notices WHERE issue_key = ? OR id IN (SELECT notice_id FROM notice_history WHERE issue_key = ?) ORDER BY needs_review DESC, id`,
+    [issueKey, issueKey],
+  )).map(toItem);
+
 // Adds the notice, or replaces the one with the same id. An update is one statement,
 // so other people see either the old notice or the new one, never half of each.
 export async function putNotice({ id, key, issueKey, needsReview, notice }, query = runQuery) {
@@ -41,15 +49,22 @@ export async function putNotice({ id, key, issueKey, needsReview, notice }, quer
 export const deleteWaiting = (id, query = runQuery) =>
   query('DELETE FROM notices WHERE id = ? AND needs_review = 1', [id]);
 
+const toChange = (row) => ({
+  change: row.change_type,
+  previous: row.old_status === null
+    ? null
+    : { start: Number(row.old_start_utc), end: Number(row.old_end_utc), status: row.old_status },
+});
+
 // What this ticket did to this notice, oldest first.
 export const loadHistory = async (noticeId, issueKey, query = runQuery) =>
   (await query('SELECT * FROM notice_history WHERE notice_id = ? AND issue_key = ? ORDER BY at_utc', [noticeId, issueKey]))
-    .map((row) => ({
-      change: row.change_type,
-      previous: row.old_status === null
-        ? null
-        : { start: Number(row.old_start_utc), end: Number(row.old_end_utc), status: row.old_status },
-    }));
+    .map(toChange);
+
+// What every ticket did to this notice, oldest first.
+export const loadChanges = async (noticeId, query = runQuery) =>
+  (await query('SELECT * FROM notice_history WHERE notice_id = ? ORDER BY at_utc, issue_key', [noticeId]))
+    .map((row) => ({ ...toChange(row), issueKey: row.issue_key, at: Number(row.at_utc) }));
 
 export const addHistory = ({ noticeId, issueKey, change, previous, at }, query = runQuery) =>
   query(

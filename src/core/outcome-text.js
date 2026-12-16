@@ -15,6 +15,14 @@ const IMPACT_WORDS = {
   'NO-IMPACT': 'should not be affected',
 };
 
+// The same facts as a label, for the timeline and the ticket panel.
+export const IMPACT_LABELS = {
+  OUTAGE: 'The circuit is down',
+  DEGRADED: 'The circuit may be unreliable',
+  'REDUCED-REDUNDANCY': 'The circuit works, with less backup',
+  'NO-IMPACT': 'No impact expected',
+};
+
 // "Northwind Fiber MX-1234"
 export const maintenanceName = ({ provider, maintenanceId }) => [provider, maintenanceId].filter(Boolean).join(' ') || 'This notice';
 const facts = (notice) =>
@@ -28,6 +36,7 @@ const SENTENCES = {
     ? `${maintenanceName(notice)} is ${notice.status.toLowerCase()}. Totality had no earlier notice about it.`
     : `Saved ${maintenanceName(notice)}. ${facts(notice)}`),
   updated: (notice) => `Updated ${maintenanceName(notice)}. ${facts(notice)}`,
+  corrected: (notice) => `Corrected ${maintenanceName(notice)}. ${facts(notice)}`,
   started: (notice) => `${maintenanceName(notice)} has started. ${facts(notice)}`,
   rescheduled: (notice, previous) => `${maintenanceName(notice)} was moved${previous ? `. It was ${period(previous)}` : ''}. Now ${facts(notice)}`,
   cancelled: (notice) => `${maintenanceName(notice)} is cancelled. Totality no longer warns about ${notice.circuitRefs.join(', ')} for it.`,

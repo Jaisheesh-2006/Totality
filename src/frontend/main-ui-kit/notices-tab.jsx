@@ -83,6 +83,7 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
     <Stack space="space.200">
       <Heading as="h3" size="small">Where do carrier notices arrive?</Heading>
       <Text>Totality reads every new ticket in this project and ignores all others. It answers with internal comments, which customers cannot see.</Text>
+      <Text>Tickets that need a person get the label totality-needs-review. To list them, make a queue with this filter: labels = "totality-needs-review"</Text>
       <Box>
         <Label labelFor="project">Service project</Label>
         <Select inputId="project" options={projects ?? []} value={project} isLoading={!projects} onChange={pick} />

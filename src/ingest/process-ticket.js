@@ -8,6 +8,7 @@ import { getNoticeProject, isHandled, markHandled } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
 import { addInternalComment, readIcsFiles, readTicket } from './jira.js';
 import { readNotice } from './read-notice.js';
+import { updateReviewLabel } from './review-label.js';
 import { saveNotice } from './save-notice.js';
 
 const ATTACHMENT_WAIT_SECONDS = 20; // Jira can add the files after creating the ticket.
@@ -43,10 +44,14 @@ async function processTicket({ issueKey, pasted }) {
     lines.push(describeOutcome(outcome));
   }
   // Other tickets get no comment, so the app stays quiet where it has nothing to say.
-  if (notices.length === 0 && (pasted || namesKnownRef(`${ticket.summary}\n${ticket.text}`, circuits, parts))) {
+  const isUnread = notices.length === 0 && (pasted || namesKnownRef(`${ticket.summary}\n${ticket.text}`, circuits, parts));
+  if (isUnread) {
     lines.push('This looks like a maintenance notice, but not in the standard format. Open the Totality panel on this ticket and press "Read this notice".');
   }
-  if (lines.length > 0) await addInternalComment(issueKey, lines);
+  if (lines.length > 0) {
+    await updateReviewLabel(issueKey, isUnread);
+    await addInternalComment(issueKey, lines);
+  }
   // Last, so that a retry repeats whatever did not finish. Saving twice is harmless.
   await markHandled(issueKey);
 }

@@ -6,8 +6,8 @@
 import { isClosed } from './lifecycle.js';
 import { localToUtcCandidates } from './time.js';
 
-const IMPACTS = ['NO-IMPACT', 'REDUCED-REDUNDANCY', 'DEGRADED', 'OUTAGE'];
-const STATUSES = ['TENTATIVE', 'CONFIRMED', 'CANCELLED', 'IN-PROCESS', 'COMPLETED'];
+export const IMPACTS = ['NO-IMPACT', 'REDUCED-REDUNDANCY', 'DEGRADED', 'OUTAGE'];
+export const STATUSES = ['TENTATIVE', 'CONFIRMED', 'CANCELLED', 'IN-PROCESS', 'COMPLETED'];
 
 // An action can have only 10 inputs, so a fact and the words that prove it arrive
 // together as "fact | exact words from the email".
