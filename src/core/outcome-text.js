@@ -15,7 +15,8 @@ const IMPACT_WORDS = {
   'NO-IMPACT': 'should not be affected',
 };
 
-const title = ({ provider, maintenanceId }) => [provider, maintenanceId].filter(Boolean).join(' ') || 'This notice';
+// "Northwind Fiber MX-1234"
+export const maintenanceName = ({ provider, maintenanceId }) => [provider, maintenanceId].filter(Boolean).join(' ') || 'This notice';
 const facts = (notice) =>
   `${notice.circuitRefs.join(', ')} ${IMPACT_WORDS[notice.impact]} from ${period(notice)}.${
     notice.status === 'TENTATIVE' ? ' The carrier has not confirmed it yet.' : ''}`;
@@ -24,15 +25,15 @@ const facts = (notice) =>
 // person must always review that one.
 const SENTENCES = {
   new: (notice) => (isClosed(notice.status)
-    ? `${title(notice)} is ${notice.status.toLowerCase()}. Totality had no earlier notice about it.`
-    : `Saved ${title(notice)}. ${facts(notice)}`),
-  updated: (notice) => `Updated ${title(notice)}. ${facts(notice)}`,
-  started: (notice) => `${title(notice)} has started. ${facts(notice)}`,
-  rescheduled: (notice, previous) => `${title(notice)} was moved${previous ? `. It was ${period(previous)}` : ''}. Now ${facts(notice)}`,
-  cancelled: (notice) => `${title(notice)} is cancelled. Totality no longer warns about ${notice.circuitRefs.join(', ')} for it.`,
-  completed: (notice) => `${title(notice)} is completed. Totality no longer warns about ${notice.circuitRefs.join(', ')} for it.`,
-  duplicate: (notice) => `Totality already has ${title(notice)}. Nothing changed.`,
-  'out-of-date': (notice) => `Totality already has newer information about ${title(notice)}. Nothing changed.`,
+    ? `${maintenanceName(notice)} is ${notice.status.toLowerCase()}. Totality had no earlier notice about it.`
+    : `Saved ${maintenanceName(notice)}. ${facts(notice)}`),
+  updated: (notice) => `Updated ${maintenanceName(notice)}. ${facts(notice)}`,
+  started: (notice) => `${maintenanceName(notice)} has started. ${facts(notice)}`,
+  rescheduled: (notice, previous) => `${maintenanceName(notice)} was moved${previous ? `. It was ${period(previous)}` : ''}. Now ${facts(notice)}`,
+  cancelled: (notice) => `${maintenanceName(notice)} is cancelled. Totality no longer warns about ${notice.circuitRefs.join(', ')} for it.`,
+  completed: (notice) => `${maintenanceName(notice)} is completed. Totality no longer warns about ${notice.circuitRefs.join(', ')} for it.`,
+  duplicate: (notice) => `Totality already has ${maintenanceName(notice)}. Nothing changed.`,
+  'out-of-date': (notice) => `Totality already has newer information about ${maintenanceName(notice)}. Nothing changed.`,
 };
 
 // A cancellation or completion that the AI read, with nothing else in doubt.
@@ -42,9 +43,9 @@ export const canConfirm = ({ needsReview, problems, notice }) =>
 export function describeOutcome(outcome) {
   const { change, needsReview, problems, notice, previous } = outcome;
   if (canConfirm(outcome)) {
-    return `The email seems to say that ${title(notice)} is ${notice.status.toLowerCase()}. ` +
+    return `The email seems to say that ${maintenanceName(notice)} is ${notice.status.toLowerCase()}. ` +
       'Nothing has changed yet: check the email, reload this ticket, then press Confirm in the Totality panel.';
   }
-  if (needsReview) return `A person must check ${title(notice)} before Totality can use it: ${problems.join('; ')}.`;
+  if (needsReview) return `A person must check ${maintenanceName(notice)} before Totality can use it: ${problems.join('; ')}.`;
   return SENTENCES[change](notice, previous);
 }

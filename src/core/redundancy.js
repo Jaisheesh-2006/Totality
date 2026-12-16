@@ -38,6 +38,16 @@ function reach(window, circuit, circuitsById) {
   return null;
 }
 
+// Every circuit a window can affect, as [{ circuit, direct, via }]. Screens use it to
+// draw a window, and the safe-time search to know whose rules count.
+export function findReached(window, circuits) {
+  const circuitsById = indexById(circuits);
+  return circuits.flatMap((circuit) => {
+    const reached = reach(window, circuit, circuitsById);
+    return reached ? [{ circuit, ...reached }] : [];
+  });
+}
+
 // How hard one window hits one circuit, and why.
 function hit(window, circuit, circuitsById) {
   if (window.impact === 'NO-IMPACT' || window.impact === 'REDUCED-REDUNDANCY') return null;

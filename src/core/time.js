@@ -1,19 +1,37 @@
 // Time-zone helpers. Everything inside Totality is stored as UTC milliseconds;
 // local times only exist at the edges (reading notices, showing screens).
 
+// Making a formatter is slow, and the safe-time search needs one thousands of times.
+// So each one is made once per time zone and then kept.
+const keepPerZone = (locale, options) => {
+  const formatters = new Map();
+  return (timeZone) => {
+    if (!formatters.has(timeZone)) {
+      formatters.set(timeZone, new Intl.DateTimeFormat(locale, { ...options, timeZone, hourCycle: 'h23' }));
+    }
+    return formatters.get(timeZone);
+  };
+};
+
+const partsFormatter = keepPerZone('en-US', {
+  year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
+const periodFormatter = keepPerZone('en-GB', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+
+// "Fri, 18 Dec 2026, 18:00 to 21:00 (Asia/Kolkata)". The second date only appears when
+// the period ends on another day.
+export function periodLabel({ start, end }, timeZone) {
+  const range = periodFormatter(timeZone).formatRange(start, end);
+  // Browsers put different kinds of spaces around the dash. Words read the same everywhere.
+  return `${range.replace(/\s*–\s*/u, ' to ')} (${timeZone})`;
+}
+
 // Read the wall-clock parts that `utcMs` has in `timeZone`.
 // Throws RangeError when the time zone name is unknown.
 export function localParts(utcMs, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(new Date(utcMs));
+  const parts = partsFormatter(timeZone).formatToParts(new Date(utcMs));
   const get = (type) => Number(parts.find((part) => part.type === type).value);
   return {
     year: get('year'),

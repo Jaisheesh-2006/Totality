@@ -1,9 +1,12 @@
 // Computes other times for one maintenance window that keep every site online.
 // The times come from the same engine that finds clashes; AI only writes the email.
 import { localParts } from './time.js';
-import { findBlackouts } from './redundancy.js';
+import { findBlackouts, findReached, findRisks } from './redundancy.js';
 
 const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
+const NOTICE_PERIOD = 7 * DAY; // A carrier needs time to plan the move.
+const SEARCH_PERIOD = 28 * DAY;
 
 const overlaps = (a, b) => a.start < b.end && b.start < a.end;
 
@@ -19,6 +22,20 @@ function insideHours(start, end, hours) {
   }
   return true;
 }
+
+// Would this window take a site down, or maybe down, if it moved to `slot`?
+// `circuits` must be all of them: a window at another site can matter through a shared part.
+export function causesBlackout(circuits, windows, windowId, slot) {
+  const moved = windows.map((window) => (window.id === windowId ? { ...window, ...slot } : window));
+  return findBlackouts(circuits, moved).some((blackout) =>
+    blackout.causes.some((cause) => cause.windowId === windowId));
+}
+
+// The freezes that count for these sites. A freeze without a site counts for every site.
+export const freezesFor = (siteIds, freezes) =>
+  freezes.filter(({ siteId }) => !siteId || siteIds.has(siteId));
+
+export const hitsFreeze = (slot, freezes) => freezes.some((freeze) => overlaps(slot, freeze));
 
 // `freezes`: [{ start, end }]. `allowedHours`: [{ timeZone, from, to }], one per
 // affected site; the window must fit all of them. Returns the closest options first.
@@ -37,19 +54,15 @@ export function findSafeWindows({
   if (!target) throw new Error(`Unknown window: ${windowId}`);
   // The engine ignores unreviewed windows, so every time would wrongly look safe.
   if (target.needsReview) return [];
-  const others = windows.filter((window) => window.id !== windowId);
   const duration = target.end - target.start;
   const step = stepMinutes * MINUTE;
 
   const safe = [];
   for (let start = Math.ceil(earliest / step) * step; start + duration <= latest; start += step) {
     const slot = { start, end: start + duration };
-    if (freezes.some((freeze) => overlaps(slot, freeze))) continue;
+    if (hitsFreeze(slot, freezes)) continue;
     if (!allowedHours.every((hours) => insideHours(slot.start, slot.end, hours))) continue;
-    const causesBlackout = findBlackouts(circuits, [...others, { ...target, ...slot }]).some(
-      (blackout) => blackout.causes.some((cause) => cause.windowId === windowId),
-    );
-    if (!causesBlackout) safe.push(slot);
+    if (!causesBlackout(circuits, windows, windowId, slot)) safe.push(slot);
   }
   const distance = (slot) => Math.abs(slot.start - target.start);
   safe.sort((a, b) => distance(a) - distance(b) || a.start - b.start);
@@ -61,4 +74,27 @@ export function findSafeWindows({
     if (!picked.some((other) => overlaps(slot, other))) picked.push(slot);
   }
   return picked;
+}
+
+// Safe times for one window of a saved network, with the rules of every site it affects.
+// `unsureSiteIds` lists those sites that have a notice a person must still review: it
+// may clash with a suggestion, so screens must say so (docs/decisions/safe-times.md).
+export function suggestTimes({ sites, circuits, windows, freezes }, windowId, now) {
+  const target = windows.find((window) => window.id === windowId);
+  if (!target) throw new Error(`Unknown window: ${windowId}`);
+  const siteIds = new Set(findReached(target, circuits).map(({ circuit }) => circuit.siteId));
+  return {
+    slots: findSafeWindows({
+      circuits,
+      windows,
+      windowId,
+      earliest: now + NOTICE_PERIOD,
+      latest: now + SEARCH_PERIOD,
+      freezes: freezesFor(siteIds, freezes),
+      allowedHours: sites
+        .filter((site) => siteIds.has(site.id))
+        .map(({ timeZone, allowedFrom, allowedTo }) => ({ timeZone, from: allowedFrom, to: allowedTo })),
+    }),
+    unsureSiteIds: findRisks(circuits, windows).unknownSiteIds.filter((id) => siteIds.has(id)),
+  };
 }
