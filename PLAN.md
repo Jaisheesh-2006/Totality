@@ -384,7 +384,7 @@ A person can correct an accepted notice too, and **Not a notice** clears a wrong
 | "NW-LEE-014 is slow", **Not a notice** | Label off. Also works on a notice that was already read |
 | Safe times and draft | Three times. The saved comment is internal and has the chosen time |
 | Found and fixed | The time picker turned a typed 1:00 AM into 11:00 AM; a double click threw a notice away; long button rows were cut off next to Rovo |
-| **Not seen live** | The panel in dark mode, the panel without Rovo, and the backend refusing a person who may not edit the ticket. That check is the one tested in phase 4 |
+| **Not seen live** | The panel without Rovo, and the backend refusing a person who may not edit the ticket. That check is the one tested in phase 4 |
 
 **Done when:** every sample ticket shows the right verdict in the JSM agent view, and correcting one field updates both the panel and the timeline.
 
@@ -398,7 +398,7 @@ A person can correct an accepted notice too, and **Not a notice** clears a wrong
 - [x] Write the notices as a mix: standard files, one reschedule, one cancellation. Add one free-text email that waits unread, for the judge to read with one click. It is about an Austin line at a time that clashes with nothing, so reading it does not change the headline. All dates are relative to today. After the reschedule and the cancellation, the windows must match `demoPortfolio`, so the headline stays the same.
 - [x] **Remove demo data:** delete rows marked `demo`, the tickets we created and their notices. Ask first, and list what will go.
 - [x] Loading twice must not create duplicates.
-- [ ] Still to see live: a clean site, a non-admin, dark mode, and a failed load.
+- [ ] Still to see live: a clean site, a non-admin, and a failed load.
 
 | Site | Story | Shows |
 |---|---|---|
@@ -416,7 +416,7 @@ Later phases add to this data without changing the headline:
 
 **Done when:** on a clean site, load gives the headline from phase 1. Remove leaves nothing behind, and a site you typed in yourself is untouched. Loading again gives the same result.
 
-**Checked on a real site on 16 Dec**, next to a network that was already there (1 dark, 2 last-path hours). Loading took under a minute and gave 2 dark, 1 possibly dark and 7 last-path hours: exactly the demo's numbers on top. The Pune ticket shows the verdict and the move. Rovo read the free-text email correctly, and the headline stayed the same. The app may delete its own tickets: Remove took all nine, and the old network was unchanged. A second load gave the same numbers. The first try showed that the demo used names from our CSV examples, so it got its own.
+**Checked on a real site on 16 Dec**, next to a network that was already there (1 dark, 2 last-path hours). Loading took under a minute and gave 2 dark, 1 possibly dark and 7 last-path hours: exactly the demo's numbers on top. The Pune ticket shows the verdict and the move. Rovo read the free-text email correctly, and the headline stayed the same. The app may delete its own tickets: Remove took all nine, and the old network was unchanged. A second load gave the same numbers. Dark mode is right on the screen, the dialog and the timeline. The first try showed that the demo used names from our CSV examples, so it got its own.
 
 Jira assigned the demo tickets to a person on that site, so loading can notify people. Use a test project for the demo.
 
