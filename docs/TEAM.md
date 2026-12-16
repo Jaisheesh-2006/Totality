@@ -73,7 +73,7 @@ PLAN.md describes. Skip it unless everything else is finished.
 | Tue 15 | Trigger and paste box → saved notice | `readNotice()`; accuracy test |
 | Wed 16 | Timeline on real data | Load / remove demo data, remaining demo sites |
 | Thu 17 | Dragging and safe times; "add a circuit" form | Ticket panel |
-| Fri 18 | Connect everything. **No new features after tonight** | Rovo agent |
+| Fri 18 | Connect everything | Rovo agent |
 | Sat 19 | Bugs, loading and error states, dark mode | Ten-question agent test; judges' guide |
 | Sun 20 | Production deploy | A stranger tests it on a clean site; search rivals again |
 | Mon 21 | Record the video | Devpost page |
