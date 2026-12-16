@@ -181,11 +181,11 @@ Each part does the job it was made for.
 
 ## Where the code stands (16 Dec)
 
-| Done and tested (226 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (275 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 4 to 12, apart from the pieces on the left |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 13 platform checks `src/checks/` | |
-| Every risk level and freeze clashes `src/core/redundancy.js` | Draggable test bar `static/timeline/` | |
+| Standard notice reader `src/core/maintnote.js` | | Phases 5 to 12, apart from the pieces on the left |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 9 platform checks `src/checks/` | |
+| Every risk level and freeze clashes `src/core/redundancy.js` | Timeline, tried only in a local browser `static/timeline/` | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
 | Headline numbers `src/core/summary.js` | | |
@@ -334,19 +334,21 @@ A short time zone name (IST, CST, EST) is never enough: the email must name a pl
 
 **Goal:** the one screen people remember. It replaces the test bar in `static/timeline`, in plain JavaScript like today.
 
-- [ ] **Show it.** Load `getPortfolio`, and bundle `src/core` into the frame so every recalculation is instant.
+- [x] **Show it.** Load `getNetwork`, and bundle `src/core` into the frame so every recalculation is instant.
   - Headline: `Next 14 days: 1 dark · 1 possibly dark · 5 last-path hours`, with a 14/28-day switch.
-  - One row per site, worst first, with a lane per circuit. Bars are carrier windows; freezes are shaded; unconfirmed bars are striped.
-  - The risk band sits on the site row. Times are in the site's time zone, and say so.
-- [ ] **Explain it.** Click a band to see why, for example: "Northwind MX-1301 stops NW-LEE-014. HN-LEE-220 shares Canal Street duct, so it might stop too." Link to each ticket.
-- [ ] **What-if.** Drag a bar, or move it with the arrow keys. Colours and the headline change at once, with the banner "Preview only, nothing is saved" and a Reset button.
-- [ ] **Safe times.** A button on each bar lists up to three, closest to the original time first. Start at least 7 days ahead, look 28 days ahead, stay inside every affected site's allowed hours, and avoid freezes. Clicking one moves the bar there.
-- [ ] **Draft email.** A fixed template filled with the computed times, reference and circuits. No AI needed. Buttons: Copy, and "Save to ticket" as an internal comment. A person sends it.
-- [ ] **Live status.** Label a window "in progress" or "finished" from the clock. No background job is needed.
-- [ ] **Every state:** loading, empty ("Add your network" / "Load demo data"), error with retry, no safe time found, needs review.
-- [ ] Follow Jira's light and dark mode.
+  - One row per site, worst first, with a lane per circuit. Bars are carrier windows; freezes are shaded; unconfirmed bars have a dashed outline, because stripes mean "possibly dark".
+  - The risk band sits on the site row. Written times are in the site's time zone, and say so. The days at the top are the viewer's.
+- [x] **Explain it.** Click a band to see why, for example: "Northwind MX-1301 stops NW-LEE-014. HN-LEE-220 shares Canal Street duct, so it might stop too." Link to each ticket.
+- [x] **What-if.** Drag a bar, or move it with the arrow keys. Colours and the headline change at once, with the banner "Preview only, nothing is saved" and a Reset button.
+- [x] **Safe times.** Click a bar, then **Find safe times**. It lists up to three, closest to the original time first. Start at least 7 days ahead, look 28 days ahead, stay inside every affected site's allowed hours, and avoid freezes. Clicking one moves the bar there.
+- [x] **Draft email.** A fixed template filled with the computed times, reference and circuits. No AI needed. Buttons: Copy, and "Save to ticket" as an internal comment. A person sends it.
+- [x] **Live status.** Label a window "in progress" or "finished" from the clock. No background job is needed.
+- [x] **Every state:** loading, empty ("Add your network"; "Load demo data" comes in phase 6), error with retry, no safe time found, needs review.
+- [x] Follow Jira's light and dark mode.
 
-Pass the safe-time search only the sites the window affects. On the demo data it takes about 0.4 s, most likely in the local-hours check, so create each time-zone formatter once if it feels slow.
+Pass the safe-time search **all** circuits. With only the affected sites it misses a notice at another site that shares a part ([why](docs/decisions/safe-times.md)). Keeping one formatter per time zone cut the search on the demo data from about 570 ms to under 100 ms.
+
+**Checked on 16 Dec** in a local browser, with the demo data and a stand-in for Jira: the headline, dragging, the keyboard alone, every safe time, the draft, every state, and Jira's real dark colours. **Not yet checked on a real site:** the height of the frame, opening a ticket, Copy, and saving a draft as an internal comment.
 
 **Done when:** dragging Bluepeak CHG-55120 off the Pune clash turns the red band amber (one line is still down at a time) and the headline drops to 0 dark. The draft email contains exactly the chosen times. Every suggested time, when chosen, shows no dark or possibly dark period caused by that window. All of it works with the keyboard alone.
 

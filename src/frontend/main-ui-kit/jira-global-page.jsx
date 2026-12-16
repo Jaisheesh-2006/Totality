@@ -3,8 +3,10 @@ import ForgeReconciler, { Tab, TabList, TabPanel, Tabs, Text } from '@forge/reac
 import { ChecksTab } from './checks-tab';
 import { NetworkTab } from './network-tab';
 import { NoticesTab } from './notices-tab';
+import { TimelineTab } from './timeline-tab';
 
 const TABS = [
+  { title: 'Timeline', Content: TimelineTab },
   { title: 'Your network', Content: NetworkTab },
   { title: 'Notices', Content: NoticesTab },
   { title: 'Platform checks', Content: ChecksTab },

@@ -2,15 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Timeline</title>
+    <title>Maintenance timeline</title>
     <link rel="stylesheet" href="./main.css" />
   </head>
   <body>
-    <div class="hours"><span>18:00</span><span>00:00</span><span>06:00</span></div>
-    <div id="lane">
-      <div id="bar" role="slider" tabindex="0" aria-label="Maintenance start" aria-valuemin="0" aria-valuemax="9"></div>
-    </div>
-    <p id="status" role="status">Drag the bar, or focus it and press the arrow keys.</p>
+    <!-- These four stay in place. main.js only replaces what is inside them, so dragging,
+         scrolling and screen reader messages survive a redraw. -->
+    <div id="top"></div>
+    <div id="scroller"></div>
+    <div id="bottom"></div>
+    <p id="status" role="status"></p>
     <script src="./main.js"></script>
   </body>
 </html>

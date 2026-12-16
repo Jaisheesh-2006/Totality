@@ -11,21 +11,22 @@ Update the status table whenever you finish something.
 | New / rescheduled / cancelled / duplicate | `src/core/lifecycle.js` | Done, tested. A cancellation without times keeps the saved ones; one for only some circuits goes to a person |
 | Find dark, possibly dark, last-path and unknown sites, and freeze clashes | `src/core/redundancy.js` | Done, tested. Also compared with an hour-by-hour check on 600 random networks |
 | Headline numbers | `src/core/summary.js` | Done, tested |
-| Find safe times | `src/core/safe-window.js` | Done, tested |
+| Find safe times | `src/core/safe-window.js` | Done, tested. Always pass it all circuits ([why](decisions/safe-times.md)) |
+| What the timeline shows, why a site is at risk, draft email | `src/core/timeline.js`, `explain-risk.js`, `draft-email.js` | Done, tested. The ticket panel and the agent should reuse them |
 | Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. A short time zone name such as IST goes to a person |
 | Matching references, wording of results | `src/core/match-refs.js`, `src/core/outcome-text.js` | Done, tested |
 | Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Done, tested. Pasting and real emails tried on a real site on 16 Dec. |
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
-| 10 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Three were removed when phase 3 replaced them |
-| Draggable bar | `static/timeline/src/` | Works, also inside Jira |
+| 9 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Four were removed when phases 3 and 4 replaced them |
+| Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried in a local browser on 16 Dec. Still to try on a real site (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
-| Real timeline, rest of the ticket panel, agent questions | | Not started |
+| Rest of the ticket panel, agent questions | | Not started |
 
-The app in Jira shows your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
+The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
 All permissions are in the manifest (15 Dec): deploying it needs `forge deploy --approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade` on your site.
@@ -38,7 +39,7 @@ All permissions are in the manifest (15 Dec): deploying it needs `forge deploy -
 |---|---|---|---|
 | "Last path" level (one circuit left) | Yes, amber | Added 15 Dec | Done |
 | `DEGRADED` circuits | Not down | Might be down | Keep "might be": a degraded line is not a safe only path |
-| Order of safe times | Earliest first, at least 7 days ahead | Closest to the original time | Closest, plus the notice period from PLAN.md |
+| Order of safe times | Closest first, 7 to 28 days ahead | The same | Done |
 | Where the timeline lives | Project page | Page under Apps | Keep Apps: it works with any project |
 | Scope | 16 features | | 8 days left: finish the five below, then take the next from PLAN.md |
 

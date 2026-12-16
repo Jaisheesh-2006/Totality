@@ -2,9 +2,9 @@
 // with src/checks before the production deploy.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Box, Button, Frame, Heading, Inline, LoadingButton, Lozenge, SectionMessage, Spinner, Stack, Text,
+  Box, Button, Heading, Inline, LoadingButton, Lozenge, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
-import { events, invoke } from '@forge/bridge';
+import { invoke } from '@forge/bridge';
 
 const STATUS = {
   pass: { appearance: 'success', label: 'Pass' },
@@ -64,15 +64,11 @@ export const ChecksTab = () => {
 
   useEffect(() => {
     refresh();
-    const subscription = events.on('totality.dragged', refresh);
-    return () => {
-      subscription.then((active) => active.unsubscribe());
-    };
   }, [refresh]);
 
   if (!checks && !error) return <Spinner label="Loading checks" />;
 
-  const statuses = [statusOf(checks?.sql), statusOf(checks?.rovo), statusOf(checks?.drag),
+  const statuses = [statusOf(checks?.sql), statusOf(checks?.rovo),
     ...SMALL_CHECKS.map(({ name }) => statusOf(checks?.[name]))];
   const passed = statuses.filter((status) => status === 'pass').length;
 
@@ -97,12 +93,8 @@ export const ChecksTab = () => {
 
         <Check number={2} title="Rovo agent" status={statuses[1]} detail={checks?.rovo?.detail ?? 'Open any ticket, open Rovo, choose the Totality agent and ask: "Is Totality connected to this ticket?"'} />
 
-        <Check number={3} title="Timeline dragging" status={statuses[2]} detail={checks?.drag?.detail ?? 'Drag the blue bar to another time.'}>
-          <Frame resource="timeline" height="140px" />
-        </Check>
-
         {SMALL_CHECKS.map(({ name, title, hint }, index) => (
-          <Check key={name} number={index + 4} title={title} status={statusOf(checks?.[name])} detail={checks?.[name]?.detail ?? hint}>
+          <Check key={name} number={index + 3} title={title} status={statusOf(checks?.[name])} detail={checks?.[name]?.detail ?? hint}>
             {name === 'page' && (
               <Inline>
                 <LoadingButton isLoading={running === 'runPageCheck'} isDisabled={running !== null} onClick={() => run('runPageCheck')}>Run Confluence check</LoadingButton>
