@@ -26,7 +26,7 @@ Update the status table whenever you finish something.
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
 | Verdict per site, and the rules for a correction | `src/core/verdict.js`, `src/core/review.js` | Done, tested |
 | Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 5). Dark mode seen on 16 Dec. Not seen live: a site without Rovo, and the backend refusing a person who may not edit |
-| Agent: risk questions, carrier replies, draft | `src/core/offers.js`, `src/core/risk-report.js`, `src/rovo/`, `skills/carrier-reply/` | Done, tried on a real site on 17 Dec: 14 of 15 cases right at first, then 15 ([agent-test.md](agent-test.md)). Not seen live: an outside MCP tool, and an AI-read move waiting for Confirm |
+| Agent: risk questions, carrier replies, draft | `src/core/offers.js`, `src/core/risk-report.js`, `src/rovo/`, `skills/carrier-reply/` | Done, tried on a real site on 17 Dec: 14 of 15 cases right at first, then 15 ([agent-test.md](agent-test.md)). The outside MCP tool, and an AI-read move waiting for Confirm, were seen live too |
 
 The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.

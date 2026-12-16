@@ -459,7 +459,7 @@ Five actions, the most that Atlassian advises for one agent:
 - [x] **Try it live** on a real site, 16 and 17 Dec. One click reads the reply and tests every time. Rovo asks before `save-draft`, and the draft is an internal comment.
 - [x] **The agent runs on the ticket itself:** choose Totality in the **Agents** menu. Jira shows it as an agent session, although the docs promise this only for agents on an outside server. Show it in the video, but do not depend on it.
 - [x] **Score it:** 14 of 15 on the first try, 15 of 15 after one fix, and no unsafe time called safe ([agent-test.md](docs/agent-test.md)).
-- [ ] **Still to see live:** an outside MCP tool calling `check-risk`, a move read by AI waiting for **Confirm**, saving a draft with the time-in-words check, an internal comment that is newer than the reply, and the risk that now comes with `read-notice`.
+- [x] **The rest, seen live on 17 Dec:** an outside AI tool gives the timeline's headline through MCP. A move read by AI changes nothing until **Confirm**, and then clears the red on Pune. Our own draft, newer than the reply, is not read as an offer. Reading a notice also says what it means for each site.
 
 Version 1 does not read the carrier's final "confirmed" from a comment. A person uses **Correct this notice**.
 

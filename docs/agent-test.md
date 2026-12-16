@@ -37,4 +37,6 @@ Case 9: the AI read the Spanish correctly, but our own date check took "**mar**t
 
 - The agent can be started from the **Agents** menu of a ticket, and Jira shows it as an agent session there.
 - Rovo shows a card before `save-draft`. It now has the time in words, and the app checks that the words and the chosen time are the same.
-- The draft is saved as an internal comment.
+- The draft is saved as an internal comment. Asked again, the agent still read the carrier's three offers, and not our newer draft.
+- An outside AI tool asked the risk question through MCP and got the timeline's headline: 2 dark, 1 possibly dark, 7 last-path hours.
+- A text that says "CHG-55120 has been moved" changed nothing until a person pressed **Confirm**. Pune stayed dark until then.

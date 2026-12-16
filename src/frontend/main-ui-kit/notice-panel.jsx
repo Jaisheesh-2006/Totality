@@ -11,7 +11,7 @@ import { matchRefs } from '../../core/match-refs.js';
 import { IMPACT_LABELS, claimedChange, maintenanceName } from '../../core/outcome-text.js';
 import { findReached } from '../../core/redundancy.js';
 import { periodLabel } from '../../core/time.js';
-import { LEVEL_WORDS, liveStatus } from '../../core/timeline.js';
+import { LEVEL_WORDS, buildTimeline, liveStatus } from '../../core/timeline.js';
 import { ticketVerdict } from '../../core/verdict.js';
 import { DismissButton } from './dismiss-button';
 import { STATUS_LABELS, browserZone, localLabel } from './network-words';
@@ -20,6 +20,7 @@ import { SafeTimes } from './safe-times';
 const APPEARANCE = { dark: 'error', possible: 'error', unknown: 'warning', 'last-path': 'warning', ok: 'success' };
 const SOURCE_LABELS = { maintnote: 'Read by format', ai: 'Read by AI', person: 'Typed in by a person' };
 
+const LOOK_AHEAD = 28 * 24 * 60 * 60 * 1000; // As far as the timeline.
 const levelWords = (level) => LEVEL_WORDS[level].join(' ');
 
 // The time zone of the first site this notice can affect, also when it is cancelled.
@@ -196,6 +197,9 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
   const { id, notice, needsReview, changes } = item;
   const window = portfolio.windows.find((other) => other.id === id);
   const verdict = ticketVerdict(portfolio, id, now);
+  // What the timeline shows now. While a change waits, the saved times can still take a site dark.
+  const levelNow = (site) => buildTimeline(portfolio, { now, from: now, to: now + LOOK_AHEAD })
+    .rows.find((row) => row.site.id === site.id).level;
   const timeZone = zoneOfNotice(notice, portfolio);
   const isCurrent = item.issueKey === issueKey;
   const isEditable = canEdit && isNoticeProject && isCurrent;
@@ -206,7 +210,7 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
       <Heading as="h2" size="medium">{maintenanceName(notice)}</Heading>
       {needsReview && <Todo item={item} isEditable={isEditable} running={running} actions={actions} />}
       {needsReview && verdict.length > 0 && (
-        <Text>{`Until then: ${verdict.map(({ level, site }) => `${site.name} is shown as ${LEVEL_WORDS[level][1]}`).join(', ')}.`}</Text>
+        <Text>{`Until then: ${verdict.map(({ site }) => `${site.name} is shown as ${LEVEL_WORDS[levelNow(site)][1]}`).join(', ')}.`}</Text>
       )}
       {!needsReview && (verdict.length > 0
         ? <Verdict verdict={verdict} window={window} portfolio={portfolio} now={now} />
