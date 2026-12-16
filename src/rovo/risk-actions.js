@@ -4,7 +4,7 @@ import api from '@forge/api';
 import { reportNetwork, reportWork } from '../core/risk-report.js';
 import { findByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
-import { readTicket } from '../ingest/jira.js';
+import { readLatestReply, readTicket } from '../ingest/jira.js';
 import { openTicket, whyNotReady } from './open-ticket.js';
 
 const MAX_DAYS = 28; // As far as the timeline looks.
@@ -22,10 +22,13 @@ export async function checkRisk(payload) {
     const items = await findByTicket(issueKey);
     const accepted = items.filter(({ needsReview }) => !needsReview).map(({ id }) => id);
     const waiting = items.length - accepted.length;
+    const reply = accepted.length > 0 ? await readLatestReply(issueKey, api.asUser()) : null;
     return {
       ticket: issueKey,
       maintenance: reportWork(await loadPortfolio(), accepted, now),
       ...(waiting > 0 && { review: 'A person must still check a notice on this ticket, in the Totality panel.' }),
+      // Without this, the agent stops here when it is started on a ticket without a question.
+      ...(reply && { nextStep: 'This ticket has a public reply. Use the carrier-reply skill to check the times it offers, if the user has not asked about something else.' }),
       ...(items.length === 0 && { note: 'Totality has no maintenance from this ticket.' }),
     };
   }

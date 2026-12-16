@@ -1,7 +1,7 @@
 // What the Rovo agent can do with a carrier's reply: have the offered times tested, and
 // save the answer as a draft. The AI finds the offers; src/core/offers.js judges them.
 import api from '@forge/api';
-import { checkOffers, fromOption } from '../core/offers.js';
+import { checkOffers, fromOption, isSameTime } from '../core/offers.js';
 import { maintenanceName } from '../core/outcome-text.js';
 import { whyNotMovable } from '../core/safe-window.js';
 import { findByTicket } from '../db/notices.js';
@@ -47,7 +47,9 @@ export async function saveDraft(payload) {
   const issueKey = openTicket(payload);
   if (!issueKey) return { ok: false, message: NO_TICKET };
   const slot = fromOption(payload.option);
-  if (!slot) return { ok: false, message: 'This is not a time that check-times returned. Call check-times again.' };
+  if (!slot || !isSameTime(payload.time, slot)) {
+    return { ok: false, message: 'The option and the time in words must both be copied from check-times, and belong together.' };
+  }
   const note = await whyNotReady();
   if (note) return { ok: false, message: note };
   const work = await findWork(issueKey, Date.now());

@@ -61,7 +61,7 @@ export function reportWork(portfolio, windowIds, now) {
       sites: verdict.map(({ site, level, risks, freezes }) => ({
         site: site.name,
         level: words(level),
-        when: periodLabel(window, site.timeZone),
+        workRuns: periodLabel(window, site.timeZone), // Longer than the risk, which has its own time.
         risks: [...describe(risks, site, portfolio), ...freezes.map(freezeNote)],
       })),
     };

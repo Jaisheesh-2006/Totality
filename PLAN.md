@@ -182,7 +182,7 @@ Each part does the job it was made for.
 
 ## Where the code stands (16 Dec)
 
-| Done and tested (399 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (403 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
 | Standard notice reader `src/core/maintnote.js` | | Phases 8 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
@@ -194,7 +194,7 @@ Each part does the job it was made for.
 | Taking in notices `src/ingest/`, `src/rovo/`, Notices tab, Confirm | | |
 | Timeline `static/timeline/`, `src/core/timeline.js` | | |
 | Ticket panel `src/frontend/main-ui-kit/notice-panel.jsx`, `src/core/verdict.js`, `review.js` | | |
-| Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/`, not yet tried live | | |
+| Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/` | | |
 
 ---
 
@@ -456,14 +456,14 @@ Five actions, the most that Atlassian advises for one agent:
 - [x] **Check the carrier's reply** button in the ticket panel, when there is a public reply.
 - [x] **Demo data:** the carrier replies on the CHG-55120 ticket with three times: one dark, one in the sales freeze, one that fits.
 - [x] **MCP:** `rovo:mcp` offers `check-risk`, the only action that needs no open ticket. Outside access is off by default. If the tools stay blocked, the admin turns them on while the app is connected to Jira only, and connects Confluence afterwards ([known bug](https://community.developer.atlassian.com/t/103670)).
-- [ ] **Try it live:** the skill is picked up, the confirmation appears before `save-draft`, internal comments are never read as a reply, and the agent runs from the **Agents** menu on a ticket. Totality is in that menu on our site (16 Dec), although the docs do not promise it.
-- [ ] **Score it:** the 15 cases in [docs/agent-test.md](docs/agent-test.md), by hand in Rovo. Publish the first score too.
+- [x] **Try it live** on a real site, 16 and 17 Dec. One click reads the reply and tests every time. Rovo asks before `save-draft`, and the draft is an internal comment.
+- [x] **The agent runs on the ticket itself:** choose Totality in the **Agents** menu. Jira shows it as an agent session, although the docs promise this only for agents on an outside server. Show it in the video, but do not depend on it.
+- [x] **Score it:** 14 of 15 on the first try, 15 of 15 after one fix, and no unsafe time called safe ([agent-test.md](docs/agent-test.md)).
+- [ ] **Still to see live:** an outside MCP tool calling `check-risk`, a move read by AI waiting for **Confirm**, saving a draft with the time-in-words check, an internal comment that is newer than the reply, and the risk that now comes with `read-notice`.
 
 Version 1 does not read the carrier's final "confirmed" from a comment. A person uses **Correct this notice**.
 
 **Done when:** no unsafe time is ever called safe, at least 13 of the 15 cases are right, the numbers match the timeline, and an outside MCP tool gives the same answer to "Which sites go dark next week?"
-
-**If offers are not read reliably by the end of 17 Dec:** ship `check-times` with computed times only.
 
 ---
 

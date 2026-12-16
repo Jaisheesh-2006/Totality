@@ -6,6 +6,7 @@ import {
   ModalTransition, ProgressBar, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
+import { REPLY_TO } from '../../demo/notices.js';
 import { count, errorMessage } from './network-words';
 
 const ASK_AGAIN_MS = 2000;
@@ -137,9 +138,11 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
       {state === 'loaded' && (
         <SectionMessage appearance="success" title="The demo data is loaded">
           <Text>Pune goes dark, Leeds might, and Austin is down to its last path. The dates count from the day you load it: to start from today again, remove it and load it once more.</Text>
-          <Text>
-            One email is not in the standard format, so you can try the agent: open <TicketLink issueKey={status.issueKeys.at(-1)} /> and press "Read this notice" in the Totality panel.
-          </Text>
+          <Text>Then try the agent, in the Totality panel of these two tickets:</Text>
+          <List type="unordered">
+            <ListItem><TicketLink issueKey={status.issueKeys[REPLY_TO]} />{' - the carrier offers three other times. Press "Check the carrier\'s reply".'}</ListItem>
+            <ListItem><TicketLink issueKey={status.issueKeys.at(-1)} />{' - an email that is not in the standard format. Press "Read this notice".'}</ListItem>
+          </List>
         </SectionMessage>
       )}
       {state === 'loaded' && (

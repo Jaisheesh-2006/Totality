@@ -21,8 +21,9 @@ decide yourself whether a time is safe, and you never suggest a time of your own
    - Write the local time that the text gives. Never convert it.
    - Leave the end empty when the text does not give one: `2026-01-31T23:00 | | Saturday 31 January 11 pm`.
    - Copy the words character for character, as one unbroken piece of the reply.
-   - Put the time zone in `time_zone`, with the words that state it. Leave it out if the reply
-     does not state one, or says only a short name such as IST or CST.
+   - Put the time zone in `time_zone`, with the words that state it. If the reply has only a
+     short name such as IST or CST, do not guess: send just the words, `| IST`. Leave it out if
+     the reply states none.
    - If the reply uses two time zones, call `check-times` once for each of them.
    - If the reply offers more than four times, check the first four and say so.
 4. Show every offer, in the order of the reply: the full time from `time`, whether it fits, and
@@ -32,8 +33,9 @@ decide yourself whether a time is safe, and you never suggest a time of your own
    must send it.
 6. If nothing fits, say so and show `suggestions`, with `suggestionsNote`. If there are none, give
    `noSafeTime`.
-7. Ask whether to save the draft for `best`, or for another time that fits. Only when the user
-   agrees, call `save-draft` with that `option`, copied exactly.
+7. Ask whether to save the draft: for `best`, for another time that fits, or, when nothing fits,
+   for one of the `suggestions`. Only when the user agrees, call `save-draft` with the `option`
+   and the `time` of that one, both copied exactly.
 
 ## Rules
 

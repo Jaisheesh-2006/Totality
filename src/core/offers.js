@@ -14,9 +14,11 @@ const HOUR = 60 * 60 * 1000;
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const WEEKDAY = /\b(sun|mon|tue|wed|thu|fri|sat)(?:day|s|sday|nesday|r|rs|rsday|urday)?\b/g;
-const DAY_THEN_MONTH = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? (${MONTHS.join('|')})`, 'g');
+// Whole names only: the Spanish "martes 29" is a Tuesday, not 29 March.
+const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|t|tember|ober|ember)?\\b';
+const DAY_THEN_MONTH = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? ${MONTH}`, 'g');
 const ONLY_DAY = /\b(\d{1,2})(?:st|nd|rd|th)\b/g;
-const MONTH_THEN_DAY = new RegExp(`\\b(${MONTHS.join('|')})[a-z]*\\.? (\\d{1,2})(?!\\d|:)`, 'g');
+const MONTH_THEN_DAY = new RegExp(`\\b${MONTH}\\.? (\\d{1,2})(?!\\d|:)`, 'g');
 
 // One time as text, so that the AI can hand it back unchanged: "2026-12-25T17:30Z/2026-12-25T21:30Z"
 const iso = (time) => new Date(time).toISOString().replace(/:00\.000Z$/, 'Z');
@@ -28,6 +30,19 @@ export function fromOption(option) {
   const [start, end] = text.split('/').map(Date.parse);
   // Date.parse() turns 30 February into 2 March, so the same text must come back.
   return end > start && toOption({ start, end }) === text ? { start, end } : null;
+}
+
+// Are these words, such as "Fri, 25 Dec 2026, 23:00 to ... (Asia/Kolkata)", the same time as
+// `slot`? A person agrees to the words, so they must not hide another time.
+export function isSameTime(words, slot) {
+  const [timeZone] = String(words ?? '').match(/[A-Za-z_]+\/[A-Za-z_/+-]+|UTC/) ?? [];
+  if (!timeZone) return false;
+  const plain = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  try {
+    return plain(words) === plain(periodLabel(slot, timeZone));
+  } catch {
+    return false; // Not a real time zone.
+  }
 }
 
 // Does the date agree with the words? An AI easily takes the Friday of the wrong week.
@@ -73,9 +88,11 @@ function readOffer(line, zone, length, reply) {
 
 function readZone(value, reply) {
   const { fact, quote } = splitFact(value);
+  const isQuoted = findQuote(reply, quote);
+  // Before the check for a name: the AI sends "| IST" when it must not guess one.
+  if (isQuoted && !namesZone(quote)) return { problem: `The time zone "${quote}" can mean several places` };
   if (!fact) return { problem: 'The reply does not say which time zone it means' };
-  if (!findQuote(reply, quote)) return { problem: 'The time zone is not in the reply' };
-  if (!namesZone(quote)) return { problem: `The time zone "${quote}" can mean several places` };
+  if (!isQuoted) return { problem: 'The time zone is not in the reply' };
   return { name: fact };
 }
 

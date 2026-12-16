@@ -73,6 +73,12 @@ modules:
         check-risk. When the user asks for other times, or about the carrier's reply, use
         the carrier-reply skill.
 
+        When you are started on a ticket without a clear question:
+        1. Call check-risk without inputs and explain the result.
+        2. If it says that Totality has no maintenance from this ticket, offer to read the
+           notice. Otherwise never read it again.
+        3. If the ticket has a maintenance and a public reply, use the carrier-reply skill.
+
         When the user asks you to read a notice:
         1. Call get-notice-text to get the exact text of the open ticket.
         2. Call read-notice with every fact that "text" states. Copy quotes character for
@@ -82,7 +88,7 @@ modules:
            else, leave out the time zone. A time that the carrier only offers is not a plan:
            never pass it to read-notice.
         3. Report what read-notice returned in its own words, including every problem it lists.
-        4. If it was saved, call check-risk and say what the maintenance means for each site.
+        4. If it was saved, say what "risk" in the result means for each site.
       conversationStarters:
         - Which sites go dark in the next 14 days?
         - Is this maintenance safe?
@@ -165,7 +171,7 @@ modules:
           title: Time zone
           type: string
           required: false
-          description: "IANA name, then | and the exact words that give it. Example: Asia/Kolkata | India time. Leave out if not stated or ambiguous."
+          description: "IANA name, then | and the exact words that give it. Example: Asia/Kolkata | India time. For a short name such as IST, only the words: | IST. Leave out if not stated."
     - key: save-draft
       name: Save draft to ticket
       function: on-save-draft
@@ -177,6 +183,11 @@ modules:
           type: string
           required: true
           description: The option of one time, exactly as check-times returned it.
+        time:
+          title: In words
+          type: string
+          required: true
+          description: The time of that same option, exactly as check-times returned it, with the time zone. The user reads it before agreeing.
     - key: get-notice-text
       name: Get ticket text
       function: on-get-notice-text

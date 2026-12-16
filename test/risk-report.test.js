@@ -83,8 +83,8 @@ test('reportWork: one entry per id, in order, with the sites it reaches', () => 
   assert.match(w3.maintenance, /MX-1301/);
   assert.match(w1.maintenance, /MX-1234/);
   assert.ok(!w1.note);
-  // `when` is the whole work; the risk is only the part in which Pune is dark.
-  assert.equal(w1.sites[0].when, periodLabel({ start: on(16, 18), end: on(16, 21) }, 'Asia/Kolkata'));
+  // `workRuns` is the whole work; the risk is only the part in which Pune is dark.
+  assert.equal(w1.sites[0].workRuns, periodLabel({ start: on(16, 18), end: on(16, 21) }, 'Asia/Kolkata'));
   hasRisk(w1.sites[0], periodLabel({ start: on(16, 19), end: on(16, 21) }, 'Asia/Kolkata'), 'CHG-55120');
 });
 

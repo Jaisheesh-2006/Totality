@@ -3,6 +3,8 @@
 import api from '@forge/api';
 import { checkReading } from '../core/ai-notice.js';
 import { describeOutcome } from '../core/outcome-text.js';
+import { reportWork } from '../core/risk-report.js';
+import { findByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject } from '../db/settings.js';
 import { addInternalComment, readLatestReply, readTicket } from '../ingest/jira.js';
@@ -47,5 +49,8 @@ export async function readNotice(payload) {
   const result = describeOutcome(outcome);
   await updateReviewLabel(issueKey);
   await addInternalComment(issueKey, [result]);
-  return { ticket: issueKey, saved: !outcome.needsReview, result };
+  if (outcome.needsReview) return { ticket: issueKey, saved: false, result };
+  // What it means for the sites comes with it, because the agent may forget to ask.
+  const accepted = (await findByTicket(issueKey)).filter(({ needsReview }) => !needsReview).map(({ id }) => id);
+  return { ticket: issueKey, saved: true, result, risk: reportWork(await loadPortfolio(), accepted, Date.now()) };
 }

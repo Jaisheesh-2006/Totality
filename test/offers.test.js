@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkOffers, fromOption, toOption } from '../src/core/offers.js';
+import { checkOffers, fromOption, isSameTime, toOption } from '../src/core/offers.js';
 import { causesBlackout } from '../src/core/safe-window.js';
 import { periodLabel } from '../src/core/time.js';
 import { demoPortfolio } from '../src/demo/portfolio.js';
@@ -108,6 +108,38 @@ test('a weekday or a date in the words must match the start', () => {
   for (const words of [
     'Friday at 11 pm', 'Friday 25 December', 'December 25th', 'the 25th', 'later this month, 11 pm',
   ]) assertTested(`2026-12-25T23:00 | | ${words}`);
+});
+
+test('words in another language are tested normally', () => {
+  const reply = 'Podemos hacerlo el martes 29 de diciembre a las 18:00 UTC';
+  const { time } = assertTested('2026-12-29T18:00 | | martes 29 de diciembre a las 18:00', { reply, timeZone: 'UTC | UTC' });
+  const start = utc('2026-12-29T18:00');
+  assert.equal(time, periodLabel({ start, end: start + 4 * HOUR }, 'UTC'));
+});
+
+test('every English month name, full or short, must match the start', () => {
+  const names = [
+    'January Jan', 'February Feb', 'March Mar', 'April Apr', 'May', 'June Jun', 'July Jul', 'August Aug',
+    'September Sept Sep', 'October Oct', 'November Nov', 'December Dec',
+  ];
+  for (const [index, list] of names.entries()) {
+    const day = (month) => `2027-${String(month + 1).padStart(2, '0')}-03T23:00`;
+    for (const name of list.split(' ')) {
+      for (const words of [`${name} 3`, `3 ${name}`]) {
+        assertTested(`${day(index)} | | ${words}`);
+        assertNotTested(`${day((index + 1) % 12)} | | ${words}`);
+      }
+    }
+  }
+});
+
+test('the problem says what is wrong with the time zone', () => {
+  const problems = (timeZone) => {
+    assertNotTested('2026-12-25T23:00 | | 11 pm', { timeZone });
+    return one(demo(), '2026-12-25T23:00 | | 11 pm', { timeZone }).problems.join('\n');
+  };
+  assert.match(problems('| IST'), /"IST".*several places/);
+  assert.match(problems(''), /reply (gives no|does not say which) time zone/);
 });
 
 test('offers keep their order, and the same problem is asked about once', () => {
@@ -220,4 +252,19 @@ test('toOption and fromOption are inverses, and fromOption accepts nothing else'
     `2026-02-30T17:30Z/${end}`, `2026-12-25T24:00Z/${end}`, `2026-12-25T17:30Z/${end}/${end}`, `x 2026-12-25T17:30Z/${end}`,
     `${end}/${end}`, `2026-12-27T17:30Z/${end}`,
   ]) assert.equal(fromOption(text), null, String(text));
+});
+
+test('isSameTime compares words with a period in the zone they name', () => {
+  const slot = { start: utc('2026-12-25T17:30'), end: utc('2026-12-25T21:30') };
+  for (const timeZone of ['Asia/Kolkata', 'America/Chicago', 'UTC']) {
+    const words = periodLabel(slot, timeZone);
+    for (const same of [words, words.replace(/[()]/g, '')]) assert.equal(isSameTime(same, slot), true, same);
+    for (const other of [{ ...slot, start: slot.start + HOUR }, { ...slot, end: slot.end + HOUR }]) {
+      assert.equal(isSameTime(words, other), false, words);
+    }
+  }
+  const words = periodLabel(slot, 'Asia/Kolkata');
+  for (const wrong of [words.replace(' (Asia/Kolkata)', ''), words.replace('Kolkata', 'Nowhere'), '', null]) {
+    assert.equal(isSameTime(wrong, slot), false, String(wrong));
+  }
 });
