@@ -198,7 +198,13 @@ export const NoticesTab = ({ onOpenTimeline }) => {
         <Heading as="h2" size="medium">Notices</Heading>
         {!hasCircuits && (
           <SectionMessage appearance="warning" title="Add your network first">
-            <Text>Totality cannot match a notice until your circuits are saved under Your network. To look around first, load the demo data on this page.</Text>
+            <Text>Totality cannot match a notice until your circuits are saved under Your network.</Text>
+            {canChoose && (
+              <Text>{project
+                ? 'To look around first, load the demo data at the bottom of this page.'
+                : 'To look around first, choose a project here. After that, you can load demo data on this page.'}
+              </Text>
+            )}
           </SectionMessage>
         )}
         {!project && !canChoose && (
