@@ -2,6 +2,7 @@ import Resolver from '@forge/resolver';
 import { checkPage } from '../checks/small-checks.js';
 import { checkSql } from '../checks/sql-check.js';
 import { getResult, runCheck } from '../checks/store.js';
+import { defineDemo } from './demo.js';
 import { defineNetwork } from './network.js';
 import { defineNotices } from './notices.js';
 import { defineTimeline } from './timeline.js';
@@ -11,6 +12,7 @@ const resolver = new Resolver();
 defineNetwork(resolver);
 defineNotices(resolver);
 defineTimeline(resolver);
+defineDemo(resolver);
 
 const NAMES = ['sql', 'rovo', 'gate', 'page', 'mcp'];
 

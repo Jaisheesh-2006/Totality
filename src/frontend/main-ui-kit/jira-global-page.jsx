@@ -20,7 +20,7 @@ const App = () => {
       {/* Forge draws every panel at once. Filling only the open one makes a tab load
           fresh data each time it is opened. */}
       {TABS.map(({ title, Content }, index) => (
-        <TabPanel key={title}>{index === selected ? <Content /> : <Text> </Text>}</TabPanel>
+        <TabPanel key={title}>{index === selected ? <Content onOpenTimeline={() => setSelected(0)} /> : <Text> </Text>}</TabPanel>
       ))}
     </Tabs>
   );

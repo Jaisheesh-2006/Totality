@@ -5,7 +5,8 @@
 // Forge SQL has no foreign keys: src/db/network.js keeps the tables consistent.
 // The *_key columns hold matchKey() of the text next to them, so the database
 // itself refuses the same name or reference in other capitals or spacing.
-// `demo` only tells the demo remover what to delete. Nothing else may read it.
+// `demo` only tells the demo remover what to delete. Nothing else may read it. Notices
+// do not use it: they go with their ticket (docs/decisions/demo-data.md).
 export const MIGRATIONS = [
   ['v001_sites', `CREATE TABLE IF NOT EXISTS sites (
     id VARCHAR(36) PRIMARY KEY,

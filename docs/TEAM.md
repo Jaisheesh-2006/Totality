@@ -18,7 +18,7 @@ Update the status table whenever you finish something.
 | Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Done, tested. Pasting and real emails tried on a real site on 16 Dec. |
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
-| Demo sites and maintenance | `src/demo/portfolio.js` | Three of five sites |
+| Demo data: load and remove with one click | `src/demo/`, `src/resolvers/demo.js`, `src/frontend/main-ui-kit/demo-data.jsx` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 6). Three sites, as PLAN.md says. Not seen live: a clean site, a non-admin, dark mode, and a failed load |
 | 5 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Eight were removed when phases 3, 4 and 5 replaced them |
 | Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried on a real site on 16 Dec, also in dark mode. A person who may not edit the ticket cannot save the draft (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |

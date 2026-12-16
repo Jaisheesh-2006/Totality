@@ -229,7 +229,7 @@ export const NetworkTab = () => {
         {isEmpty && canEdit && (
           <EmptyState
             header="Tell Totality about your network"
-            description="Add each site and the internet circuits that reach it. Totality uses them to see when maintenance would take a site offline."
+            description="Add each site and the internet circuits that reach it. Totality uses them to see when maintenance would take a site offline. To look around first, load the demo data in the Notices tab."
             primaryAction={<Button appearance="primary" onClick={() => edit('site', null)}>Add your first site</Button>}
             secondaryAction={importButton}
           />

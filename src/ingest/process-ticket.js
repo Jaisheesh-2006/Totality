@@ -29,7 +29,8 @@ export async function onIssueCreated({ issue }) {
   await queueTicket({ issueKey: issue.key, pasted: false, delayInSeconds: ATTACHMENT_WAIT_SECONDS });
 }
 
-async function processTicket({ issueKey, pasted }) {
+// The demo loader calls this directly, because its tickets must be read in order.
+export async function processTicket({ issueKey, pasted }) {
   if (await isHandled(issueKey)) return;
   if (!(await isReady())) {
     await queueSetup();

@@ -5,6 +5,7 @@ import {
   Spinner, Stack, Text, TextArea, xcss,
 } from '@forge/react';
 import { invoke, requestJira } from '@forge/bridge';
+import { DemoData } from './demo-data';
 import { errorMessage } from './network-words';
 
 const FULL_WIDTH = xcss({ width: '100%' });
@@ -153,7 +154,7 @@ const PasteNotice = () => {
   );
 };
 
-export const NoticesTab = () => {
+export const NoticesTab = ({ onOpenTimeline }) => {
   const [setup, setSetup] = useState(null); // { ready, project, canChoose, hasCircuits }
   const [problem, setProblem] = useState(null);
   const [choosing, setChoosing] = useState(false);
@@ -197,7 +198,7 @@ export const NoticesTab = () => {
         <Heading as="h2" size="medium">Notices</Heading>
         {!hasCircuits && (
           <SectionMessage appearance="warning" title="Add your network first">
-            <Text>Totality cannot match a notice until your circuits are saved under Your network.</Text>
+            <Text>Totality cannot match a notice until your circuits are saved under Your network. To look around first, load the demo data on this page.</Text>
           </SectionMessage>
         )}
         {!project && !canChoose && (
@@ -213,6 +214,7 @@ export const NoticesTab = () => {
               {canChoose && <Button spacing="compact" onClick={() => setChoosing(true)}>Change project</Button>}
             </Inline>
             <PasteNotice />
+            <DemoData onChanged={refresh} onOpenTimeline={onOpenTimeline} />
           </>
         )}
       </Stack>

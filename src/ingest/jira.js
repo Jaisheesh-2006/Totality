@@ -64,10 +64,11 @@ export async function setLabel(issueKey, label, isOn) {
   if (!response.ok) throw new Error(`Jira answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
 }
 
-// Created as the person who pasted it, so Jira decides whether they may. A code block
-// keeps every space and line break, which the standard format depends on.
-export async function createTicket({ projectId, issueTypeId, summary, text }) {
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue`, post({
+// Created as the person who pasted it, so Jira decides whether they may. Only the demo
+// loader, which runs without a person, passes the app as `as`. A code block keeps every
+// space and line break, which the standard format depends on.
+export async function createTicket({ projectId, issueTypeId, summary, text }, as = api.asUser()) {
+  const response = await as.requestJira(route`/rest/api/3/issue`, post({
     fields: {
       project: { id: projectId },
       issuetype: { id: issueTypeId },
@@ -76,6 +77,15 @@ export async function createTicket({ projectId, issueTypeId, summary, text }) {
     },
   }));
   return (await getJson(response)).key;
+}
+
+// Returns false when Jira refuses: the app may not delete it, or a person added subtasks
+// to it. A ticket that is already gone counts as deleted.
+export async function deleteTicket(issueKey) {
+  const response = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}`, { method: 'DELETE' });
+  if (response.ok || response.status === 404) return true;
+  if (response.status === 400 || response.status === 403) return false;
+  throw new Error(`Could not delete ${issueKey}: Jira answered ${response.status}`);
 }
 
 // { id, key, name, isServiceDesk, issueTypeIds }, or null when this person cannot see it.

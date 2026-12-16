@@ -9,7 +9,7 @@ const DAY = 24 * HOUR;
 const now = Date.UTC(2026, 11, 14, 9);
 const free = Date.UTC(2026, 11, 22, 17); // 22:30 in Pune, nothing else planned
 
-// The demo portfolio, with some fields of w2 (Bluepeak CHG-55120 on BP-PUN-7741) changed.
+// The demo portfolio, with some fields of w2 (Bluepeak CHG-55120 on BP-PUN-8810) changed.
 function demo(fields = {}) {
   const portfolio = demoPortfolio(now);
   Object.assign(portfolio.windows.find((w) => w.id === 'w2'), fields);
@@ -37,7 +37,7 @@ function assertPeriods(text, timeZones) {
 
 test('the email has the work, its circuit and both periods', () => {
   const text = accepted(demo());
-  for (const expected of ['Bluepeak Telecom', 'CHG-55120', 'BP-PUN-7741']) assert.ok(text.includes(expected), expected);
+  for (const expected of ['Bluepeak Telecom', 'CHG-55120', 'BP-PUN-8810']) assert.ok(text.includes(expected), expected);
   assertPeriods(text, ['UTC', 'Asia/Kolkata']);
 });
 
@@ -46,14 +46,14 @@ test('the email tells the carrier nothing about the rest of the network', () => 
   const text = accepted(demo());
   const secrets = [
     ...sites.map((site) => site.name), 'Northwind Fiber', 'Harbor Networks',
-    ...circuits.map((circuit) => circuit.ref).filter((ref) => ref !== 'BP-PUN-7741'),
+    ...circuits.map((circuit) => circuit.ref).filter((ref) => ref !== 'BP-PUN-8810'),
   ];
   for (const secret of secrets) assert.ok(!text.includes(secret), secret);
 });
 
 test('work at two sites shows both time zones and every named circuit', () => {
   const text = accepted(demo({ circuitIds: ['pun-2', 'aus-2'] }));
-  for (const ref of ['BP-PUN-7741', 'BP-AUS-118']) assert.ok(text.includes(ref), ref);
+  for (const ref of ['BP-PUN-8810', 'BP-AUS-118']) assert.ok(text.includes(ref), ref);
   assertPeriods(text, ['UTC', 'Asia/Kolkata', 'America/Chicago']);
 });
 
@@ -61,8 +61,8 @@ test('a named part is written with its ref, not the circuits that use it', () =>
   const portfolio = demo({ circuitIds: [], partIds: ['leeds-duct'] });
   portfolio.circuits.push({ id: 'lee-3', siteId: 'leeds', carrier: 'Bluepeak Telecom', ref: 'BP-LEE-9', dependsOn: [] });
   const text = accepted(portfolio);
-  assert.ok(text.includes('CSD-09'));
-  for (const ref of ['NW-LEE-014', 'HN-LEE-220', 'BP-LEE-9']) assert.ok(!text.includes(ref), ref);
+  assert.ok(text.includes('MLD-09'));
+  for (const ref of ['NW-LEE-140', 'HN-LEE-240', 'BP-LEE-9']) assert.ok(!text.includes(ref), ref);
   assertPeriods(text, ['UTC']);
 });
 

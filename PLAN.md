@@ -340,7 +340,7 @@ A short time zone name (IST, CST, EST) is never enough: the email must name a pl
   - Headline: `Next 14 days: 1 dark · 1 possibly dark · 5 last-path hours`, with a 14/28-day switch.
   - One row per site, worst first, with a lane per circuit. Bars are carrier windows; freezes are shaded; unconfirmed bars have a dashed outline, because stripes mean "possibly dark".
   - The risk band sits on the site row. Written times are in the site's time zone, and say so. The days at the top are the viewer's.
-- [x] **Explain it.** Click a band to see why, for example: "Northwind MX-1301 stops NW-LEE-014. HN-LEE-220 shares Canal Street duct, so it might stop too." Link to each ticket.
+- [x] **Explain it.** Click a band to see why, for example: "Northwind MX-1301 stops NW-LEE-140. HN-LEE-240 shares Mill Lane duct, so it might stop too." Link to each ticket.
 - [x] **What-if.** Drag a bar, or move it with the arrow keys. Colours and the headline change at once, with the banner "Preview only, nothing is saved" and a Reset button.
 - [x] **Safe times.** Click a bar, then **Find safe times**. It lists up to three, closest to the original time first. Start at least 7 days ahead, look 28 days ahead, stay inside every affected site's allowed hours, and avoid freezes. Clicking one moves the bar there.
 - [x] **Draft email.** A fixed template filled with the computed times, reference and circuits. No AI needed. Buttons: Copy, and "Save to ticket" as an internal comment. A person sends it.
@@ -394,15 +394,16 @@ A person can correct an accepted notice too, and **Not a notice** clears a wrong
 
 **Goal:** a judge sees the full story in one click.
 
-- [ ] **Load demo data:** add the `demoPortfolio` sites, circuits, parts and freeze, then create real tickets and send them through the normal phase 3 job. Run it in the queue, with progress on screen.
-- [ ] Write the notices as a mix: standard files, one reschedule, one cancellation. Add one free-text email that waits unread, for the judge to read with one click. It is about an Austin line at a time that clashes with nothing, so reading it does not change the headline. All dates are relative to today. After the reschedule and the cancellation, the windows must match `demoPortfolio`, so the headline stays the same.
-- [ ] **Remove demo data:** delete rows marked `demo` and the tickets we created. Ask first, and list what will go.
-- [ ] Loading twice must not create duplicates.
+- [x] **Load demo data:** add the `demoPortfolio` sites, circuits, parts and freeze, then create real tickets and send them through the normal phase 3 code, one after another ([why](docs/decisions/demo-data.md)). Run it in the queue, with progress on screen.
+- [x] Write the notices as a mix: standard files, one reschedule, one cancellation. Add one free-text email that waits unread, for the judge to read with one click. It is about an Austin line at a time that clashes with nothing, so reading it does not change the headline. All dates are relative to today. After the reschedule and the cancellation, the windows must match `demoPortfolio`, so the headline stays the same.
+- [x] **Remove demo data:** delete rows marked `demo`, the tickets we created and their notices. Ask first, and list what will go.
+- [x] Loading twice must not create duplicates.
+- [ ] Still to see live: a clean site, a non-admin, dark mode, and a failed load.
 
 | Site | Story | Shows |
 |---|---|---|
 | Pune store | Two carriers overlap for 2 hours | **Dark** |
-| Leeds warehouse | One notice, but both lines share the Canal Street duct | **Possibly dark** |
+| Leeds depot | One notice, but both lines share the Mill Lane duct | **Possibly dark** |
 | Austin clinic | Two of three lines overlap for 2 hours | **Last path** |
 
 Later phases add to this data without changing the headline:
@@ -414,6 +415,10 @@ Later phases add to this data without changing the headline:
 | 11 | One change on Austin's Harbor line, planned for a safe night |
 
 **Done when:** on a clean site, load gives the headline from phase 1. Remove leaves nothing behind, and a site you typed in yourself is untouched. Loading again gives the same result.
+
+**Checked on a real site on 16 Dec**, next to a network that was already there (1 dark, 2 last-path hours). Loading took under a minute and gave 2 dark, 1 possibly dark and 7 last-path hours: exactly the demo's numbers on top. The Pune ticket shows the verdict and the move. Rovo read the free-text email correctly, and the headline stayed the same. The app may delete its own tickets: Remove took all nine, and the old network was unchanged. A second load gave the same numbers. The first try showed that the demo used names from our CSV examples, so it got its own.
+
+Jira assigned the demo tickets to a person on that site, so loading can notify people. Use a test project for the demo.
 
 ---
 
@@ -480,7 +485,7 @@ Later phases add to this data without changing the headline:
 - [ ] Levels come from the engine, using a new `circuitLevelsAt(portfolio, time)` in `src/core`. The diagram decides nothing.
 - [ ] Open it from a risk band, already set to that moment. It works with the keyboard, and has a text version for screen readers.
 
-**Done when:** Leeds during its window shows the Canal Street duct with one line down and the other "might be down". An hour after, everything is up.
+**Done when:** Leeds during its window shows the Mill Lane duct with one line down and the other "might be down". An hour after, everything is up.
 
 ---
 

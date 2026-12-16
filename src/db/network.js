@@ -55,7 +55,9 @@ export async function addItems(type, items, query = runQuery) {
   if (type === 'circuit') {
     await insertRows(query, 'circuit_parts', items.flatMap(({ id, dependsOn }) => linkRows(id, dependsOn)));
   }
-  await insertRows(query, table, items.map(toRow));
+  // Only the demo loader sets `demo`. The checks in src/core/network.js drop it from
+  // anything a browser sends.
+  await insertRows(query, table, items.map((item) => ({ ...toRow(item), demo: item.demo ? 1 : 0 })));
 }
 
 export async function updateItem(type, item, query = runQuery) {
@@ -92,6 +94,23 @@ export async function deleteItem(type, id, query = runQuery) {
   await query(`DELETE FROM ${TABLES[type].table} WHERE id = ?`, [id]);
   if (type === 'circuit') await query('DELETE FROM circuit_parts WHERE circuit_id = ?', [id]);
   if (type === 'part') await query('DELETE FROM circuit_parts WHERE part_id = ?', [id]);
+}
+
+// Deletes everything the demo loader added, also after a person edited it. Can be
+// repeated when it stops halfway.
+export async function deleteDemo(query = runQuery) {
+  for (const type of ['circuit', 'freeze', 'site', 'part']) {
+    const rows = await query(`SELECT id FROM ${TABLES[type].table} WHERE demo = 1`);
+    for (const { id } of rows) await deleteItem(type, id, query);
+  }
+}
+
+// The names of what deleteDemo() would delete, to show before a person agrees.
+export async function listDemo(query = runQuery) {
+  const names = async (column, table) =>
+    (await query(`SELECT ${column} AS name FROM ${table} WHERE demo = 1 ORDER BY ${column}`)).map(({ name }) => name);
+  const [sites, parts, freezes] = await Promise.all([names('name', 'sites'), names('name', 'parts'), names('reason', 'freezes')]);
+  return { sites, parts, freezes };
 }
 
 // `items` is what readNetworkCsv() accepted. Circuits go last because they point to

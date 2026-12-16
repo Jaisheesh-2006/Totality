@@ -49,6 +49,16 @@ export async function putNotice({ id, key, issueKey, needsReview, notice }, quer
 export const deleteWaiting = (id, query = runQuery) =>
   query('DELETE FROM notices WHERE id = ? AND needs_review = 1', [id]);
 
+// Forgets everything this ticket told us, before the ticket itself is deleted. The
+// notices go first: they lead to their history, so this can be repeated.
+export async function deleteByTicket(issueKey, query = runQuery) {
+  for (const { id } of await findByTicket(issueKey, query)) {
+    await query('DELETE FROM notices WHERE id = ?', [id]);
+    await query('DELETE FROM notice_history WHERE notice_id = ?', [id]);
+  }
+  await query('DELETE FROM notice_history WHERE issue_key = ?', [issueKey]);
+}
+
 const toChange = (row) => ({
   change: row.change_type,
   previous: row.old_status === null

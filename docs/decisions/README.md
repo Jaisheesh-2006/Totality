@@ -13,4 +13,5 @@ Why things are the way they are. One small file each. The rules for adding one a
 | "Your network" screen, CSV import, permissions | [Phase 2 is built in full](phase-2-scope.md) |
 | `src/db/schema.js` | [Each phase creates its own tables](tables-per-phase.md) |
 | Safe times, draft email | [Safe times warn about unreviewed notices](safe-times.md) |
+| Demo data | [Demo data is loaded by one job and removed by ticket](demo-data.md) |
 | Anything that saves or deletes | [A half-finished write may warn too much, never too little](safe-write-order.md) |

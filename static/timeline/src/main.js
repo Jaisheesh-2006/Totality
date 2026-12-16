@@ -243,7 +243,9 @@ async function load() {
     }
     if (portfolio.circuits.length === 0) {
       showMessage('Add your network first', `Totality needs your sites and circuits to find risks. ${
-        canEdit ? 'Add them' : 'Ask a Jira admin to add them'} in the "Your network" tab.`);
+        canEdit
+          ? 'Add them in the "Your network" tab, or load the demo data in the "Notices" tab'
+          : 'Ask a Jira admin to add them in the "Your network" tab'}.`);
       return;
     }
     saved = portfolio;

@@ -42,6 +42,9 @@ modules:
     - key: setup-consumer
       queue: setup-queue
       function: on-setup-queued
+    - key: demo-consumer
+      queue: demo-queue
+      function: on-demo-queued
   sql:
     - key: main
       engine: mysql
@@ -154,6 +157,9 @@ modules:
       handler: app-setup.queueSetup
     - key: on-setup-queued
       handler: app-setup.runSetup
+      timeoutSeconds: 300
+    - key: on-demo-queued
+      handler: app-setup.onDemoQueued
       timeoutSeconds: 300
     - key: on-change-gate
       handler: jira-events.changeGate
