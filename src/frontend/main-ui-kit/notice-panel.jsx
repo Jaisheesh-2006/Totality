@@ -8,7 +8,7 @@ import {
 import { explainRisk } from '../../core/explain-risk.js';
 import { isClosed } from '../../core/lifecycle.js';
 import { matchRefs } from '../../core/match-refs.js';
-import { IMPACT_LABELS, maintenanceName } from '../../core/outcome-text.js';
+import { IMPACT_LABELS, claimedChange, maintenanceName } from '../../core/outcome-text.js';
 import { findReached } from '../../core/redundancy.js';
 import { periodLabel } from '../../core/time.js';
 import { LEVEL_WORDS, liveStatus } from '../../core/timeline.js';
@@ -161,24 +161,27 @@ const Changes = ({ changes, notice, timeZone }) => {
 // What a person must decide about a notice that waits for them.
 const Todo = ({ item, isEditable, running, actions }) => {
   const { id, notice, canConfirm } = item;
+  const closes = isClosed(notice.status);
   const status = notice.status.toLowerCase();
   return (
     <SectionMessage
       appearance="warning"
-      title={canConfirm ? `Is ${maintenanceName(notice)} really ${status}?` : 'A person must check this notice'}
+      title={!canConfirm ? 'A person must check this notice'
+        : closes ? `Is ${maintenanceName(notice)} really ${status}?` : `Did ${maintenanceName(notice)} really change?`}
     >
       <Stack space="space.100">
         {canConfirm
-          ? <Text>{`The email says: "${notice.quotes.status}". Nothing has changed yet. Totality keeps warning about this maintenance until you confirm.`}</Text>
+          ? <Text>{`${closes ? `The email says: "${notice.quotes.status}".` : `The AI read that it ${claimedChange(notice)}. An offer is not a change.`
+          } Nothing has changed yet. Totality keeps warning about the saved times until you confirm.`}</Text>
           : <List type="unordered">{notice.problems.map((problem) => <ListItem key={problem}>{problem}</ListItem>)}</List>}
         {isEditable ? (
           // Not a ButtonGroup: that one does not wrap, and the panel is narrow next to Rovo.
           <Inline space="space.100" rowSpace="space.100" shouldWrap>
             {canConfirm && (
-              <LoadingButton appearance="primary" isLoading={running === 'confirmClosing'} isDisabled={running !== null} onClick={() => actions.confirm(id)}>Confirm</LoadingButton>
+              <LoadingButton appearance="primary" isLoading={running === 'confirmChange'} isDisabled={running !== null} onClick={() => actions.confirm(id)}>Confirm</LoadingButton>
             )}
             <Button appearance={canConfirm ? 'default' : 'primary'} isDisabled={running !== null} onClick={() => actions.edit(item)}>Correct this notice</Button>
-            <DismissButton label={canConfirm ? `It is not ${status}` : 'Not a notice'} running={running} onDismiss={() => actions.dismiss(id)} />
+            <DismissButton label={!canConfirm ? 'Not a notice' : closes ? `It is not ${status}` : 'It did not change'} running={running} onDismiss={() => actions.dismiss(id)} />
           </Inline>
         ) : <Text>You need permission to edit this ticket to decide.</Text>}
       </Stack>
@@ -186,7 +189,7 @@ const Todo = ({ item, isEditable, running, actions }) => {
   );
 };
 
-// `ticket` is what getTicket answered, with { now }. `actions` is { edit, confirm, dismiss }
+// `ticket` is what getTicket answered, with { now, isRovoOn }. `actions` is { edit, confirm, dismiss, checkReply }
 // and `running` the name of the resolver that is working, or null.
 export const NoticePanel = ({ item, ticket, running, actions }) => {
   const { portfolio, now, issueKey, canEdit, isNoticeProject } = ticket;
@@ -219,6 +222,13 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
         <Inline><Button isDisabled={running !== null} onClick={() => actions.edit(item)}>Correct this notice</Button></Inline>
       )}
       <Changes changes={changes} notice={notice} timeZone={timeZone} />
+      {!needsReview && canEdit && ticket.hasReply && ticket.isRovoOn && window?.start > now && (
+        <Stack space="space.100">
+          <Heading as="h3" size="small">{"The carrier's reply"}</Heading>
+          <Text>If the carrier offers other times, the Totality agent tests each one against all your sites.</Text>
+          <Inline><Button appearance="primary" isDisabled={running !== null} onClick={actions.checkReply}>{"Check the carrier's reply"}</Button></Inline>
+        </Stack>
+      )}
       {!needsReview && isAtRisk && window.start > now && (
         // The key empties it after a reload, because the old times may no longer be safe.
         <SafeTimes key={now} windowId={id} issueKey={item.issueKey} portfolio={portfolio} now={now} timeZone={verdict[0].site.timeZone} canEdit={canEdit && isCurrent} />

@@ -94,3 +94,25 @@ test('refuses a new time in a freeze of this site or of every site', () => {
   accepted(withFreeze('leeds'));
   accepted(withFreeze('pune', free + 4 * HOUR)); // only touches
 });
+
+test('a new end changes the length, and the whole new period is checked', () => {
+  const draft = (end, start = free, portfolio = demo()) => draftReschedule(portfolio, 'w2', start, now, end);
+  const end = free + HOUR;
+  const { ok, text } = draft(end);
+  assert.equal(ok, true);
+  for (const timeZone of ['UTC', 'Asia/Kolkata']) assert.ok(text.includes(periodLabel({ start: free, end }, timeZone)), text);
+  for (const wrong of [free, free - 1]) assert.equal(draft(wrong).ok, false);
+
+  // Other work two hours after the new start: only the longer period reaches it.
+  const busy = demo();
+  Object.assign(busy.windows.find((w) => w.id === 'w1'), { start: free + 2 * HOUR, end: free + 3 * HOUR });
+  assert.equal(draft(free + 2 * HOUR, free, busy).ok, true);
+  assert.equal(draft(free + 3 * HOUR, free, busy).ok, false);
+});
+
+test('the same start is allowed only with a different end', () => {
+  const portfolio = demo();
+  portfolio.windows = [w2];
+  assert.equal(draftReschedule(portfolio, 'w2', w2.start, now, w2.end - HOUR).ok, true);
+  assert.equal(draftReschedule(portfolio, 'w2', w2.start, now, w2.end).ok, false);
+});

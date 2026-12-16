@@ -1,13 +1,14 @@
 // What the Totality panel on a ticket can ask the backend to do. The ticket always comes
 // from Atlassian's context, never from the browser's request.
+import api from '@forge/api';
 import Resolver from '@forge/resolver';
-import { canConfirm, describeOutcome, maintenanceName } from '../core/outcome-text.js';
+import { canConfirm, claimedChange, describeOutcome, maintenanceName } from '../core/outcome-text.js';
 import { checkReview } from '../core/review.js';
 import { deleteWaiting, findByTicket, findWaiting, loadChanges } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
-import { addInternalComment, readTicket } from '../ingest/jira.js';
+import { addInternalComment, readLatestReply, readTicket } from '../ingest/jira.js';
 import { updateReviewLabel } from '../ingest/review-label.js';
 import { saveNotice } from '../ingest/save-notice.js';
 import { canEditTicket } from './permissions.js';
@@ -15,6 +16,12 @@ import { defineTimeline } from './timeline.js';
 
 const resolver = new Resolver();
 const refuse = (message, errors = {}) => ({ ok: false, message, errors });
+
+// Only decides whether to offer a button, so an error must not break the whole panel.
+const hasReply = (issueKey) => readLatestReply(issueKey, api.asUser()).then(Boolean, (error) => {
+  console.error(`Could not read the replies on ${issueKey}`, error);
+  return false;
+});
 
 const isConfirmable = ({ needsReview, notice }) => canConfirm({ needsReview, problems: notice.problems, notice });
 // A waiting notice has the id "<ticket>:<position>".
@@ -38,8 +45,8 @@ resolver.define('getTicket', async ({ context }) => {
     await queueSetup();
     return { ready: false };
   }
-  const [noticeProject, canEdit, portfolio, items] = await Promise.all([
-    getNoticeProject(), canEditTicket(issue.key), loadPortfolio(), findByTicket(issue.key),
+  const [noticeProject, canEdit, portfolio, items, isAnswered] = await Promise.all([
+    getNoticeProject(), canEditTicket(issue.key), loadPortfolio(), findByTicket(issue.key), hasReply(issue.key),
   ]);
   return {
     ready: true,
@@ -47,6 +54,7 @@ resolver.define('getTicket', async ({ context }) => {
     projectName: noticeProject?.name ?? null,
     isNoticeProject: noticeProject?.id === String(project.id),
     canEdit,
+    hasReply: isAnswered,
     portfolio,
     notices: await Promise.all(items.map(async (item) => ({
       id: item.id,
@@ -73,14 +81,13 @@ const loadNetwork = async () => {
   return { circuits, parts };
 };
 
-// The only place that can apply a cancellation read by AI
-// (docs/decisions/ai-cancellations.md).
-resolver.define('confirmClosing', change(async (issueKey, { id }) => {
-  const closing = (await findWaiting(issueKey)).find((item) => item.id === id && isConfirmable(item));
-  if (!closing) return refuse('There is nothing left to confirm. Somebody may have done it already.');
-  return saveDecision(issueKey, closing.notice, {
-    position: positionOf(closing),
-    receivedAt: closing.notice.receivedAt,
+// The only place that can apply a change read by AI (docs/decisions/ai-cancellations.md).
+resolver.define('confirmChange', change(async (issueKey, { id }) => {
+  const waiting = (await findWaiting(issueKey)).find((item) => item.id === id && isConfirmable(item));
+  if (!waiting) return refuse('There is nothing left to confirm. Somebody may have done it already.');
+  return saveDecision(issueKey, waiting.notice, {
+    position: positionOf(waiting),
+    receivedAt: waiting.notice.receivedAt,
     network: await loadNetwork(),
     prefix: 'Confirmed by a person.',
   });
@@ -117,7 +124,7 @@ resolver.define('dismissNotice', change(async (issueKey, { id }) => {
   if (item) await deleteWaiting(item.id);
   await updateReviewLabel(issueKey);
   const message = item && isConfirmable(item)
-    ? `A person decided that ${maintenanceName(item.notice)} is not ${item.notice.status.toLowerCase()}. Nothing has changed.`
+    ? `A person decided that the email does not say that ${maintenanceName(item.notice)} ${claimedChange(item.notice)}. Nothing has changed.`
     : 'A person decided that this is not a maintenance notice. Totality no longer waits for a review.';
   await addInternalComment(issueKey, [message]);
   return { ok: true, message };

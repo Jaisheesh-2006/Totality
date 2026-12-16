@@ -11,7 +11,7 @@ export const STATUSES = ['TENTATIVE', 'CONFIRMED', 'CANCELLED', 'IN-PROCESS', 'C
 
 // An action can have only 10 inputs, so a fact and the words that prove it arrive
 // together as "fact | exact words from the email".
-const splitFact = (value) => {
+export const splitFact = (value) => {
   const [fact, ...quote] = String(value ?? '').split('|');
   return { fact: fact.trim(), quote: quote.join('|').trim() };
 };
@@ -24,12 +24,15 @@ const CLEAR_SHORT_NAMES = new Set(['utc', 'gmt', 'uk', 'us', 'usa']);
 // Do these words name a place or UTC? "IST" is India, Ireland and Israel, and "local
 // time" is anywhere, so the AI can only have guessed the zone from them. Short words
 // never count, so a rare "Cuba time" goes to a person.
-const namesZone = (quote) => (quote.toLowerCase().match(/\p{L}+/gu) ?? [])
+export const namesZone = (quote) => (quote.toLowerCase().match(/\p{L}+/gu) ?? [])
   .some((word) => CLEAR_SHORT_NAMES.has(word) || (word.length > 4 && !FILLER.has(word)));
 
 const squash = (value) => String(value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-function toUtc(local, timeZone, label, problems) {
+// Are these words really in the text? Spaces and capitals do not matter.
+export const findQuote = (text, quote) => squash(quote) !== '' && squash(text).includes(squash(quote));
+
+export function toUtc(local, timeZone, label, problems) {
   const match = String(local ?? '').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::\d\d)?$/);
   if (!match) {
     problems.push(`${label} is not an exact date and time`);
@@ -53,8 +56,7 @@ function toUtc(local, timeZone, label, problems) {
 // Turn the AI's answer into a notice, listing everything a person must check.
 export function checkReading(email, reading) {
   const problems = [];
-  const source = squash(email);
-  const inEmail = (value) => squash(value) !== '' && source.includes(squash(value));
+  const inEmail = (value) => findQuote(email, value);
   const requireQuote = (value, label, list = problems) => {
     if (!inEmail(value)) list.push(`${label} could not be found in the email`);
   };

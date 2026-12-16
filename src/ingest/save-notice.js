@@ -45,11 +45,13 @@ export async function saveNotice(incoming, {
   if (change === 'conflict') problems.push('It does not agree with the saved notice');
   if (unsure) problems.push('Several saved notices have this maintenance reference');
   if (key?.length > MAX_KEY) problems.push('The carrier name or maintenance reference is too long');
-  // The words are in the email, but the AI may have misunderstood them.
-  const readByAi = received.source === 'ai' && isClosed(notice.status);
-  if (readByAi && !current) problems.push('No saved notice has this maintenance reference, so there is nothing to close');
+  // The words are in the email, but the AI may have misunderstood them: "we can offer
+  // Friday" is not a move. So a person confirms every change to what is saved.
+  const closedByAi = received.source === 'ai' && isClosed(notice.status);
+  const changedByAi = received.source === 'ai' && (closedByAi || Boolean(current));
+  if (closedByAi && !current) problems.push('No saved notice has this maintenance reference, so there is nothing to close');
 
-  if (problems.length > 0 || key === null || (readByAi && !confirmed)) {
+  if (problems.length > 0 || key === null || (changedByAi && !confirmed)) {
     // Saved as it was read, so that Confirm later compares it with what is saved then.
     await putNotice({ id: waitingId, key: null, issueKey, needsReview: true, notice: { ...received, problems } }, query);
     return { change, needsReview: true, problems, notice, previous };

@@ -1,17 +1,18 @@
 // Computes other times for one maintenance window that keep every site online.
 // The times come from the same engine that finds clashes; AI only writes the email.
+import { isClosed } from './lifecycle.js';
 import { localParts } from './time.js';
 import { findBlackouts, findReached, findRisks } from './redundancy.js';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
-const NOTICE_PERIOD = 7 * DAY; // A carrier needs time to plan the move.
+export const NOTICE_PERIOD = 7 * DAY; // A carrier needs time to plan the move.
 const SEARCH_PERIOD = 28 * DAY;
 
 const overlaps = (a, b) => a.start < b.end && b.start < a.end;
 
 // Is the whole period inside the allowed local hours, e.g. 22 → 6?
-function insideHours(start, end, hours) {
+export function insideHours(start, end, hours) {
   for (let t = start; t < end; t += 15 * MINUTE) {
     const { hour } = localParts(t, hours.timeZone);
     const ok =
@@ -21,6 +22,12 @@ function insideHours(start, end, hours) {
     if (!ok) return false;
   }
   return true;
+}
+
+// Why this maintenance cannot be moved any more, or null. Also for a window that is gone.
+export function whyNotMovable(window, now) {
+  if (!window || window.needsReview || isClosed(window.status)) return 'This maintenance is no longer planned.';
+  return window.start <= now ? 'This maintenance has already started.' : null;
 }
 
 // Would this window take a site down, or maybe down, if it moved to `slot`?

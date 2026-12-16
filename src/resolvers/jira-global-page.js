@@ -14,7 +14,7 @@ defineNotices(resolver);
 defineTimeline(resolver);
 defineDemo(resolver);
 
-const NAMES = ['sql', 'rovo', 'gate', 'page', 'mcp'];
+const NAMES = ['sql', 'gate', 'page'];
 
 resolver.define('getChecks', async () => {
   const results = await Promise.all(NAMES.map(getResult));

@@ -5,30 +5,25 @@ import { checkReading } from '../core/ai-notice.js';
 import { describeOutcome } from '../core/outcome-text.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject } from '../db/settings.js';
-import { isReady, queueSetup } from '../db/setup.js';
-import { addInternalComment, readTicket } from '../ingest/jira.js';
+import { addInternalComment, readLatestReply, readTicket } from '../ingest/jira.js';
 import { updateReviewLabel } from '../ingest/review-label.js';
 import { saveNotice } from '../ingest/save-notice.js';
 import { canEditTicket } from '../resolvers/permissions.js';
-
-const NO_TICKET = 'No ticket is open. Open one and ask again.';
-
-// Only trust the ticket Atlassian supplies, never one the AI typed.
-const openTicket = (payload) => payload.context?.jira?.issueKey ?? null;
+import { NO_TICKET, openTicket, whyNotReady } from './open-ticket.js';
 
 export async function getNoticeText(payload) {
   const issueKey = openTicket(payload);
   if (!issueKey) return { ticket: null, note: NO_TICKET };
-  const { text } = await readTicket(issueKey, api.asUser());
-  return { ticket: issueKey, text };
+  const [{ text }, reply] = await Promise.all([readTicket(issueKey, api.asUser()), readLatestReply(issueKey, api.asUser())]);
+  // The date lets the agent work out "Friday" or "tomorrow" in the reply.
+  const latestReply = reply && { ...reply, at: new Date(reply.at).toUTCString() };
+  return { ticket: issueKey, text, latestReply };
 }
 
 // Why this ticket cannot be read now, or null.
 async function refusal(issueKey, projectId) {
-  if (!(await isReady())) {
-    await queueSetup();
-    return 'Totality is still setting up. Try again in a minute.';
-  }
+  const note = await whyNotReady();
+  if (note) return note;
   const project = await getNoticeProject();
   if (!project) return 'A Jira admin must first choose the project for notices, on the Totality page under Notices.';
   if (project.id !== projectId) return `Totality only reads notices in the project ${project.name}.`;

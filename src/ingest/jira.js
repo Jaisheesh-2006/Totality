@@ -30,6 +30,16 @@ export async function readTicket(issueKey, as = api.asApp()) {
   };
 }
 
+// The newest comment that the carrier can see, or null: { author, at, text }. Our own drafts
+// are internal and contain times, so they must never be read as an offer from the carrier.
+export async function readLatestReply(issueKey, as) {
+  const { comments } = await getJson(
+    await as.requestJira(route`/rest/api/3/issue/${issueKey}/comment?orderBy=-created&maxResults=50`),
+  );
+  const reply = comments.find(({ jsdPublic }) => jsdPublic === true);
+  return reply ? { author: reply.author?.displayName ?? null, at: Date.parse(reply.created), text: adfToText(reply.body) } : null;
+}
+
 // The contents of the calendar files on a ticket.
 export const readIcsFiles = (attachments) => Promise.all(
   attachments
@@ -41,17 +51,25 @@ export const readIcsFiles = (attachments) => Promise.all(
     }),
 );
 
-// The carrier is the customer of an emailed ticket, and would get a public comment by
-// email. The property makes it internal.
-export async function addInternalComment(issueKey, lines) {
-  const comment = await getJson(await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, post({
+const addComment = async (issueKey, lines, extra = {}) =>
+  getJson(await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, post({
     body: {
       type: 'doc',
       version: 1,
       content: lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
     },
-    properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+    ...extra,
   })));
+
+// Customers of the ticket can see it. Only the demo loader uses this, on its own tickets.
+export const addPublicComment = (issueKey, lines) => addComment(issueKey, lines);
+
+// The carrier is the customer of an emailed ticket, and would get a public comment by
+// email. The property makes it internal.
+export async function addInternalComment(issueKey, lines) {
+  const comment = await addComment(issueKey, lines, {
+    properties: [{ key: 'sd.public.comment', value: { internal: true } }],
+  });
   if (comment.jsdPublic !== false) console.error(`The comment on ${issueKey} may be visible to customers`);
 }
 

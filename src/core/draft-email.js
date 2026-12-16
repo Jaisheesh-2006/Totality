@@ -1,21 +1,22 @@
 // Writes the email that asks a carrier to move its work. It is a fixed template, so the
 // times and references are always the computed ones. A person sends it.
-import { isClosed } from './lifecycle.js';
 import { findReached } from './redundancy.js';
-import { causesBlackout, freezesFor, hitsFreeze } from './safe-window.js';
+import { causesBlackout, freezesFor, hitsFreeze, whyNotMovable } from './safe-window.js';
 import { periodLabel } from './time.js';
 
 const refuse = (message) => ({ ok: false, message });
 
-// Returns { ok: true, text }, or { ok: false, message } when this time makes no sense.
-export function draftReschedule({ sites, parts, circuits, windows, freezes }, windowId, start, now) {
+// Returns { ok: true, text }, or { ok: false, message } when this time makes no sense. Without
+// an `end`, the work keeps its length.
+export function draftReschedule({ sites, parts, circuits, windows, freezes }, windowId, start, now, end = null) {
   const window = windows.find(({ id }) => id === windowId);
-  if (!window || window.needsReview || isClosed(window.status)) return refuse('This maintenance is no longer planned.');
-  if (window.start <= now) return refuse('This maintenance has already started.');
+  const refusal = whyNotMovable(window, now);
+  if (refusal) return refuse(refusal);
   if (!Number.isFinite(start) || start <= now) return refuse('Choose a time in the future.');
-  if (start === window.start) return refuse('Choose another time first.');
+  const slot = { start, end: end ?? start + window.end - window.start };
+  if (slot.start === window.start && slot.end === window.end) return refuse('Choose another time first.');
+  if (!(slot.end > start)) return refuse('The end must be after the start.');
 
-  const slot = { start, end: start + window.end - window.start };
   const reached = findReached(window, circuits);
   const siteIds = new Set(reached.map(({ circuit }) => circuit.siteId));
   if (causesBlackout(circuits, windows, windowId, slot)) return refuse('A site could still go dark at this time.');

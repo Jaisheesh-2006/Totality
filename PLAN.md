@@ -19,7 +19,7 @@ A Forge app for Jira Service Management (JSM). It warns a network team before ca
 | [4. Timeline](#phase-4-timeline) | The main screen works on real data, with dragging and safe times |
 | [5. Ticket panel](#phase-5-ticket-panel) | The warning shows on the ticket, and people can fix a bad reading |
 | [6. Demo data](#phase-6-demo-data) | One click loads the story, one click removes it |
-| [7. Rovo agent and MCP](#phase-7-rovo-agent-and-mcp) | The agent and outside AI tools give the same numbers |
+| [7. The agent that answers the carrier](#phase-7-the-agent-that-answers-the-carrier) | The agent tests every time a carrier offers, and drafts the answer |
 | [8. Incidents](#phase-8-incidents) | A new incident points to the maintenance that likely caused it |
 | [9. Hidden shared parts](#phase-9-hidden-shared-parts) | The app finds shared cables nobody told it about |
 | [10. Site diagram](#phase-10-site-diagram) | A picture that shows why a site goes dark |
@@ -58,7 +58,7 @@ A site buys internet from two carriers so that one can fail. It still goes offli
 
 - It knows which circuits **share a part**, so one carrier's notice can warn about another carrier's line.
 - It **finds shared parts nobody told it about**, from past events, and asks a person to confirm.
-- It **computes safe times** to move the work to.
+- It **computes safe times** to move the work to, and tests the times a carrier offers instead.
 - It lives **in the ticket**, where the notice already arrives.
 
 Do not claim "first" or "only". Nautobot already ships a job that finds overlapping maintenance at a location, and open-source tools already read carrier notices. On Devpost (searched 15 Dec), the closest entries are:
@@ -104,6 +104,7 @@ A level always has an icon and a word as well as a colour.
 - Free text is read by our Rovo agent, when a person presses **Read this notice**. Rovo is paid from the site's own allowance. We do not use Forge LLM: it has no free amount, and an unpaid bill would block the app during judging.
 - **AI copies facts and quotes the words it used. Code decides.** AI never works out a risk or picks a time.
 - Anything unclear goes into `problems`, and a person reviews it.
+- A change that the AI reads to a saved maintenance waits for a person's **Confirm**. An offer is not a plan.
 - A notice with problems never changes a colour and never overwrites a saved notice. It marks its sites *Unknown*.
 
 ### Working rules
@@ -170,7 +171,7 @@ Each part does the job it was made for.
 | JSM change management | Planned start and end of internal work | 11 |
 | `jira:workflowValidator` (preview) | Stops an unsafe change | 11 |
 | `scheduledTrigger` | Hourly and daily jobs (we use 2 of the 5 allowed) | 2, 8, 9 |
-| `rovo:agent`, `action`, `rovo:skill` (preview) | Reads free-text notices, and answers questions from the open ticket | 3, 7 |
+| `rovo:agent`, `action`, `rovo:skill` (preview) | Reads free-text notices, tests the times a carrier offers, and answers questions about risk | 3, 7 |
 | `rovo:mcp` (preview) | The same answers in outside AI tools | 7 |
 | Confluence (optional) | Runbook page | 12 |
 
@@ -181,10 +182,10 @@ Each part does the job it was made for.
 
 ## Where the code stands (16 Dec)
 
-| Done and tested (349 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (399 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 6 to 12, apart from the pieces on the left |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 5 platform checks `src/checks/` | |
+| Standard notice reader `src/core/maintnote.js` | | Phases 8 to 12, apart from the pieces on the left |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
@@ -193,6 +194,7 @@ Each part does the job it was made for.
 | Taking in notices `src/ingest/`, `src/rovo/`, Notices tab, Confirm | | |
 | Timeline `static/timeline/`, `src/core/timeline.js` | | |
 | Ticket panel `src/frontend/main-ui-kit/notice-panel.jsx`, `src/core/verdict.js`, `review.js` | | |
+| Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/`, not yet tried live | | |
 
 ---
 
@@ -424,27 +426,44 @@ Jira assigned the demo tickets to a person on that site, so loading can notify p
 
 ---
 
-## Phase 7: Rovo agent and MCP
+## Phase 7: The agent that answers the carrier
 
-**Goal:** the same answers in chat. This is our main bonus entry.
+**Goal:** the carrier replies in messy English, and Totality answers with proof. This is our main bonus entry.
 
-- [ ] Four read-only actions in `src/rovo/`, each calling the engine. `read-notice` from phase 3 stays the only action that saves anything:
+A chat that only repeats the timeline adds nothing, so the agent has one job that needs language. **The AI finds the offers and words the answer. Code checks every quote, tests every time and picks the best one.**
+
+What the [official rules](https://codegeist2026.devpost.com/rules) say (read 16 Dec):
+
+- *Best Agents* has no criteria of its own. It goes to the 6 eligible entries with the highest overall scores on the five normal criteria. So the agent must lift the whole product.
+- It accepts `rovo:agent`, or "reusable `rovo:skill` and `rovo:action` modules that other agents can invoke". We ship both.
+- Judges' sites have Rovo turned on.
+
+Five actions, the most that Atlassian advises for one agent:
 
 | Action | Question |
 |---|---|
-| `check-site-risk` | "Which sites go dark next week?" |
-| `explain-ticket` | "Is this safe?" (uses the open ticket, or a site and time) |
-| `find-safe-times` | "When could this move to?" |
-| `draft-reschedule` | "Write the email." Returns the phase 4 template. Rovo may reword it, but not its times or references |
+| `get-notice-text` | What does the ticket say, and what is the newest public reply? |
+| `read-notice` | "Read this notice." The only action that saves a notice |
+| `check-risk` | "Which sites go dark next week?" "Is this safe?" |
+| `check-times` | "Check the carrier's reply." Tests each offered time. Without one that fits, it returns computed times |
+| `save-draft` | "Save the reply." One tested time becomes a draft, as an internal comment. Rovo asks the person first |
 
-- [ ] Each action's function key is `on-<action key>`. Replace `check-ticket-link`.
-- [ ] Use the ticket Atlassian supplies in the context, not one the AI typed. Read it as the user, so nobody learns about a ticket they cannot open.
-- [ ] Prompt: always call an action, repeat only numbers it returned, give the time zone, and say so when something needs review.
-- [ ] **One `SKILL.md`, used twice:** as a `rovo:skill` for our agent, and in the public repository for outside agents.
-- [ ] **MCP:** a `rovo:mcp` module that lists the same four actions. Outside access is off by default, so the setup steps must tell the site admin where to turn it on.
-- [ ] **Ten-question test** on the demo data, including one with no clash, one about an unknown site, and one that asks it to change something.
+- [x] **A person confirms every change the AI reads** to a saved maintenance, not only cancellations ([why](docs/decisions/ai-cancellations.md)). Before, "we can offer Friday" could move the saved window and hide the real outage.
+- [x] **`checkOffers()`** in `src/core/offers.js`. An unclear offer becomes a question to the carrier, never a guess ([why](docs/decisions/carrier-replies.md)).
+- [x] **`check-risk`** uses the timeline's own function, so its numbers match. An unknown site gets the list of real names.
+- [x] The ticket comes from Atlassian's context and is read as the user. The reply is read again in code, so quotes are checked against what the carrier really wrote.
+- [x] **`skills/carrier-reply/SKILL.md`** holds the steps for a reply, as a `rovo:skill`. The agent prompt keeps only the rules for every chat.
+- [x] **Check the carrier's reply** button in the ticket panel, when there is a public reply.
+- [x] **Demo data:** the carrier replies on the CHG-55120 ticket with three times: one dark, one in the sales freeze, one that fits.
+- [x] **MCP:** `rovo:mcp` offers `check-risk`, the only action that needs no open ticket. Outside access is off by default. If the tools stay blocked, the admin turns them on while the app is connected to Jira only, and connects Confluence afterwards ([known bug](https://community.developer.atlassian.com/t/103670)).
+- [ ] **Try it live:** the skill is picked up, the confirmation appears before `save-draft`, internal comments are never read as a reply, and the agent runs from the **Agents** menu on a ticket. Totality is in that menu on our site (16 Dec), although the docs do not promise it.
+- [ ] **Score it:** the 15 cases in [docs/agent-test.md](docs/agent-test.md), by hand in Rovo. Publish the first score too.
 
-**Done when:** all ten answers match the timeline, and an outside MCP tool gives the same answer to "Which sites go dark next week?"
+Version 1 does not read the carrier's final "confirmed" from a comment. A person uses **Correct this notice**.
+
+**Done when:** no unsafe time is ever called safe, at least 13 of the 15 cases are right, the numbers match the timeline, and an outside MCP tool gives the same answer to "Which sites go dark next week?"
+
+**If offers are not read reliably by the end of 17 Dec:** ship `check-times` with computed times only.
 
 ---
 
@@ -542,7 +561,7 @@ Jira assigned the demo tickets to a person on that site, so loading can notify p
 6. Paste a reschedule, then a cancellation. The window moves, then clears.
 7. Paste an unclear notice. It asks for review, and correcting it works. Then press **Read this notice** on the free-text demo ticket. It is saved, with the words it came from.
 8. **Your own data:** add a site and two circuits, and paste two overlapping notices. The site turns dark.
-9. Ask the agent "Which sites go dark next week?" It matches the timeline.
+9. On the demo ticket for CHG-55120, press **Check the carrier's reply**. Only the third time fits. Save the draft. Then ask "Which sites go dark next week?" It matches the timeline.
 10. Repeat steps 2–4 in dark mode, and with the keyboard only.
 11. Open the Austin incident. It links to the notice.
 12. Confirm the Austin suggestion. The headline goes from 5 to 7 last-path hours.
@@ -569,11 +588,11 @@ The five criteria count equally: technology, design, impact, idea, presentation.
 | 0:15 | A standard carrier email becomes a ticket, and the panel says **Dark** by itself. A free-text one is read by Rovo with one click, and shows the words it read |
 | 0:50 | Timeline: the headline, then why Pune goes dark |
 | 1:20 | Leeds: one notice, two lines, one shared duct, shown on the diagram |
-| 1:50 | Drag until the red clears. Safe times. Draft email |
+| 1:50 | **The agent.** The carrier replies with three other times. One click: the first is dark, the second is in the sales freeze, the third fits. Save the draft, then drag the bar to that time: the red is gone |
 | 2:25 | The app finds a shared part at Austin that nobody told it about |
 | 2:55 | Jira blocks an internal change that would take Austin dark |
 | 3:15 | An incident arrives with its likely cause. One click writes the runbook |
-| 3:35 | Rovo: "Which sites go dark next week?" The numbers match, and match again through MCP |
+| 3:35 | Type a new carrier reply with "IST" in it. The agent asks which zone instead of guessing. The same numbers through MCP |
 | 4:00 | Your own data: a new site, two pasted notices, dark |
 | 4:20 | Why trust it: AI only copies and quotes, code decides, the accuracy score, nothing leaves Atlassian |
 | 4:40 | The engineer's quote. "See totality coming." |
@@ -585,7 +604,7 @@ The five criteria count equally: technology, design, impact, idea, presentation.
   3. Read the headline, and click the red band on Pune.
   4. Drag CHG-55120 until the red on Pune clears.
   5. Open the free-text demo ticket and press **Read this notice**.
-  6. Ask the Totality agent "Which sites go dark next week?"
+  6. Open the demo ticket for CHG-55120, press **Check the carrier's reply**, and save the draft. Then add your own public reply with other times and press it again.
   7. Add your own site and paste two notices.
 - [ ] **Setup steps** for everything optional: the email channel, choosing the project the app reads, turning on Rovo, adding the change rule, connecting Confluence, allowing outside MCP tools.
 - [ ] Search Devpost for rivals once more, and correct our claims if needed.
@@ -608,7 +627,7 @@ The five criteria count equally: technology, design, impact, idea, presentation.
 | 7 | Ticket panel | 5 |
 | 8 | Timeline | 4 |
 | 9 | What-if, safe times, draft email | 4 |
-| 10 | Rovo agent with four actions | 7 |
+| 10 | Rovo agent with five actions and a skill | 7 |
 | 11 | Site diagram with time slider | 10 |
 | 12 | Hidden shared parts | 9 |
 | 13 | JSM changes and blocking | 11 |

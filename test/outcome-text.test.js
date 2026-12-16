@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canConfirm, describeOutcome } from '../src/core/outcome-text.js';
+import { canConfirm, claimedChange, describeOutcome } from '../src/core/outcome-text.js';
 
 const notice = {
   provider: 'Northwind Fiber', maintenanceId: 'MX-1234', circuitRefs: ['NW-LEE-014', 'NW-PUN-001'],
@@ -13,6 +13,7 @@ const NOTHING = { ...NO_FACTS, provider: null, maintenanceId: null };
 const STATUS = { cancelled: 'CANCELLED', completed: 'COMPLETED', started: 'IN-PROCESS' };
 const SAVED = ['new', 'updated', 'started', 'rescheduled', 'cancelled', 'completed', 'corrected'];
 const CLOSED = ['CANCELLED', 'COMPLETED'];
+const OPEN = ['TENTATIVE', 'CONFIRMED', 'IN-PROCESS'];
 
 const outcome = (change, noticeChanges = {}, rest = {}) => ({
   change, needsReview: false, problems: [],
@@ -29,12 +30,13 @@ const says = (result, ...patterns) => {
 const possible = () => {
   const list = SAVED.map((change) => outcome(change));
   for (const change of ['new', 'duplicate', 'out-of-date']) {
-    for (const status of ['TENTATIVE', 'CONFIRMED', 'IN-PROCESS', ...CLOSED]) list.push(outcome(change, { status }));
+    for (const status of [...OPEN, ...CLOSED]) list.push(outcome(change, { status }));
     for (const status of CLOSED) list.push(outcome(change, { ...NO_FACTS, status }));
   }
   for (const change of ['cancelled', 'completed']) {
     for (const facts of [{}, NO_FACTS]) list.push(outcome(change, facts, { needsReview: true }));
   }
+  for (const change of ['rescheduled', 'updated', 'started']) list.push(outcome(change, {}, { needsReview: true }));
   for (const change of [...SAVED, 'conflict']) {
     for (const missing of [{}, NO_FACTS, NOTHING, { provider: null }, { maintenanceId: null }, { start: null }, { end: null }]) {
       for (const before of [previous, null]) {
@@ -46,11 +48,11 @@ const possible = () => {
   return list;
 };
 
-test('only a closing notice with nothing in doubt can be confirmed', () => {
-  for (const status of ['TENTATIVE', 'CONFIRMED', 'IN-PROCESS', ...CLOSED]) {
+test('whatever waits with nothing in doubt can be confirmed', () => {
+  for (const status of [...OPEN, ...CLOSED]) {
     for (const needsReview of [true, false]) {
       for (const problems of [[], ['Unknown circuit']]) {
-        const expected = needsReview && problems.length === 0 && CLOSED.includes(status);
+        const expected = needsReview && problems.length === 0;
         const result = outcome('cancelled', { status }, { needsReview, problems });
         assert.equal(canConfirm(result), expected, `${status} ${needsReview} ${problems}`);
       }
@@ -111,6 +113,29 @@ test('a review lists every problem and asks for a person', () => {
         /No time zone was given/, /XX-404 is not in your network/, /person/i, /check/i,
       );
     }
+  }
+});
+
+test('the claimed change is a short phrase without a full stop', () => {
+  for (const facts of [{}, NO_FACTS]) {
+    assert.equal(claimedChange({ ...notice, ...facts, status: 'CANCELLED' }), 'is cancelled');
+    assert.equal(claimedChange({ ...notice, ...facts, status: 'COMPLETED' }), 'is completed');
+  }
+  for (const status of OPEN) {
+    const text = claimedChange({ ...notice, status });
+    assert.match(text, status === 'IN-PROCESS' ? /^has started: .*[^.\s]$/s : /^has changed: .*[^.\s]$/s);
+    for (const fact of [/NW-LEE-014/, /NW-PUN-001/, /15 Dec 2026, 01:00/, /04:00/, /UTC/]) assert.match(text, fact);
+  }
+});
+
+test('a change waiting for Confirm says what the email claims, not that it happened', () => {
+  for (const change of ['rescheduled', 'updated', 'started']) {
+    const result = outcome(change, {}, { needsReview: true });
+    says(
+      result, /email/i, /seems/i, /NW-LEE-014.*NW-PUN-001/s, /15 Dec 2026, 01:00/, /04:00/, /UTC/,
+      /nothing (has |was )?changed/i, /\bConfirm\b/,
+    );
+    assert.doesNotMatch(describeOutcome(result), /\b(moved|rescheduled)\b/i);
   }
 });
 

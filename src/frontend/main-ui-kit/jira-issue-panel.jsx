@@ -85,10 +85,10 @@ const App = () => {
   };
 
   // Opens the Rovo chat with our agent and the request already filled in.
-  const read = async () => {
+  const ask = async (prompt, text) => {
     try {
-      await rovo.open({ type: 'forge', agentName: 'Totality', agentKey: 'totality-agent', prompt: 'Read this notice' });
-      setMessage({ appearance: 'information', text: 'The agent reads the notice in the Rovo chat. When it is done, press Reload.' });
+      await rovo.open({ type: 'forge', agentName: 'Totality', agentKey: 'totality-agent', prompt });
+      setMessage({ appearance: 'information', text });
     } catch (error) {
       setMessage({ appearance: 'error', text: `Could not open Rovo: ${errorMessage(error)}` });
     }
@@ -109,9 +109,10 @@ const App = () => {
   };
 
   const actions = {
-    read,
+    read: () => ask('Read this notice', 'The agent reads the notice in the Rovo chat. When it is done, press Reload.'),
+    checkReply: () => ask("Check the carrier's reply", 'The agent tests every time the carrier offers, in the Rovo chat. Nothing changes until you decide.'),
     edit,
-    confirm: (id) => run('confirmClosing', { id }),
+    confirm: (id) => run('confirmChange', { id }),
     dismiss: (id) => run('dismissNotice', { id }),
   };
 

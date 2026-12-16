@@ -45,9 +45,3 @@ export async function changeGate({ issue }) {
     return { result: true };
   }
 }
-
-// Offered only through MCP, so a saved result proves that an outside tool called us.
-export async function checkConnection() {
-  await saveResult('mcp', { pass: true, detail: 'An outside AI tool called the app.' });
-  return { connected: true };
-}

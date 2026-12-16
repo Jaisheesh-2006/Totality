@@ -45,14 +45,18 @@ const SENTENCES = {
   'out-of-date': (notice) => `Totality already has newer information about ${maintenanceName(notice)}. Nothing changed.`,
 };
 
-// A cancellation or completion that the AI read, with nothing else in doubt.
-export const canConfirm = ({ needsReview, problems, notice }) =>
-  needsReview && problems.length === 0 && isClosed(notice.status);
+// A change that the AI read, with nothing in doubt except whether the email means it.
+export const canConfirm = ({ needsReview, problems }) => needsReview && problems.length === 0;
+
+// What such a change would do, e.g. "is cancelled". The panel and the comment both use it.
+export const claimedChange = (notice) => (isClosed(notice.status)
+  ? `is ${notice.status.toLowerCase()}`
+  : `has ${notice.status === 'IN-PROCESS' ? 'started' : 'changed'}: ${facts(notice).replace(/\.$/, '')}`);
 
 export function describeOutcome(outcome) {
   const { change, needsReview, problems, notice, previous } = outcome;
   if (canConfirm(outcome)) {
-    return `The email seems to say that ${maintenanceName(notice)} is ${notice.status.toLowerCase()}. ` +
+    return `The email seems to say that ${maintenanceName(notice)} ${claimedChange(notice)}. ` +
       'Nothing has changed yet: check the email, reload this ticket, then press Confirm in the Totality panel.';
   }
   if (needsReview) return `A person must check ${maintenanceName(notice)} before Totality can use it: ${problems.join('; ')}.`;

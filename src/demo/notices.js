@@ -3,7 +3,8 @@
 // with the same maintenance, plus one cancelled notice and one email nobody has read.
 import { demoPortfolio } from './portfolio.js';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 // 2026-12-18T19:00:00.000Z → 20261218T190000Z
 const stamp = (time) => new Date(time).toISOString().replace(/[-:]|\.\d+/g, '');
@@ -47,6 +48,30 @@ ${provider} will replace a power supply in our Austin exchange.
 Your service will be fully down for the whole of the window.
 
 ${provider}, Operations Centre`;
+
+// "Thursday 24 December at 1:30 am", in India, where the clocks never change.
+const puneNight = (time) => {
+  const local = (options) => new Date(time).toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', ...options });
+  const clock = local({ hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${local({ weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')} at ${clock}`;
+};
+
+// The ticket in demoNotices() that the carrier replies to: the one that takes Pune offline.
+export const REPLY_TO = 2;
+
+// What the carrier offers instead, as lines of a comment. The first time still clashes with
+// the other carrier, the second is inside the sales freeze, and the third one works.
+export function demoReply(now) {
+  const { windows: [first, second], freezes: [freeze] } = demoPortfolio(now);
+  const offers = [first.end - HOUR, freeze.start + 17.5 * HOUR, freeze.end + 17.5 * HOUR];
+  return [
+    'Hello,',
+    `We cannot do ${second.maintenanceId} at the time you asked for. Our crew could start at one of these times instead:`,
+    ...offers.map(puneNight),
+    'All times are India time. The work still takes 4 hours. Which one suits you?',
+    `${second.provider}, Operations Centre`,
+  ];
+}
 
 // Returns the texts in the order in which they must be read.
 export function demoNotices(now) {

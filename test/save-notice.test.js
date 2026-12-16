@@ -86,18 +86,20 @@ const applied = (change, previous = PREVIOUS) => ({ change, previous, needsRevie
 // --- Saving and following ---
 
 test('a clear new notice is saved as one window', async () => {
-  const query = await setUp();
-  const result = await save(query, { ...FIRST, circuitRefs: ['nw-lee-014', 'DUCT-7'] });
-  assert.deepEqual(answer(result), applied('new', null));
-  assert.equal(result.notice.maintenanceId, 'MX-1');
-  const [window, ...others] = await windows(query);
-  assert.deepEqual(others, []);
-  assert.deepEqual(window, {
-    id: window.id, provider: 'Northwind Fiber', maintenanceId: 'MX-1', circuitIds: ['c1'], partIds: ['p1'],
-    start: FIRST.start, end: FIRST.end, impact: 'OUTAGE', status: 'CONFIRMED', issueKey: 'NET-1', needsReview: false,
-  });
-  assert.deepEqual(Object.keys(window).sort(), Object.keys(demoPortfolio(Date.now()).windows[0]).sort());
-  assert.deepEqual(await findWaiting('NET-1', query), []);
+  for (const source of [{}, AI]) {
+    const query = await setUp();
+    const result = await save(query, { ...FIRST, ...source, circuitRefs: ['nw-lee-014', 'DUCT-7'] });
+    assert.deepEqual(answer(result), applied('new', null));
+    assert.equal(result.notice.maintenanceId, 'MX-1');
+    const [window, ...others] = await windows(query);
+    assert.deepEqual(others, []);
+    assert.deepEqual(window, {
+      id: window.id, provider: 'Northwind Fiber', maintenanceId: 'MX-1', circuitIds: ['c1'], partIds: ['p1'],
+      start: FIRST.start, end: FIRST.end, impact: 'OUTAGE', status: 'CONFIRMED', issueKey: 'NET-1', needsReview: false,
+    });
+    assert.deepEqual(Object.keys(window).sort(), Object.keys(demoPortfolio(Date.now()).windows[0]).sort());
+    assert.deepEqual(await findWaiting('NET-1', query), []);
+  }
 });
 
 for (const [name, changes, expected, windowChanges] of [
@@ -110,18 +112,19 @@ for (const [name, changes, expected, windowChanges] of [
   ['a completion', { status: 'COMPLETED' }, 'completed', { status: 'COMPLETED' }],
   ['a cancellation without facts', { ...NO_FACTS, status: 'CANCELLED' }, 'cancelled', { status: 'CANCELLED' }],
   ['a completion without facts', { ...NO_FACTS, status: 'COMPLETED' }, 'completed', { status: 'COMPLETED' }],
-  ['new times read by AI', { ...AI, ...MOVED }, 'rescheduled', MOVED],
-  ['a new impact read by AI', { ...AI, impact: 'DEGRADED' }, 'updated', { impact: 'DEGRADED' }],
 ]) {
-  test(`a newer notice changes the one saved window: ${name}`, async () => {
-    const query = await setUp([FIRST]);
-    const [old] = await windows(query);
-    assert.deepEqual(answer(await save(query, next(changes), { issueKey: 'NET-2' })), applied(expected));
-    const now = await windows(query);
-    assert.equal(now.length, 1);
-    // Which ticket and which spelling of the carrier the window keeps is not described, so they are not compared.
-    const { issueKey, provider } = now[0];
-    assert.deepEqual(now[0], { ...old, ...windowChanges, issueKey, provider });
+  test(`a newer standard notice changes the one saved window at once: ${name}`, async () => {
+    for (const source of [{}, AI]) {
+      const query = await setUp([{ ...FIRST, ...source }]);
+      const [old] = await windows(query);
+      assert.deepEqual(answer(await save(query, next(changes), { issueKey: 'NET-2' })), applied(expected));
+      const now = await windows(query);
+      assert.equal(now.length, 1);
+      // Which ticket and which spelling of the carrier the window keeps is not described, so they are not compared.
+      const { issueKey, provider } = now[0];
+      assert.deepEqual(now[0], { ...old, ...windowChanges, issueKey, provider });
+      assert.deepEqual(await findWaiting('NET-2', query), []);
+    }
   });
 }
 
@@ -134,6 +137,8 @@ for (const [name, saved, incoming, expected, needsReview = false] of [
   ['AI, same facts', {}, AI, 'duplicate'],
   ['AI, other facts, earlier', {}, { ...AI, ...MOVED, receivedAt: 50 }, 'out-of-date'],
   ['AI, other facts, same moment', {}, { ...AI, ...MOVED, receivedAt: 100 }, 'out-of-date'],
+  ['AI cancels, earlier', {}, { ...AI_CANCELS, receivedAt: 50 }, 'out-of-date'],
+  ['AI cancels what is cancelled', { status: 'CANCELLED' }, AI_CANCELS, 'duplicate'],
   ['AI saved, standard earlier', AI, { ...MOVED, receivedAt: 50 }, 'out-of-date'],
   ['cancels only one circuit', {}, { status: 'CANCELLED', circuitRefs: ['NW-LEE-014'] }, 'conflict', true],
   ['completes only one circuit', {}, { status: 'COMPLETED', circuitRefs: ['BP-LEE-220'] }, 'conflict', true],
@@ -236,7 +241,35 @@ test('reading the same ticket again replaces the waiting notice', async () => {
   assert.equal(after.length, 3);
 });
 
-// --- A person confirms a cancellation read by AI ---
+// --- A person confirms a change read by AI ---
+
+for (const [name, changes, expected, windowChanges] of [
+  ['new times', MOVED, 'rescheduled', MOVED],
+  ['a new impact', { impact: 'DEGRADED' }, 'updated', { impact: 'DEGRADED' }],
+  ['one circuit fewer', { circuitRefs: ['NW-LEE-014'] }, 'updated', { circuitIds: ['c1'] }],
+  ['a start', { status: 'IN-PROCESS' }, 'started', { status: 'IN-PROCESS' }],
+]) {
+  test(`a change read by AI waits next to the old window until a person confirms it: ${name}`, async () => {
+    for (const source of [{}, AI]) {
+      const query = await setUp([{ ...FIRST, ...source }]);
+      const before = await windows(query);
+      const asked = await save(query, next({ ...AI, ...changes }));
+      assert.deepEqual([asked.needsReview, asked.problems, canConfirm(asked)], [true, [], true]);
+      const during = await windows(query);
+      assert.deepEqual(accepted(during), before);
+      const [waiting, ...others] = inReview(during);
+      assert.deepEqual(others, []);
+      const { id, issueKey } = waiting;
+      assert.deepEqual(waiting, { ...before[0], ...windowChanges, id, issueKey, needsReview: true });
+      assert.equal((await findWaiting('NET-1', query)).length, 1);
+
+      assert.deepEqual(answer(await confirm(query)), applied(expected));
+      const after = await windows(query);
+      assert.deepEqual(after, [{ ...before[0], ...windowChanges, issueKey: after[0]?.issueKey }]);
+      assert.deepEqual(await findWaiting('NET-1', query), []);
+    }
+  });
+}
 
 test('an AI cancellation changes nothing until a person confirms it', async () => {
   const { circuitRefs, start, end, impact } = FIRST;
@@ -258,13 +291,16 @@ test('an AI cancellation changes nothing until a person confirms it', async () =
 });
 
 test('a confirmation that comes after newer news changes nothing', async () => {
-  const query = await setUp([FIRST]);
-  await save(query, next(AI_CANCELS));
-  await save(query, next({ ...MOVED, receivedAt: 300 }), { issueKey: 'NET-2' });
-  const before = await windows(query);
-  assert.equal(before[0].start, MOVED.start);
-  assert.equal((await confirm(query)).change, 'out-of-date');
-  assert.deepEqual(await windows(query), before);
+  for (const changes of [AI_CANCELS, { ...AI, start: at(13, 1), end: at(13, 4) }, { ...AI, impact: 'DEGRADED' }]) {
+    const query = await setUp([FIRST]);
+    assert.equal((await save(query, next(changes))).needsReview, true);
+    await save(query, next({ ...MOVED, receivedAt: 300 }), { issueKey: 'NET-2' });
+    const before = accepted(await windows(query));
+    assert.deepEqual(before.map((window) => window.start), [MOVED.start]);
+    assert.equal((await confirm(query)).change, 'out-of-date');
+    assert.deepEqual(await windows(query), before);
+    assert.deepEqual(await findWaiting('NET-1', query), []);
+  }
 });
 
 test('an AI cancellation of unknown maintenance cannot be confirmed', async () => {
@@ -357,7 +393,7 @@ for (const [name, source] of SOURCES) {
   test(`a correction older than accepted news changes nothing: ${name}`, async () => {
     const query = await setUp();
     await save(query, first);
-    await save(query, next({ ...source, ...MOVED }), { issueKey: 'NET-2' });
+    await save(query, next({ ...source, ...MOVED }), { issueKey: 'NET-2', confirmed: true });
     const before = await windows(query);
     for (const facts of [{ impact: 'DEGRADED' }, { status: 'CANCELLED' }]) {
       assert.equal((await correct(query, { ...first, ...facts })).change, 'out-of-date');
@@ -488,7 +524,7 @@ const ACTIONS = [
   ['new, next to another', [saving({ ...FIRST, maintenanceId: 'MX-0' }, { issueKey: 'OLD' })], saving(FIRST)],
   ...[
     ['rescheduled', next(MOVED)],
-    ['rescheduled by AI', next({ ...AI, ...MOVED })],
+    ['AI move, not confirmed', next({ ...AI, ...MOVED })],
     ['updated', next({ circuitRefs: ['NW-LEE-014'] })],
     ['started', next({ status: 'IN-PROCESS' })],
     ['cancelled', next({ ...NO_FACTS, status: 'CANCELLED' })],
@@ -500,7 +536,9 @@ const ACTIONS = [
   ].map(([name, notice]) => [name, [saving(FIRST, { issueKey: 'OLD' })], saving(notice)]),
   ['unclear', [], saving({ ...FIRST, ...NO_ZONE })],
   ['clear after unclear', [saving({ ...FIRST, ...NO_ZONE })], saving({ ...FIRST, receivedAt: 200 })],
-  ['confirmed', [saving(FIRST, { issueKey: 'OLD' }), saving(next(AI_CANCELS))], saving(next(AI_CANCELS), { confirmed: true })],
+  ...[['AI cancellation', AI_CANCELS], ['AI move', { ...AI, ...MOVED }]].map(([name, changes]) => [
+    `${name}, confirmed`, [saving(FIRST, { issueKey: 'OLD' }), saving(next(changes))], saving(next(changes), { confirmed: true }),
+  ]),
   ['waiting, then corrected', [saving({ ...FIRST, ...NO_ZONE })], saving({ ...FIRST, ...MOVED }, { confirmed: true })],
   [
     'conflict, then confirmed', [saving(FIRST, { issueKey: 'OLD' }), saving(next({ ...MOVED, sequence: 5 }))],
@@ -645,6 +683,21 @@ test('two overlapping outages make a site dark until one is really cancelled', a
   assert.deepEqual(await dark(standard), [], 'standard cancellation');
 });
 
+test('a move read by AI keeps the warning and makes the site unknown until it is confirmed', async () => {
+  const one = { ...FIRST, circuitRefs: ['NW-LEE-014'] };
+  const two = { ...FIRST, provider: 'Bluepeak Telecom', maintenanceId: 'CHG-2', circuitRefs: ['BP-LEE-220'] };
+  const unknown = async (query) => {
+    const { circuits, windows: saved } = await loadPortfolio(query, NOW);
+    return [...findRisks(circuits, saved).unknownSiteIds];
+  };
+  const query = await setUp([one, two]);
+  assert.deepEqual([await dark(query), await unknown(query)], [['s1'], []]);
+  await save(query, { ...two, ...AI, ...MOVED, receivedAt: 200 });
+  assert.deepEqual([await dark(query), await unknown(query)], [['s1'], ['s1']]);
+  await confirm(query);
+  assert.deepEqual([await dark(query), await unknown(query)], [[], []]);
+});
+
 test('an unclear notice that names a known circuit makes its site unknown', async () => {
   const query = await setUp();
   await save(query, { ...FIRST, circuitRefs: ['NW-LEE-014'], start: null, end: null, ...NO_ZONE });
@@ -667,9 +720,19 @@ test('the sample files are planned, moved and cancelled', async () => {
       const [notice] = name.endsWith('.ics')
         ? await readNotice({ text: '', icsFiles: [read(name)] })
         : [checkReading(read(name), expected[name].reading)];
-      results.push(await save(query, notice, { issueKey: `NET-${i}`, receivedAt: NOW + i, circuits, parts }));
+      const options = { issueKey: `NET-${i}`, receivedAt: NOW + i, circuits, parts };
+      const before = await windows(query);
+      let result = await save(query, notice, options);
+      if (name === '12-reschedule.txt') {
+        assert.equal(canConfirm(result), true);
+        assert.deepEqual(accepted(await windows(query)), before);
+        result = await save(query, notice, { ...options, confirmed: true });
+      }
+      results.push(result);
     }
-    assert.deepEqual(results.slice(0, 2).map((result) => result.change), ['new', 'rescheduled']);
+    assert.deepEqual(
+      results.slice(0, 2).map((result) => [result.change, result.needsReview]), [['new', false], ['rescheduled', false]],
+    );
     assert.equal(canConfirm(results[2]), statusAfterwards === 'CONFIRMED');
     const saved = await windows(query);
     assert.deepEqual(

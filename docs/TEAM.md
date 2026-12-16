@@ -13,20 +13,20 @@ Update the status table whenever you finish something.
 | Headline numbers | `src/core/summary.js` | Done, tested |
 | Find safe times | `src/core/safe-window.js` | Done, tested. Always pass it all circuits ([why](decisions/safe-times.md)) |
 | What the timeline shows, why a site is at risk, draft email | `src/core/timeline.js`, `explain-risk.js`, `draft-email.js` | Done, tested. The ticket panel and the agent should reuse them |
-| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. A short time zone name such as IST goes to a person |
+| Check the AI's reading against the email | `src/core/ai-notice.js` | Done, tested. A short time zone name such as IST goes to a person, and so does every change to a saved notice |
 | Matching references, wording of results | `src/core/match-refs.js`, `src/core/outcome-text.js` | Done, tested |
 | Emailed or pasted notice → saved, with a comment | `src/ingest/`, `src/db/notices.js` | Done, tested. Pasting and real emails tried on a real site on 16 Dec. |
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo data: load and remove with one click | `src/demo/`, `src/resolvers/demo.js`, `src/frontend/main-ui-kit/demo-data.jsx` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 6). Three sites, as PLAN.md says. Dark mode and an empty install are right too. Not seen live: a non-admin, and a failed load |
-| 5 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Eight were removed when phases 3, 4 and 5 replaced them |
+| 3 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Ten were removed when later phases replaced them |
 | Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried on a real site on 16 Dec, also in dark mode. A person who may not edit the ticket cannot save the draft (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
 | Verdict per site, and the rules for a correction | `src/core/verdict.js`, `src/core/review.js` | Done, tested |
 | Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 5). Dark mode seen on 16 Dec. Not seen live: a site without Rovo, and the backend refusing a person who may not edit |
-| Agent questions | | Not started |
+| Agent: risk questions, carrier replies, draft | `src/core/offers.js`, `src/core/risk-report.js`, `src/rovo/`, `skills/carrier-reply/` | Built and tested. Not tried live yet: the skill, the confirmation and the 15 cases in [agent-test.md](agent-test.md) |
 
 The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
@@ -57,7 +57,7 @@ What is already decided, and why, is in [decisions](decisions/README.md).
 1. Timeline with dragging
 2. Paste a notice
 3. Ticket panel: warning, source words, safe times
-4. Rovo agent with three questions
+4. Rovo agent that tests the times a carrier offers
 5. Load demo data
 
 Plus the full "Your network" screen ([why](decisions/phase-2-scope.md)), so judges can use their own data. Next if we are ahead: hidden shared-cable

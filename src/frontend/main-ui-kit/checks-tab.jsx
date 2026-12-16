@@ -26,7 +26,6 @@ const Check = ({ number, title, status, detail, children }) => (
 const SMALL_CHECKS = [
   { name: 'page', title: 'Confluence page', hint: 'Can the app create a page in your personal space?' },
   { name: 'gate', title: 'Block a change', hint: 'Add the Totality rule to the change workflow, then move a change with "Totality block test" in its title.' },
-  { name: 'mcp', title: 'Outside AI tool', hint: 'Connect an outside AI tool and ask it to check the Totality connection.' },
 ];
 
 const statusOf = (result) => (result ? (result.pass ? 'pass' : 'fail') : 'waiting');
@@ -63,7 +62,7 @@ export const ChecksTab = () => {
 
   if (!checks && !error) return <Spinner label="Loading checks" />;
 
-  const statuses = [statusOf(checks?.sql), statusOf(checks?.rovo),
+  const statuses = [statusOf(checks?.sql),
     ...SMALL_CHECKS.map(({ name }) => statusOf(checks?.[name]))];
   const passed = statuses.filter((status) => status === 'pass').length;
 
@@ -86,10 +85,8 @@ export const ChecksTab = () => {
           </Inline>
         </Check>
 
-        <Check number={2} title="Rovo agent" status={statuses[1]} detail={checks?.rovo?.detail ?? 'Open any ticket, open Rovo, choose the Totality agent and ask: "Is Totality connected to this ticket?"'} />
-
         {SMALL_CHECKS.map(({ name, title, hint }, index) => (
-          <Check key={name} number={index + 3} title={title} status={statusOf(checks?.[name])} detail={checks?.[name]?.detail ?? hint}>
+          <Check key={name} number={index + 2} title={title} status={statusOf(checks?.[name])} detail={checks?.[name]?.detail ?? hint}>
             {name === 'page' && (
               <Inline>
                 <LoadingButton isLoading={running === 'runPageCheck'} isDisabled={running !== null} onClick={() => run('runPageCheck')}>Run Confluence check</LoadingButton>

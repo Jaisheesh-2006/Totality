@@ -9,10 +9,11 @@ import { loadPortfolio } from '../src/db/portfolio.js';
 import { addItems, deleteDemo, listDemo, updateItem } from '../src/db/network.js';
 import { deleteByTicket, loadChanges } from '../src/db/notices.js';
 import { demoConflicts, demoNetwork, demoPortfolio } from '../src/demo/portfolio.js';
-import { demoNotices } from '../src/demo/notices.js';
+import { demoNotices, demoReply, REPLY_TO } from '../src/demo/notices.js';
 import { readNotice } from '../src/ingest/read-notice.js';
 import { saveNotice } from '../src/ingest/save-notice.js';
 import { checkReading } from '../src/core/ai-notice.js';
+import { checkOffers } from '../src/core/offers.js';
 import { readNetworkCsv } from '../src/core/network-csv.js';
 import { findRisks } from '../src/core/redundancy.js';
 import { summarise } from '../src/core/summary.js';
@@ -336,4 +337,37 @@ test('listDemo names only what belongs to the demo', async () => {
   assert.deepEqual(freezes, demo.freezes.map(({ reason }) => reason));
   await remove(query);
   assert.deepEqual(await listDemo(query), nothing);
+});
+
+test('the reply of the carrier offers a dark time, a frozen time and a good one', async () => {
+  const offerLine = /(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day (\d+) (\w+) at (\d+):(\d\d) ([ap]m)/;
+  for (const now of MOMENTS) {
+    const label = new Date(now).toISOString();
+    const portfolio = demoPortfolio(now);
+    const w2 = portfolio.windows.find(({ id }) => id === 'w2');
+
+    // The ticket of the reply is the one that moved CHG-55120 to its final times.
+    const [notice] = await readNotice({ text: demoNotices(now)[REPLY_TO], icsFiles: [] });
+    assert.deepEqual([notice.maintenanceId, notice.start, notice.end], ['CHG-55120', w2.start, w2.end], label);
+
+    const lines = demoReply(now);
+    const offers = lines.filter((line) => offerLine.test(line)).map((line) => {
+      const [words, day, month, hour, minute, half] = line.match(offerLine);
+      // The line has no year: take the first such day that is not before today.
+      const year = new Date(now).getUTCFullYear();
+      const read = (y) => Date.parse(`${day} ${month} ${y} ${hour}:${minute} ${half} UTC`);
+      const local = read(year) < now - DAY ? read(year + 1) : read(year);
+      return `${new Date(local).toISOString().slice(0, 16)} | | ${words}`;
+    });
+    assert.equal(offers.length, 3, label);
+
+    const result = checkOffers(portfolio, 'w2', { offers, timeZone: 'Asia/Kolkata | India time' }, lines.join('\n'), now);
+    const [dark, frozen, good] = result.offers;
+    assert.deepEqual(result.offers.map(({ fits, problems }) => [fits, problems]), [[false, []], [false, []], [true, []]], label);
+    assert.match(dark.sites[0].level, /^dark$/i, label);
+    assert.match(JSON.stringify(dark.sites), /MX-1234/, label);
+    assert.doesNotMatch(frozen.sites[0].level, /^dark$/i, label);
+    assert.match(JSON.stringify(frozen.sites), /Quarter-end sales/, label);
+    assert.equal(result.best, good.option, label);
+  }
 });

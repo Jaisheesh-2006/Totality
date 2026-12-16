@@ -13,10 +13,10 @@ import { addItems, deleteDemo } from '../db/network.js';
 import { deleteByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { clearDemoStatus, forgetHandled, getDemoStatus, getNoticeProject, setDemoStatus } from '../db/settings.js';
-import { createTicket, deleteTicket } from '../ingest/jira.js';
+import { addPublicComment, createTicket, deleteTicket } from '../ingest/jira.js';
 import { processTicket } from '../ingest/process-ticket.js';
 import { readNotice } from '../ingest/read-notice.js';
-import { demoNotices } from './notices.js';
+import { REPLY_TO, demoNotices, demoReply } from './notices.js';
 import { demoConflicts, demoNetwork } from './portfolio.js';
 
 // A job that died cannot say so. It may run for 5 minutes (manifest.yml), so after 6
@@ -90,6 +90,8 @@ async function addTickets(now, report) {
     await report({ issueKeys: [...issueKeys] });
     await processTicket({ issueKey: issueKeys.at(-1), pasted: true });
   }
+  // For "Check the carrier's reply" in the ticket panel.
+  await addPublicComment(issueKeys[REPLY_TO], demoReply(now));
 }
 
 export async function onDemoQueued(event) {
