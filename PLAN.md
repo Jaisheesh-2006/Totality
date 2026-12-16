@@ -316,7 +316,9 @@ Version 1 reads new tickets only, not later comments on the same ticket.
 | Free-text samples read by Rovo, first try | 6 of 8, no invented circuit. "IST" was guessed as India, and one quote was not word for word, so it went to a person |
 | Those two, after a stricter check and prompt ("IST" with a new reference) | Both right. The other six were not read again |
 | Confirm | The cancellation changed nothing until it was pressed |
-| **Still open** | A real email with an `.ics` file; silence on other tickets and projects; a non-admin, and a person who may not edit the ticket |
+| Real email with an `.ics` file | Read after 28 seconds. It was older than the saved cancellation, so it changed nothing and said so |
+| Real email about a broken printer | No comment |
+| **Still open** | A ticket in another project; a non-admin, and a person who may not edit the ticket |
 
 Rovo shows the facts and asks "Confirm selected" before our action saves, so reading takes two clicks, not one.
 A short time zone name (IST, CST, EST) is never enough: the email must name a place or UTC, or a person decides.
