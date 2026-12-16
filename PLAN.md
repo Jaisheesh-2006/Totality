@@ -181,9 +181,9 @@ Each part does the job it was made for.
 
 ## Where the code stands (16 Dec)
 
-| Done and tested (275 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (349 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 5 to 12, apart from the pieces on the left |
+| Standard notice reader `src/core/maintnote.js` | | Phases 6 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 5 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
@@ -192,6 +192,7 @@ Each part does the job it was made for.
 | Network rules, CSV import and database `src/core/network*.js`, `src/db/` | | |
 | Taking in notices `src/ingest/`, `src/rovo/`, Notices tab, Confirm | | |
 | Timeline `static/timeline/`, `src/core/timeline.js` | | |
+| Ticket panel `src/frontend/main-ui-kit/notice-panel.jsx`, `src/core/verdict.js`, `review.js` | | |
 
 ---
 
@@ -359,14 +360,31 @@ Pass the safe-time search **all** circuits. With only the affected sites it miss
 
 **Goal:** the person holding the ticket sees the danger without leaving it. Replaces the text in `jira-issue-panel.jsx`.
 
-- [ ] **Verdict** at the top: level, site, local time, and the reason in one sentence.
-- [ ] **Read this notice** button (in the panel since phase 0): show it only when the ticket has no saved notice. Without Rovo, show the fields to type in instead.
-- [ ] **What we read:** each field beside the exact words it came from, and whether it was read by format or by AI.
-- [ ] **Changes so far:** received → rescheduled → cancelled, from `notice_history`, each with a link to its ticket.
-- [ ] **Safe times** and the draft email, using the same functions as the timeline.
-- [ ] **Needs review:** list the problems, let the person correct circuits, times, impact and status, then mark it reviewed. Saving goes through the same checks as a new notice. Without this, an unclear notice would leave a site *Unknown* for ever.
-- [ ] **Review queue:** add the label `totality-needs-review` to the ticket, also when a free-text notice has not been read yet, and remove it when done, so the team can show these in a normal JSM queue.
-- [ ] Take the ticket from Atlassian's context. Check that the user can edit the ticket before saving a correction.
+- [x] **Verdict** at the top: level, site, local time, and the reason in one sentence.
+- [x] **Read this notice** button (in the panel since phase 0): show it only when the ticket has no saved notice. **Type it in** is always there, also without Rovo.
+- [x] **What we read:** each field beside the exact words it came from, and whether it was read by format or by AI.
+- [x] **Changes so far:** received → rescheduled → cancelled, from `notice_history`, each with a link to its ticket.
+- [x] **Safe times** and the draft email, using the same functions as the timeline.
+- [x] **Needs review:** list the problems, let the person correct circuits, times, impact and status, then mark it reviewed. Saving goes through the same checks as a new notice. Without this, an unclear notice would leave a site *Unknown* for ever.
+- [x] **Review queue:** add the label `totality-needs-review` to the ticket, also when a free-text notice has not been read yet, and remove it when done, so the team can show these in a normal JSM queue.
+- [x] Take the ticket from Atlassian's context. Check that the user can edit the ticket before saving a correction.
+
+A person can correct an accepted notice too, and **Not a notice** clears a wrong reading ([why](docs/decisions/person-corrects-notices.md)).
+
+**Checked on a real site, 16 Dec**, with made-up notices:
+
+| Check | Result |
+|---|---|
+| Two overlapping Pune notices | Both tickets say Dark, with the same time and reasons |
+| Impact of an accepted notice corrected | Dark became Possibly dark on both tickets and on the timeline. Corrected back afterwards |
+| Standard notice without a time zone | Label on, site Unknown. After typing the times: label off, notice used |
+| Notice with an unknown circuit | Named as the problem. Saved without it: Last path |
+| Free text, typed in with the keyboard alone | Saved. Last path, because two Leeds lines share a duct |
+| Cancellation read by Rovo | Changed nothing until **Confirm**. The older ticket links to the newer one |
+| "NW-LEE-014 is slow", **Not a notice** | Label off. Also works on a notice that was already read |
+| Safe times and draft | Three times. The saved comment is internal and has the chosen time |
+| Found and fixed | The time picker turned a typed 1:00 AM into 11:00 AM; a double click threw a notice away; long button rows were cut off next to Rovo |
+| **Not seen live** | The panel in dark mode, the panel without Rovo, and the backend refusing a person who may not edit the ticket. That check is the one tested in phase 4 |
 
 **Done when:** every sample ticket shows the right verdict in the JSM agent view, and correcting one field updates both the panel and the timeline.
 

@@ -2,9 +2,9 @@
 // notice-panel.jsx shows one notice.
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Button, ButtonGroup, LoadingButton, Modal, ModalTransition, SectionMessage, Spinner, Stack, Text,
+  Button, Inline, LoadingButton, Modal, ModalTransition, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
-import { invoke, rovo, view } from '@forge/bridge';
+import { invoke, rovo } from '@forge/bridge';
 import { DismissButton } from './dismiss-button';
 import { ItemForm } from './item-form';
 import { errorMessage } from './network-words';
@@ -30,11 +30,11 @@ const Unread = ({ ticket, running, actions }) => {
           ticket.isRovoOn ? 'let the Totality agent read it.' : 'type in the facts, because Rovo is not turned on for this site.'}`}
       </Text>
       {ticket.canEdit ? (
-        <ButtonGroup label="What to do with this ticket">
+        <Inline space="space.100" rowSpace="space.100" shouldWrap>
           {ticket.isRovoOn && <Button appearance="primary" isDisabled={running !== null} onClick={actions.read}>Read this notice</Button>}
           <Button appearance={ticket.isRovoOn ? 'default' : 'primary'} isDisabled={running !== null} onClick={() => actions.edit(null)}>Type it in</Button>
           <DismissButton label="Not a notice" running={running} onDismiss={() => actions.dismiss()} />
-        </ButtonGroup>
+        </Inline>
       ) : <Text>You need permission to edit this ticket to read it as a notice.</Text>}
     </Stack>
   );
@@ -65,11 +65,11 @@ const App = () => {
     load();
   }, [load]);
 
-  // Says what happened, then loads the panel and the ticket around it again.
+  // Says what happened and loads the panel again. view.refresh() would also load the ticket
+  // around it, but it restarts this panel, and the message would be gone.
   const finish = async (answer) => {
     setMessage({ appearance: answer.ok ? 'success' : 'warning', text: answer.message });
     await load();
-    view.refresh().catch(() => {}); // Only for the new comment and label. The panel is already right.
   };
 
   const run = async (name, payload) => {
@@ -103,6 +103,11 @@ const App = () => {
     },
   });
 
+  const reload = () => {
+    setMessage(null);
+    return load();
+  };
+
   const actions = {
     read,
     edit,
@@ -128,7 +133,7 @@ const App = () => {
       {ticket.notices.length === 0 && <Unread ticket={ticket} running={running} actions={actions} />}
       {ticket.notices.map((item) => <NoticePanel key={item.id} item={item} ticket={ticket} running={running} actions={actions} />)}
       <Stack alignInline="start">
-        <LoadingButton appearance="subtle" spacing="compact" isLoading={loading} onClick={load}>Reload</LoadingButton>
+        <LoadingButton appearance="subtle" spacing="compact" isLoading={loading} onClick={reload}>Reload</LoadingButton>
       </Stack>
       <ModalTransition>
         {editing && (

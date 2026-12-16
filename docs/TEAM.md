@@ -25,7 +25,7 @@ Update the status table whenever you finish something.
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
 | "Your network" tab: forms, CSV import, admin check | `src/frontend/main-ui-kit/network-tab.jsx`, `src/resolvers/network.js` | Done, tried on a real site on 15 Dec. A non-admin sees no buttons. Still to check: the backend refusing a non-admin's save |
 | Verdict per site, and the rules for a correction | `src/core/verdict.js`, `src/core/review.js` | Done, tested |
-| Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Built. Not tried on a real site yet |
+| Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 5). Not seen live: dark mode, a site without Rovo, and the backend refusing a person who may not edit |
 | Agent questions | | Not started |
 
 The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its

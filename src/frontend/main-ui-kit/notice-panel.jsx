@@ -2,7 +2,7 @@
 // the email, its history and safe times. Every decision comes from src/core.
 import React from 'react';
 import {
-  Button, ButtonGroup, DynamicTable, Heading, Inline, Link, List, ListItem, LoadingButton, Lozenge, SectionMessage,
+  Button, DynamicTable, Heading, Inline, Link, List, ListItem, LoadingButton, Lozenge, SectionMessage,
   Stack, Text,
 } from '@forge/react';
 import { explainRisk } from '../../core/explain-risk.js';
@@ -28,12 +28,22 @@ export function zoneOfNotice({ circuitRefs }, { sites, circuits, parts }) {
   return sites.find(({ id }) => id === first?.circuit.siteId)?.timeZone ?? browserZone();
 }
 
+// The tickets with a notice that still needs review and could affect this site.
+const reviewTickets = (site, { circuits, windows }) => [...new Set(windows
+  .filter((window) => window.needsReview && findReached(window, circuits).some(({ circuit }) => circuit.siteId === site.id))
+  .map(({ issueKey }) => issueKey))];
+
 const SiteReasons = ({ entry: { site, level, risks, freezes }, portfolio }) => (
   <Stack space="space.050">
     {risks.map((risk) => (
       <Text key={risk.start}>{`${periodLabel(risk, site.timeZone)}: ${explainRisk(risk, portfolio).join(' ')}`}</Text>
     ))}
-    {level === 'unknown' && <Text>A notice for this site still needs review, so Totality cannot be sure.</Text>}
+    {level === 'unknown' && (
+      <Text>
+        {'Totality cannot be sure, because a notice for this site still needs review: '}
+        {reviewTickets(site, portfolio).map((key, index) => [index > 0 && ', ', <Link key={key} href={`/browse/${key}`} openNewTab>{key}</Link>])}
+      </Text>
+    )}
     {level === 'ok' && <Text>This work does not put the site at risk.</Text>}
     {freezes.map(({ id, reason }) => <Text key={id}>{`It overlaps a change freeze: ${reason}.`}</Text>)}
   </Stack>
@@ -120,19 +130,26 @@ const CHANGE_LABELS = {
   cancelled: 'Cancelled',
 };
 
-const Changes = ({ changes, timeZone }) => {
+const Changes = ({ changes, notice, timeZone }) => {
   const shown = changes.filter(({ change }) => CHANGE_LABELS[change]);
   if (shown.length === 0) return null;
+  // The times before a change, when it moved them. What came after it is what the next
+  // change replaced, or else what is saved now.
+  const movedFrom = ({ previous }, index) => {
+    const after = shown[index + 1]?.previous ?? notice;
+    return previous?.start && (previous.start !== after.start || previous.end !== after.end)
+      ? `. Before: ${periodLabel(previous, timeZone)}` : '';
+  };
   return (
     <Stack space="space.100">
       <Heading as="h3" size="small">Changes so far</Heading>
       <List type="ordered">
-        {shown.map(({ change, previous, issueKey, at }) => (
-          <ListItem key={`${issueKey}|${change}`}>
+        {shown.map((entry, index) => (
+          <ListItem key={`${entry.issueKey}|${entry.change}`}>
             <Text>
-              {`${CHANGE_LABELS[change]} on ${localLabel(at, browserZone())} in `}
-              <Link href={`/browse/${issueKey}`} openNewTab>{issueKey}</Link>
-              {['rescheduled', 'corrected'].includes(change) && previous?.start ? `. Before: ${periodLabel(previous, timeZone)}` : ''}
+              {`${CHANGE_LABELS[entry.change]} on ${localLabel(entry.at, browserZone())} in `}
+              <Link href={`/browse/${entry.issueKey}`} openNewTab>{entry.issueKey}</Link>
+              {movedFrom(entry, index)}
             </Text>
           </ListItem>
         ))}
@@ -155,13 +172,14 @@ const Todo = ({ item, isEditable, running, actions }) => {
           ? <Text>{`The email says: "${notice.quotes.status}". Nothing has changed yet. Totality keeps warning about this maintenance until you confirm.`}</Text>
           : <List type="unordered">{notice.problems.map((problem) => <ListItem key={problem}>{problem}</ListItem>)}</List>}
         {isEditable ? (
-          <ButtonGroup label="What to do with this notice">
+          // Not a ButtonGroup: that one does not wrap, and the panel is narrow next to Rovo.
+          <Inline space="space.100" rowSpace="space.100" shouldWrap>
             {canConfirm && (
               <LoadingButton appearance="primary" isLoading={running === 'confirmClosing'} isDisabled={running !== null} onClick={() => actions.confirm(id)}>Confirm</LoadingButton>
             )}
             <Button appearance={canConfirm ? 'default' : 'primary'} isDisabled={running !== null} onClick={() => actions.edit(item)}>Correct this notice</Button>
             <DismissButton label={canConfirm ? `It is not ${status}` : 'Not a notice'} running={running} onDismiss={() => actions.dismiss(id)} />
-          </ButtonGroup>
+          </Inline>
         ) : <Text>You need permission to edit this ticket to decide.</Text>}
       </Stack>
     </SectionMessage>
@@ -185,7 +203,7 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
       <Heading as="h2" size="medium">{maintenanceName(notice)}</Heading>
       {needsReview && <Todo item={item} isEditable={isEditable} running={running} actions={actions} />}
       {needsReview && verdict.length > 0 && (
-        <Text>{`Until then: ${verdict.map(({ level, site }) => `${site.name} is ${levelWords(level)}`).join(', ')}.`}</Text>
+        <Text>{`Until then: ${verdict.map(({ level, site }) => `${site.name} is shown as ${LEVEL_WORDS[level][1]}`).join(', ')}.`}</Text>
       )}
       {!needsReview && (verdict.length > 0
         ? <Verdict verdict={verdict} window={window} portfolio={portfolio} now={now} />
@@ -200,9 +218,10 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
       {!needsReview && isEditable && (
         <Inline><Button isDisabled={running !== null} onClick={() => actions.edit(item)}>Correct this notice</Button></Inline>
       )}
-      <Changes changes={changes} timeZone={timeZone} />
+      <Changes changes={changes} notice={notice} timeZone={timeZone} />
       {!needsReview && isAtRisk && window.start > now && (
-        <SafeTimes windowId={id} issueKey={item.issueKey} portfolio={portfolio} now={now} timeZone={verdict[0].site.timeZone} canEdit={canEdit && isCurrent} />
+        // The key empties it after a reload, because the old times may no longer be safe.
+        <SafeTimes key={now} windowId={id} issueKey={item.issueKey} portfolio={portfolio} now={now} timeZone={verdict[0].site.timeZone} canEdit={canEdit && isCurrent} />
       )}
     </Stack>
   );
