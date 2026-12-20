@@ -185,7 +185,7 @@ Each part does the job it was made for.
 | Done and tested (403 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
 | Standard notice reader `src/core/maintnote.js` | | Phases 8 to 12, apart from the pieces on the left |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
@@ -543,7 +543,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 ## Phase 13: Harden and release
 
 - [ ] **Fix only.** Work through the smoke test below and fix what breaks. Each bug gets a test first.
-- [ ] **Remove the checks.** `src/jira-events.js`, `src/rovo-actions.js` and both files in `src/resolvers/` import from `src/checks/`. Replace those imports first, then delete the folder.
+- [x] **Remove the checks.** Done 20 Dec, with the test validator and the Confluence permissions. `src/jira-events.js`, `src/rovo-actions.js` and both files in `src/resolvers/` import from `src/checks/`. Replace those imports first, then delete the folder.
 - [ ] Remove debug logs, and any log that contains the text of an email.
 - [ ] **Release:** `npm run build`, then `forge deploy -e production`. `npm run deploy` only updates development.
 - [ ] Developer console → the app → **Distribution** → **Sharing** → copy the installation link.
@@ -576,6 +576,8 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 ---
 
 ## Phase 14: Submit
+
+The ready-to-paste texts and the release checklist are in [docs/SUBMISSION.md](docs/SUBMISSION.md). Phases 8 to 12 are not built, so the video and guide there leave them out.
 
 The five criteria count equally: technology, design, impact, idea, presentation.
 

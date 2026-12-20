@@ -14,11 +14,6 @@ modules:
       render: native
       title: Totality
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
-  jira:workflowValidator:
-    - key: change-gate
-      name: Totality blackout check
-      description: Stops a change that would take a site fully offline.
-      function: on-change-gate
   trigger:
     - key: issue-created
       function: on-issue-created
@@ -257,8 +252,6 @@ modules:
     - key: on-demo-queued
       handler: app-setup.onDemoQueued
       timeoutSeconds: 300
-    - key: on-change-gate
-      handler: jira-events.changeGate
     - key: on-check-risk
       handler: rovo-actions.checkRisk
     - key: on-check-times
@@ -284,15 +277,11 @@ permissions:
     - read:jira-work
     - write:jira-work
     - write:servicedesk-request
-    - read:space:confluence
-    - write:page:confluence
     - storage:app
 app:
   compatibility:
     jira:
       required: true
-    confluence:
-      required: false
   rovo:
     tag: totality
     description: Finds when carrier maintenance would take every internet path to a site down at once.

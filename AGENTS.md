@@ -11,7 +11,6 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - src/ingest — from a ticket to a saved notice: the queue job, the Jira calls, reading and saving
 - src/rovo — what the Rovo agent can call
 - src/demo — made-up sites and maintenance, and the job that loads and removes them
-- src/checks — temporary platform checks; delete before the production deploy
 - src/frontend/main-ui-kit — UI Kit screens (global page, issue panel)
 - src/resolvers, src/*.js — backend handlers named in `manifest.yml`
 - static/timeline — Custom UI draggable timeline, built by `scripts/build.mjs`

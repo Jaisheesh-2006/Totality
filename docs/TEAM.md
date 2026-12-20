@@ -1,6 +1,6 @@
 # Working together on Totality
 
-Updated Thu 17 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
+Updated Sun 20 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
 Update the status table whenever you finish something.
 
 ## Where things stand
@@ -19,7 +19,8 @@ Update the status table whenever you finish something.
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo data: load and remove with one click | `src/demo/`, `src/resolvers/demo.js`, `src/frontend/main-ui-kit/demo-data.jsx` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 6). Three sites, as PLAN.md says. Dark mode and an empty install are right too. Not seen live: a non-admin, and a failed load |
-| 3 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Ten were removed when later phases replaced them |
+| Platform checks | removed | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Removed on 20 Dec for release, with the test validator and the Confluence permissions they needed |
+| Release and submission | [SUBMISSION.md](SUBMISSION.md) | Checklist, judges' guide, Devpost text and video script written 20 Dec. Phases 8 to 12 are not built and are not promised |
 | Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried on a real site on 16 Dec, also in dark mode. A person who may not edit the ticket cannot save the draft (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
@@ -28,8 +29,7 @@ Update the status table whenever you finish something.
 | Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 5). Dark mode seen on 16 Dec. Not seen live: a site without Rovo, and the backend refusing a person who may not edit |
 | Agent: risk questions, carrier replies, draft | `src/core/offers.js`, `src/core/risk-report.js`, `src/rovo/`, `skills/carrier-reply/` | Done, tried on a real site on 17 Dec: 14 of 15 cases right at first, then 15 ([agent-test.md](agent-test.md)). The outside MCP tool, and an AI-read move waiting for Confirm, were seen live too |
 
-The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
-manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
+The app in Jira shows the timeline, your network and the notices.
 All permissions are in the manifest (15 Dec): deploying it needs `forge deploy --approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade` on your site.
 
