@@ -6,6 +6,31 @@ Everything needed for Phase 14 in one place. Written 20 Dec 2026.
 Scope at submission: phases 0 to 7. Phases 8 to 12 (incidents, hidden shared parts, site diagram, JSM changes,
 Confluence runbook) are not built, so nothing below shows or promises them. They go under "What's next".
 
+## 0. What the official rules require (read 21 Dec)
+
+From https://codegeist2026.devpost.com/rules:
+
+| Required | Rule |
+|---|---|
+| **Demo video** | Yes. Shows the app's features working, "through a comprehensive demonstration". Under 5 minutes (judges may stop at 5:00). **Public** on YouTube (not unlisted), link on the form |
+| Video content | No third-party trademarks, logos or copyrighted music without permission. In English, or with an English translation |
+| Installation link | Judges must be able to install it on their own test site, and it must work as the video and text say |
+| Form | Every required field on Devpost's "Enter a Submission" page, the category, and the bonus prize with its write-up |
+| Deadline | Tue 22 Dec 2026, 12:00 PM Pacific = **Wed 23 Dec, 01:30 AM IST**. No changes after it |
+| Prizes | At most one main prize and one bonus prize per entry |
+
+Judging runs 5 Jan to 3 Feb 2027, so **keep the production app and the link working until at least 3 Feb**.
+A Devpost draft can be saved and edited any time before the deadline: start the form early.
+
+## Recording the video
+
+- **Tool:** Clipchamp, built into Windows 11 (Start → Clipchamp → Record → Screen and microphone). It records, trims and exports to YouTube. Windows' own Snipping Tool can also record the screen.
+- **Before recording:** production install, demo data loaded, browser zoom 110 to 125 %, notifications off, close other tabs, no email addresses or names of real people visible.
+- **Record in short takes**, one per row of the script, then join them. Rehearse each take once.
+- **Voice:** read the "Say" column slowly. A clear voice matters more than a fancy edit. Add subtitles (YouTube can generate them; check them).
+- **Music:** none, or a track from the YouTube Audio Library that allows use.
+- **Upload:** YouTube → Visibility **Public**. Title "Totality: see carrier maintenance take a site dark, before it happens". Check it plays while logged out.
+
 ## 1. Release checklist
 
 | # | Step | Who | Done |
