@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { explainRisk } from '../src/core/explain-risk.js';
-import { findRisks } from '../src/core/redundancy.js';
+import { circuitLevelsAt, findRisks } from '../src/core/redundancy.js';
 
 const HOUR = 60 * 60 * 1000;
 const start = Date.UTC(2026, 11, 18, 18);
@@ -88,4 +88,16 @@ test('unconfirmed work is mentioned once, even when it hits two circuits', () =>
   );
   assert.equal(sentences.length, 3);
   assert.equal(sentences[2], 'The carrier has not confirmed Northwind MX-1 yet.');
+});
+
+test('a moment that is no risk gets only the sentences for its causes', () => {
+  // One of three circuits is down: two are left, so nothing may say "Only ... is left".
+  const circuits = [circuit('c1', 's'), circuit('c2', 's'), circuit('c3', 's')];
+  const windows = [work('MX-1', { circuitIds: ['c1'] })];
+  const explainAt = (time) => explainRisk(
+    { severity: null, siteId: 's', causes: circuitLevelsAt(circuits, windows, time).flatMap((level) => level.causes) },
+    { circuits, windows, parts },
+  );
+  assert.deepEqual(explainAt(start), ['Northwind MX-1 stops C1.']);
+  assert.deepEqual(explainAt(start - 1), []); // everything works, so there is nothing to say
 });

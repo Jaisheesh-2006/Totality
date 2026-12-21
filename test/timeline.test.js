@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTimeline, liveStatus } from '../src/core/timeline.js';
+import { buildTimeline, liveStatus, sitePeriods } from '../src/core/timeline.js';
 import { demoPortfolio } from '../src/demo/portfolio.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -172,4 +172,41 @@ test('the portfolio is not changed', () => {
   const before = structuredClone(portfolio);
   buildTimeline(portfolio, edges);
   assert.deepEqual(portfolio, before);
+});
+
+// The periods of a site with one circuit, as [start, end] in hours from now.
+const periodsOf = (...windows) => {
+  const { rows } = build({ sites: [site('a')], circuits: [circuit('a1', 'a')], windows });
+  return sitePeriods(rows[0]).map(({ start, end }) => [(start - now) / HOUR, (end - now) / HOUR]);
+};
+const onA1 = { circuitIds: ['a1'] };
+
+test('periods: Leeds in the demo has the hour before, the work and the hour after', () => {
+  const portfolio = demoPortfolio(now);
+  const { start, end } = portfolio.windows.find((window) => window.circuitIds.includes('lee-1'));
+  const { rows } = buildTimeline(portfolio, { now, from: now, to: now + 14 * 24 * HOUR });
+  // Both Leeds circuits have a bar for this work, but its edges count once.
+  assert.deepEqual(sitePeriods(rows.find((row) => row.site.id === 'leeds')), [
+    { start: start - HOUR, end: start }, { start, end }, { start: end, end: end + HOUR },
+  ]);
+});
+
+test('periods: every start and end of overlapping work is an edge', () => {
+  assert.deepEqual(periodsOf(work('late', 3, 8, onA1), work('early', 1, 5, onA1)), [[0, 1], [1, 3], [3, 5], [5, 8], [8, 9]]);
+});
+
+test('periods: the quiet time between two windows is a period too', () => {
+  assert.deepEqual(periodsOf(work('w1', 1, 2, onA1), work('w2', 6, 7, onA1)), [[0, 1], [1, 2], [2, 6], [6, 7], [7, 8]]);
+});
+
+test('periods: back-to-back work and equal edges give no empty period', () => {
+  assert.deepEqual(periodsOf(work('w1', 1, 3, onA1), work('w2', 3, 5, onA1)), [[0, 1], [1, 3], [3, 5], [5, 6]]);
+  assert.deepEqual(periodsOf(work('w1', 1, 3, onA1), work('w2', 1, 3, onA1)), [[0, 1], [1, 3], [3, 4]]);
+});
+
+test('periods: harmless work adds no edges, and without other work there are none', () => {
+  const harmless = [work('h1', 2, 9, { ...onA1, impact: 'NO-IMPACT' }), work('h2', 2, 9, { ...onA1, impact: 'REDUCED-REDUNDANCY' })];
+  assert.deepEqual(periodsOf(...harmless, work('w', 1, 3, onA1)), [[0, 1], [1, 3], [3, 4]]);
+  assert.deepEqual(periodsOf(...harmless), []);
+  assert.deepEqual(periodsOf(), []);
 });

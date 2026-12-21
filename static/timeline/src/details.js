@@ -4,6 +4,7 @@ import { explainRisk } from '../../../src/core/explain-risk.js';
 import { IMPACT_LABELS, maintenanceName } from '../../../src/core/outcome-text.js';
 import { periodLabel } from '../../../src/core/time.js';
 import { liveStatus } from '../../../src/core/timeline.js';
+import { drawDiagram } from './diagram.js';
 import { button, make } from './dom.js';
 import { joinRisks, levelLabel } from './draw.js';
 
@@ -14,14 +15,18 @@ export const ticketLink = (issueKey, actions, place = 'details') =>
 const title = (text, actions) => make('div', { class: 'title' },
   make('h3', {}, text), button('close', 'Close', actions.close, { class: 'quiet' }));
 
-function bandDetails({ row, selected, portfolio, actions }) {
+function bandDetails({ row, selected, portfolio, range, moment, actions }) {
   const band = joinRisks(row.risks).find(({ start }) => start === selected.start);
   if (!band) return null;
   const windowIds = new Set(band.risks.flatMap((risk) => risk.causes.map((cause) => cause.windowId)));
   const tickets = new Set(
     portfolio.windows.filter(({ id }) => windowIds.has(id)).map(({ issueKey }) => issueKey).filter(Boolean));
+  // Pune first has one line left, and then none. The diagram opens at the worst moment.
+  const worst = band.risks.find((risk) => risk.severity === band.level).start;
   return [
     title(`Why ${row.site.name} is at risk`, actions),
+    drawDiagram({ row, portfolio, range, moment, worst, actions }),
+    make('h4', {}, 'When it is at risk'),
     make('ul', { class: 'reasons' }, band.risks.map((risk) => make('li', {},
       levelLabel(risk.severity), periodLabel(risk, row.site.timeZone),
       make('p', {}, explainRisk(risk, portfolio).join(' '))))),
@@ -104,6 +109,6 @@ function barDetails(view) {
   ];
 }
 
-// `view`: { row, selected, portfolio (with moved bars), saved, moved, search, sending, now, actions }
+// `view`: { row, selected, portfolio (with moved bars), saved, moved, search, sending, moment, range, now, actions }
 // Returns null when the selected band is gone, for example after a bar moved.
 export const drawDetails = (view) => (view.selected.kind === 'band' ? bandDetails(view) : barDetails(view));

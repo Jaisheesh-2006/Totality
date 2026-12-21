@@ -2,7 +2,7 @@
 // The checker looks at every site and every hour on its own, straight from the rules.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findRisks } from '../src/core/redundancy.js';
+import { circuitLevelsAt, findRisks } from '../src/core/redundancy.js';
 
 const HOUR = 60 * 60 * 1000;
 const HOURS = 24; // every window lies inside hours 0 to 24
@@ -149,4 +149,24 @@ test(`agrees with an hour-by-hour check on ${NETWORKS} random networks`, () => {
   }
   // Without this, a generator that never made trouble would pass silently.
   assert.deepEqual([...seen].sort(), ['dark', 'last-path', 'none', 'possible']);
+});
+
+test(`circuit levels agree with the same check on ${NETWORKS} random networks`, () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= NETWORKS; seed++) {
+    const { circuits, windows } = randomNetwork(seed);
+    for (let hour = 0; hour <= HOURS; hour++) {
+      const live = windows.filter((w) => isActive(w) && w.start <= hour * HOUR && hour * HOUR < w.end);
+      const expected = circuits.map((circuit) => {
+        const hits = live.map((w) => [w.id, effectOf(w, circuit, circuits)]).filter(([, effect]) => effect !== 'up');
+        const level = hits.some(([, effect]) => effect === 'down') ? 'down' : hits.length ? 'possible' : 'up';
+        return [circuit.id, level, hits.map(([id, effect]) => `${circuit.id} ${id} ${effect === 'down'}`).sort()];
+      });
+      const actual = circuitLevelsAt(circuits, windows, hour * HOUR).map(({ circuitId, level, causes }) => (
+        [circuitId, level, causes.map((c) => `${c.circuitId} ${c.windowId} ${c.certain}`).sort()]));
+      assert.deepEqual(actual, expected, `seed ${seed}, hour ${hour}`);
+      for (const [, level] of expected) seen.add(level);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['down', 'possible', 'up']);
 });

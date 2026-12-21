@@ -143,6 +143,28 @@ export function findRisks(circuits, windows) {
   };
 }
 
+const LEVEL_NAMES = { [DOWN]: 'down', [MAYBE]: 'possible', [UP]: 'up' };
+
+// How every circuit is doing at one moment, for the site diagram.
+// Returns [{ circuitId, level: 'up' | 'possible' | 'down', causes }], with causes as in findRisks.
+export function circuitLevelsAt(circuits, windows, time) {
+  const circuitsById = indexById(circuits);
+  // A window is over at its exact end.
+  const live = windows.filter((window) => counts(window) && window.start <= time && time < window.end);
+  return circuits.map((circuit) => {
+    const hits = live
+      .map((window) => ({ ...hit(window, circuit, circuitsById), window }))
+      .filter(({ level }) => level);
+    return {
+      circuitId: circuit.id,
+      level: LEVEL_NAMES[Math.max(UP, ...hits.map(({ level }) => level))],
+      causes: hits.map(({ level, via, window }) => ({
+        circuitId: circuit.id, windowId: window.id, certain: level === DOWN, sharedPartId: via,
+      })),
+    };
+  });
+}
+
 // Every period in which a site has no path it can rely on, in time order.
 export const findBlackouts = (circuits, windows) =>
   findRisks(circuits, windows).risks.filter((risk) => risk.severity !== 'last-path');

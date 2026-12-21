@@ -27,7 +27,7 @@ h3 {
   justify-items: start;
   margin-bottom: 12px;
 }
-#status {
+#status, .unseen {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -200,11 +200,11 @@ button.link {
   font-size: 12px;
   font-weight: 600;
 }
-.level.dark, .part.dark {
+.level.dark, .part.dark, .box.dark, .box.down {
   background: var(--ds-background-danger-bold, #c9372c);
   color: var(--ds-text-inverse, #fff);
 }
-.level.possible {
+.level.possible, .box.possible {
   background: var(--ds-background-danger, #ffeceb);
   color: var(--ds-text-danger, #ae2e24);
 }
@@ -212,7 +212,7 @@ button.link {
   background: repeating-linear-gradient(45deg,
     var(--ds-background-danger-bold, #c9372c) 0 4px, var(--ds-background-danger, #ffeceb) 4px 8px);
 }
-.level.last-path, .part.last-path {
+.level.last-path, .part.last-path, .box.last-path {
   background: var(--ds-background-warning-bold, #fbc828);
   color: var(--ds-text-warning-inverse, #292a2e);
 }
@@ -300,6 +300,67 @@ button.link {
   border: 1px solid var(--ds-border, #0b120e24);
   border-radius: 4px;
   background: var(--ds-surface-sunken, #f8f8f8);
+}
+
+.diagram, .moment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+/* A narrow screen scrolls the picture. Shrinking it would make the text too small. */
+.picture {
+  overflow-x: auto;
+}
+.picture svg {
+  display: block;
+}
+.time {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.time input {
+  flex: 1;
+  max-width: 480px;
+  accent-color: var(--ds-background-brand-bold, #1868db);
+}
+.heading {
+  fill: var(--ds-text-subtle, #505258);
+  font-size: 12px;
+}
+.box {
+  display: grid;
+  align-content: center;
+  height: 100%;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border-bold, #7d818a);
+  border-radius: 4px;
+  background: var(--ds-surface, #fff);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+.box strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.box.possible {
+  border-color: var(--ds-background-danger-bold, #c9372c);
+}
+.line {
+  fill: none;
+  stroke: var(--ds-border-bold, #7d818a);
+  stroke-width: 2;
+}
+.line.possible, .line.down {
+  stroke: var(--ds-background-danger-bold, #c9372c);
+  stroke-width: 4;
+}
+.line.possible {
+  stroke-dasharray: 6 5;
 }
 dl {
   display: grid;

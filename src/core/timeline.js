@@ -80,3 +80,16 @@ export function buildTimeline({ sites, circuits, windows, freezes }, { now, from
 
   return { summary: summarise(risks, now, to), rows, reviews };
 }
+
+const HOUR = 60 * 60 * 1000;
+
+// The steps of the slider under the site diagram: periods in which nothing changes, from an
+// hour before the first maintenance of a site to an hour after the last. `row` is one of
+// buildTimeline().rows. Work without impact changes nothing, so it adds no step.
+export function sitePeriods({ lanes }) {
+  const windows = lanes.flatMap(({ bars }) => bars.map(({ window }) => window)).filter((window) => !isHarmless(window));
+  if (windows.length === 0) return [];
+  const edges = [...new Set(windows.flatMap(({ start, end }) => [start, end]))].sort((a, b) => a - b);
+  const moments = [edges[0] - HOUR, ...edges, edges.at(-1) + HOUR];
+  return moments.slice(1).map((end, index) => ({ start: moments[index], end }));
+}

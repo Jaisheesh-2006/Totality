@@ -24,12 +24,15 @@ let now = Date.now();
 let days = 14;
 let moved = new Map(); // window id → start in the preview
 let selected = null; // { kind: 'bar', siteId, circuitId, windowId } or { kind: 'band', siteId, start }
+let moment = null; // where the slider of the diagram stands, or null for the worst moment
 let search = null; // safe times: { windowId, running } or { windowId, slots, unsureSiteIds }
 let sending = null; // saving a draft: { windowId, start, state, message }
 let canEdit = false; // may this person change the network?
 let hints = { list: [], failed: false }; // lines that may share a part nobody saved
 let deciding = null; // the answer to such a hint: { key, name, state, message }
 let drag = null;
+// A redraw replaces the bars and the slider, so it waits while somebody holds one.
+const isHolding = () => drag !== null || scroller.querySelector('input:active') !== null;
 
 const getRange = () => ({
   now,
@@ -84,7 +87,11 @@ const actions = {
   select(next) {
     if (selected?.windowId !== next.windowId) search = null;
     selected = next;
+    moment = null;
     draw();
+  },
+  setMoment(time) {
+    moment = time;
   },
   close() {
     const { kind, siteId, circuitId, windowId, start } = selected;
@@ -190,7 +197,7 @@ function draw(focusKey = document.activeElement?.dataset?.key) {
   timeline.rows.sort((a, b) => order.indexOf(a.site.id) - order.indexOf(b.site.id));
 
   const row = timeline.rows.find(({ site }) => site.id === selected?.siteId);
-  const details = row && drawDetails({ row, selected, portfolio, saved, moved, search, sending, now, actions });
+  const details = row && drawDetails({ row, selected, portfolio, saved, moved, search, sending, moment, range, now, actions });
   if (!details) selected = null;
 
   top.replaceChildren(...drawTop(timeline, portfolio));
@@ -269,7 +276,7 @@ async function loadHints() {
   } catch {
     hints = { list: [], failed: true };
   }
-  if (!drag) draw();
+  if (!isHolding()) draw();
 }
 
 async function load() {
@@ -295,7 +302,7 @@ async function load() {
     loadHints();
     // Keeps "now" and "in progress" right on a screen that stays open.
     setInterval(() => {
-      if (drag) return;
+      if (isHolding()) return;
       now = Date.now();
       draw();
     }, MINUTE);

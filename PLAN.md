@@ -184,7 +184,7 @@ Each part does the job it was made for.
 
 | Done and tested (403 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 10 to 12 |
+| Standard notice reader `src/core/maintnote.js` | | Phases 11 and 12 |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
@@ -196,6 +196,7 @@ Each part does the job it was made for.
 | Ticket panel `src/frontend/main-ui-kit/notice-panel.jsx`, `src/core/verdict.js`, `review.js` | | |
 | Incidents `src/core/incidents.js`, `src/ingest/link-causes.js` | | |
 | Hidden shared parts `src/core/shared-parts.js`, `static/timeline/src/suggestions.js` | | |
+| Site diagram `static/timeline/src/diagram.js` | | |
 | Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/` | | |
 
 ---
@@ -508,12 +509,14 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Goal:** see false diversity at a glance.
 
-- [ ] A second view in the timeline frame, drawn as SVG: site → circuits → shared parts → carriers. A shared part is drawn once, with two lines into it.
-- [ ] A time slider from the first to the last window. Down is red, might be down is striped, and each has a word as well.
-- [ ] Levels come from the engine, using a new `circuitLevelsAt(portfolio, time)` in `src/core`. The diagram decides nothing.
-- [ ] Open it from a risk band, already set to that moment. It works with the keyboard, and has a text version for screen readers.
+- [x] In the "why" panel of a risk band, drawn as SVG ([why there](docs/decisions/site-diagram.md)): site → circuits → shared parts → carriers. A shared part is drawn once, with two lines into it.
+- [x] A time slider from the first to the last window, with one step per change. Down is red, might be down is striped, and each has a word as well.
+- [x] Levels come from the engine, using `circuitLevelsAt(circuits, windows, time)` in `src/core`. The diagram decides nothing.
+- [x] It opens at the worst moment of the band. It works with the keyboard, and has a text version for screen readers.
 
 **Done when:** Leeds during its window shows the Mill Lane duct with one line down and the other "might be down". An hour after, everything is up.
+
+**Checked in a local browser on 21 Dec**, with the demo data and a stand-in for Jira: Leeds as described above, Pune, Austin with a shared part, a site with one line and one with six, very long names, a moved bar, the mouse, the keyboard alone, Jira's real dark colours and a narrow screen. The levels also match the hour-by-hour check on 600 random networks. Still to do: the same on a real site.
 
 ---
 
@@ -572,7 +575,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 10. Repeat steps 2–4 in dark mode, and with the keyboard only.
 11. Open the Austin incident. It links to the notice.
 12. Confirm the Austin suggestion. The headline goes from 5 to 7 last-path hours.
-13. Open the Leeds diagram and move the slider.
+13. Press the red band on Leeds and move the slider under the diagram.
 14. Schedule the demo change into the Austin overlap. Jira blocks it.
 15. Create a runbook. Then try it on a site without Confluence.
 16. Ask the same question through an outside MCP tool.

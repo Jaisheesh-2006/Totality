@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findBlackouts, findFreezeClashes, findRisks } from '../src/core/redundancy.js';
+import { circuitLevelsAt, findBlackouts, findFreezeClashes, findRisks } from '../src/core/redundancy.js';
 import { findSafeWindows } from '../src/core/safe-window.js';
 
 const at = (day, hour, minute = 0) => Date.UTC(2026, 11, day, hour, minute);
@@ -262,4 +262,68 @@ test('one clash per freeze and window, however many circuits are named', () => {
   const second = { ...freeze, id: 'f2', start: at(15, 3) };
   const clashes = findFreezeClashes([A, B], [work], [second, freeze]);
   assert.deepEqual(clashes.map((clash) => clash.freezeId), ['f1', 'f2']); // sorted by start
+});
+
+// --- circuitLevelsAt ---
+
+const up = (circuitId) => ({ circuitId, level: 'up', causes: [] });
+
+test('outage work takes down the circuit it names, and circuits keep their order', () => {
+  assert.deepEqual(circuitLevelsAt([B, A, C], [wa], at(15, 1)), [
+    up('B'),
+    { circuitId: 'A', level: 'down', causes: [{ circuitId: 'A', windowId: 'wa', certain: true, sharedPartId: null }] },
+    up('C'),
+  ]);
+});
+
+test('outage work on a part takes down every circuit that uses it', () => {
+  const far = { id: 'far', siteId: 'delhi', dependsOn: ['mile-1'] };
+  const work = { ...wa, circuitIds: [], partIds: ['mile-1'] };
+  const down = (circuitId) => ({
+    circuitId, level: 'down', causes: [{ circuitId, windowId: 'wa', certain: true, sharedPartId: 'mile-1' }],
+  });
+  assert.deepEqual(circuitLevelsAt([A, B, far], [work], at(15, 2)), [down('A'), up('B'), down('far')]);
+});
+
+test('a circuit that shares a part with the named one is possibly down, also at another site', () => {
+  const near = { ...B, dependsOn: ['mile-1'] };
+  const far = { id: 'far', siteId: 'delhi', dependsOn: ['mile-1'] };
+  const levels = circuitLevelsAt([A, near, far, { id: 'bare', siteId: 'pune' }], [wa], at(15, 2));
+  const possible = (circuitId) => ({
+    circuitId, level: 'possible', causes: [{ circuitId, windowId: 'wa', certain: false, sharedPartId: 'mile-1' }],
+  });
+  assert.equal(levels[0].level, 'down');
+  assert.deepEqual(levels.slice(1), [possible('B'), possible('far'), up('bare')]);
+});
+
+test('degraded work makes a circuit possible, however it reaches it', () => {
+  const far = { id: 'far', siteId: 'delhi', dependsOn: ['mile-1'] };
+  const reach = (fields) => circuitLevelsAt([A, far], [{ ...wa, impact: 'DEGRADED', ...fields }], at(15, 2))
+    .map(({ level, causes }) => [level, ...causes.map((cause) => [cause.certain, cause.sharedPartId])]);
+  assert.deepEqual(reach({}), [['possible', [false, null]], ['possible', [false, 'mile-1']]]);
+  assert.deepEqual(reach({ circuitIds: [], partIds: ['mile-1'] }), [['possible', [false, 'mile-1']], ['possible', [false, 'mile-1']]]);
+});
+
+test('harmless, finished or unclear work leaves a circuit up', () => {
+  for (const extra of [
+    { impact: 'NO-IMPACT' }, { impact: 'REDUCED-REDUNDANCY' }, { status: 'CANCELLED' }, { status: 'COMPLETED' },
+    { needsReview: true }, { needsReview: true, start: null, end: null },
+  ]) {
+    assert.deepEqual(circuitLevelsAt([A], [{ ...wa, ...extra }], at(15, 2)), [up('A')]);
+  }
+});
+
+test('a circuit is down from the exact start until just before the exact end', () => {
+  const levels = [wa.start - 1, wa.start, wa.end - 1, wa.end].map((time) => circuitLevelsAt([A], [wa], time)[0].level);
+  assert.deepEqual(levels, ['up', 'down', 'down', 'up']);
+});
+
+test('the worst level wins, and every live window that hits the circuit is a cause', () => {
+  const degraded = { ...wa, id: 'degraded', impact: 'DEGRADED' };
+  const later = { ...wa, id: 'later', start: at(15, 3) };
+  for (const windows of [[degraded, wa, later, wb], [wb, later, wa, degraded]]) {
+    const [{ level, causes }] = circuitLevelsAt([A, B], windows, at(15, 2));
+    assert.equal(level, 'down');
+    assert.deepEqual(causes.map((cause) => [cause.windowId, cause.certain]).sort(), [['degraded', false], ['wa', true]]);
+  }
 });
