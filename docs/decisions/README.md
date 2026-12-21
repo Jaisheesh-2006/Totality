@@ -11,6 +11,7 @@ Why things are the way they are. One small file each. The rules for adding one a
 | Correcting a notice, ticket panel | [A person can correct any notice](person-corrects-notices.md) |
 | Matching, reschedules | [Notices are matched by reference, not by carrier name](match-by-reference.md) |
 | Ticket trigger, paste box, comments | [One project holds all notices](one-notice-project.md) |
+| Suggested shared parts | [Hidden shared parts are worked out live, and a person decides](hidden-shared-parts.md) |
 | Incidents, issue links | [An incident is linked only to maintenance that was live](incident-links.md) |
 | "Your network" screen, CSV import, permissions | [Phase 2 is built in full](phase-2-scope.md) |
 | `src/db/schema.js` | [Each phase creates its own tables](tables-per-phase.md) |

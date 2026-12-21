@@ -3,12 +3,14 @@
 import { invoke, router, view as jira } from '@forge/bridge';
 import { maintenanceName } from '../../../src/core/outcome-text.js';
 import { suggestTimes } from '../../../src/core/safe-window.js';
+import { pairKey } from '../../../src/core/shared-parts.js';
 import { periodLabel } from '../../../src/core/time.js';
 import { buildTimeline } from '../../../src/core/timeline.js';
 import { errorMessage } from '../../../src/frontend/main-ui-kit/network-words.js';
 import { drawDetails, ticketLink } from './details.js';
 import { button, make } from './dom.js';
 import { drawLegend, drawTimeline, headline, toPixels } from './draw.js';
+import { drawSuggestions } from './suggestions.js';
 
 const MINUTE = 60 * 1000;
 const STEP = 30 * MINUTE; // a bar moves in half hours
@@ -24,6 +26,9 @@ let moved = new Map(); // window id → start in the preview
 let selected = null; // { kind: 'bar', siteId, circuitId, windowId } or { kind: 'band', siteId, start }
 let search = null; // safe times: { windowId, running } or { windowId, slots, unsureSiteIds }
 let sending = null; // saving a draft: { windowId, start, state, message }
+let canEdit = false; // may this person change the network?
+let hints = { list: [], failed: false }; // lines that may share a part nobody saved
+let deciding = null; // the answer to such a hint: { key, name, state, message }
 let drag = null;
 
 const getRange = () => ({
@@ -137,11 +142,28 @@ const actions = {
     draw();
     say(answer.message);
   },
+  // `name` is the resolver: confirmSuggestion or dismissSuggestion.
+  async decide(name, circuitIds) {
+    if (deciding?.state === 'running') return;
+    const key = pairKey(circuitIds);
+    deciding = { key, name, state: 'running' };
+    draw();
+    try {
+      const answer = await invoke(name, { circuitIds });
+      if (answer.ok) hints = { ...hints, list: hints.list.filter((hint) => pairKey(hint.circuitIds) !== key) };
+      deciding = { key, name, state: answer.ok ? 'saved' : 'failed', message: answer.message };
+      if (answer.ok && name === 'confirmSuggestion') await reload();
+    } catch (error) {
+      deciding = { key, name, state: 'failed', message: `Could not finish: ${errorMessage(error)}. Reload the page to see what is saved.` };
+    }
+    draw();
+    say(`${deciding.message} ${currentHeadline()}`);
+  },
   // The frame may not open pop-ups itself, so Jira does it.
   openTicket: (issueKey) => router.open(`/browse/${issueKey}`),
 };
 
-function drawTop({ summary, reviews, rows }) {
+function drawTop({ summary, reviews, rows }, portfolio) {
   const isEmpty = rows.every(({ lanes }) => lanes.every(({ bars }) => bars.length === 0));
   return [
     make('div', { class: 'title' },
@@ -156,6 +178,7 @@ function drawTop({ summary, reviews, rows }) {
       'Preview only, nothing is saved. ', button('reset', 'Reset', actions.reset)),
     isEmpty && make('p', { class: 'message info' },
       `No maintenance in the next ${days} days. It appears here as soon as Totality has read a notice.`),
+    ...drawSuggestions({ hints, deciding, portfolio, summary, range: getRange(), days, canEdit, actions }),
   ].filter(Boolean);
 }
 
@@ -170,7 +193,7 @@ function draw(focusKey = document.activeElement?.dataset?.key) {
   const details = row && drawDetails({ row, selected, portfolio, saved, moved, search, sending, now, actions });
   if (!details) selected = null;
 
-  top.replaceChildren(...drawTop(timeline));
+  top.replaceChildren(...drawTop(timeline, portfolio));
   scroller.replaceChildren(drawTimeline({ timeline, range, selected, moved, details, actions }));
   bottom.replaceChildren(drawLegend());
   if (focusKey) (findByKey(focusKey) ?? document.getElementById('headline')).focus({ preventScroll: true });
@@ -233,10 +256,27 @@ function showMessage(heading, text, retry) {
   if (retry) top.append(button('retry', 'Try again', load));
 }
 
+// The network changed. Keeps the moved bars, unless their maintenance is gone.
+async function reload() {
+  ({ portfolio: saved } = await invoke('getNetwork'));
+  moved = new Map([...moved].filter(([windowId]) => plannedWindow(windowId)));
+}
+
+// Looks back a whole year, so the timeline does not wait for it.
+async function loadHints() {
+  try {
+    hints = { list: await invoke('getSuggestions'), failed: false };
+  } catch {
+    hints = { list: [], failed: true };
+  }
+  if (!drag) draw();
+}
+
 async function load() {
   showMessage('Loading the timeline…', '');
   try {
-    const { ready, canEdit, portfolio } = await invoke('getNetwork');
+    const { ready, portfolio, ...answer } = await invoke('getNetwork');
+    canEdit = answer.canEdit;
     if (!ready) {
       showMessage('Setting up', 'Totality is preparing its database. Try again in a minute.', true);
       return;
@@ -252,6 +292,7 @@ async function load() {
     now = Date.now();
     order = buildTimeline(saved, getRange()).rows.map(({ site }) => site.id);
     draw();
+    loadHints();
     // Keeps "now" and "in progress" right on a screen that stays open.
     setInterval(() => {
       if (drag) return;

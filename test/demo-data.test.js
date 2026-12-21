@@ -17,6 +17,8 @@ import { findNamed, likelyCauses } from '../src/core/incidents.js';
 import { checkOffers } from '../src/core/offers.js';
 import { readNetworkCsv } from '../src/core/network-csv.js';
 import { findRisks } from '../src/core/redundancy.js';
+import { LOOK_BACK, newSharedPart, suggestSharedParts, withSharedPart } from '../src/core/shared-parts.js';
+import { addInferredPart, dismissPair } from '../src/db/shared-parts.js';
 import { summarise } from '../src/core/summary.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -24,8 +26,8 @@ const DAY = 24 * HOUR;
 const NOW = Date.UTC(2026, 11, 16, 9);
 const HEADLINE = { darkWindows: 1, possibleWindows: 1, lastPathHours: 5 };
 const TYPES = { site: 'sites', part: 'parts', circuit: 'circuits', freeze: 'freezes' };
-const TABLES = ['sites', 'parts', 'circuits', 'circuit_parts', 'freezes', 'notices', 'notice_history', 'incidents'];
-const KEYS = Array.from({ length: 10 }, (_, i) => `DEMO-${i + 1}`);
+const TABLES = ['sites', 'parts', 'circuits', 'circuit_parts', 'freezes', 'notices', 'notice_history', 'incidents', 'dismissed_pairs'];
+const KEYS = Array.from({ length: 12 }, (_, i) => `DEMO-${i + 1}`);
 
 // The story must work on any day: an ordinary one, new year, and the days before and
 // of the 2027 clock changes (US 14 March and 7 November, UK 28 March and 31 October).
@@ -189,6 +191,43 @@ test('the demo incident has one likely cause on any day, also an hour after load
       assert.deepEqual([works, causes[0]?.certain], [['HBR-2231'], true], new Date(now).toISOString());
     }
   }
+});
+
+const suggest = async (query, now = NOW) => {
+  const portfolio = await loadPortfolio(query, now, LOOK_BACK);
+  return { portfolio, suggestions: suggestSharedParts(portfolio, [], [], now) };
+};
+
+test('the demo hints at one hidden shared part, and confirming it gives 7 last-path hours', async () => {
+  for (const now of MOMENTS) {
+    const label = new Date(now).toISOString();
+    const { query } = emptyDb();
+    await load(query, now);
+    const { portfolio, suggestions } = await suggest(query, now);
+    assert.equal(suggestions.length, 1, label);
+    const [{ circuitIds, times, issueKeys }] = suggestions;
+    assert.deepEqual(portfolio.circuits.filter(({ id }) => circuitIds.includes(id)).map(({ ref }) => ref).sort(), ['BP-AUS-118', 'NW-AUS-031'], label);
+    assert.deepEqual([times.length, issueKeys.length], [3, 2], label);
+
+    const after = { ...HEADLINE, lastPathHours: 7 };
+    const part = { ...newSharedPart(circuitIds, portfolio.circuits), id: 'new-part' };
+    const shared = withSharedPart(await loadPortfolio(query, now), circuitIds, part);
+    assert.deepEqual(summarise(findRisks(shared.circuits, shared.windows).risks, now, now + 14 * DAY), after, label);
+    await addInferredPart(part, circuitIds, query);
+    assert.deepEqual(await headline(query, now), after, label);
+    assert.deepEqual((await suggest(query, now)).suggestions, [], label);
+  }
+});
+
+test('removing the demo also takes a confirmed or rejected hint', async () => {
+  const { db, query } = await handDb();
+  const before = allRows(db);
+  await load(query);
+  const { portfolio, suggestions: [{ circuitIds }] } = await suggest(query);
+  await addInferredPart({ ...newSharedPart(circuitIds, portfolio.circuits), id: 'new-part' }, circuitIds, query);
+  await dismissPair(circuitIds, query);
+  await remove(query);
+  assert.deepEqual(allRows(db), before);
 });
 
 test('removing leaves a clean database empty', async () => {

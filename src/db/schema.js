@@ -83,4 +83,10 @@ export const MIGRATIONS = [
     created_utc BIGINT NOT NULL,
     incident MEDIUMTEXT NOT NULL
   )`],
+  // Two lines that a person said share nothing, so they are never suggested again.
+  ['v009_dismissed_pairs', `CREATE TABLE IF NOT EXISTS dismissed_pairs (
+    circuit_a VARCHAR(36) NOT NULL,
+    circuit_b VARCHAR(36) NOT NULL,
+    PRIMARY KEY (circuit_a, circuit_b)
+  )`],
 ];

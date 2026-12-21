@@ -81,6 +81,16 @@ export const DEMO_INCIDENT = {
   text: 'The monitoring system reports that HN-AUS-402 is down. The clinic still works, on its other lines.',
 };
 
+// Three nights on which two carriers worked at the same time in Austin, long enough ago to
+// be off the timeline. Together they hint at a shared part that nobody saved.
+const PAST_NIGHTS = [96, 68, 40]; // days ago
+
+// One carrier's report of finished work: a file with several notices, one after another.
+const report = (now, { provider, prefix, ref, hour }) => PAST_NIGHTS.map((days, index) => {
+  const start = Math.floor(now / DAY) * DAY - days * DAY + hour * HOUR;
+  return standard({ provider, maintenanceId: `${prefix}${index + 1}`, refs: [ref], start, end: start + 3 * HOUR, status: 'COMPLETED' });
+}).join('\n');
+
 // Returns the texts in the order in which they must be read.
 export function demoNotices(now) {
   const { circuits, windows } = demoPortfolio(now);
@@ -103,5 +113,7 @@ export function demoNotices(now) {
     // Waits for a person to press "Read this notice". It clashes with nothing.
     freeText({ ...harbor, maintenanceId: 'HBR-2288', start: austinSecond.start + 3 * DAY, end: austinSecond.end + 3 * DAY }),
     standard(austinLive),
+    report(now, { provider: 'Northwind Fiber', prefix: 'MX-090', ref: 'NW-AUS-031', hour: 6 }),
+    report(now, { provider: 'Bluepeak Telecom', prefix: 'CHG-5400', ref: 'BP-AUS-118', hour: 7 }),
   ];
 }

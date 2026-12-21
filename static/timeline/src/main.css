@@ -93,6 +93,11 @@ button.link {
   padding: 8px 12px;
   border-radius: 4px;
 }
+.suggestion {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
 .info {
   background: var(--ds-background-information, #e9f2fe);
 }

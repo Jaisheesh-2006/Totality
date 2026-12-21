@@ -129,7 +129,7 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
       )}
       {(state === 'none' || state === 'removed') && (
         <>
-          <Text>Try Totality with a made-up story: three sites, seven circuits, ten carrier notices and one incident, which become real tickets in this project. One click removes all of it.</Text>
+          <Text>Try Totality with a made-up story: three sites, seven circuits, twelve tickets from carriers and one incident, which become real tickets in this project. One click removes all of it.</Text>
           {canChange
             ? <Inline space="space.100">{loadButton('Load demo data')}{state === 'removed' && removeButton}</Inline>
             : demo && <Text>Only a Jira admin can load it.</Text>}
@@ -138,6 +138,7 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
       {state === 'loaded' && (
         <SectionMessage appearance="success" title="The demo data is loaded">
           <Text>Pune goes dark, Leeds might, and Austin is down to its last path. The dates count from the day you load it: to start from today again, remove it and load it once more.</Text>
+          <Text>The timeline also asks whether two lines at Austin share a cable, because they were down together three times. Answer it and see what changes.</Text>
           <Text>Then open the Totality panel of these tickets:</Text>
           <List type="unordered">
             <ListItem><TicketLink issueKey={status.issueKeys[REPLY_TO]} />{' - the carrier offers three other times. Press "Check the carrier\'s reply".'}</ListItem>

@@ -170,7 +170,7 @@ Each part does the job it was made for.
 | Issue links | Incident to its likely cause | 8 |
 | JSM change management | Planned start and end of internal work | 11 |
 | `jira:workflowValidator` (preview) | Stops an unsafe change | 11 |
-| `scheduledTrigger` | Hourly and daily jobs (we use 2 of the 5 allowed) | 2, 8, 9 |
+| `scheduledTrigger` | Hourly jobs (we use 2 of the 5 allowed) | 2, 8 |
 | `rovo:agent`, `action`, `rovo:skill` (preview) | Reads free-text notices, tests the times a carrier offers, and answers questions about risk | 3, 7 |
 | `rovo:mcp` (preview) | The same answers in outside AI tools | 7 |
 | Confluence (optional) | Runbook page | 12 |
@@ -184,7 +184,7 @@ Each part does the job it was made for.
 
 | Done and tested (403 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 9 to 12, apart from the pieces on the left |
+| Standard notice reader `src/core/maintnote.js` | | Phases 10 to 12 |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
@@ -195,6 +195,7 @@ Each part does the job it was made for.
 | Timeline `static/timeline/`, `src/core/timeline.js` | | |
 | Ticket panel `src/frontend/main-ui-kit/notice-panel.jsx`, `src/core/verdict.js`, `review.js` | | |
 | Incidents `src/core/incidents.js`, `src/ingest/link-causes.js` | | |
+| Hidden shared parts `src/core/shared-parts.js`, `static/timeline/src/suggestions.js` | | |
 | Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/` | | |
 
 ---
@@ -489,15 +490,15 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Goal:** find the shared cable nobody told us about. This is our most original idea.
 
-- [ ] `suggestSharedParts()` in `src/core`, with tests. Look at pairs of circuits from **different carriers** at one site that have no known shared part.
+- [x] `suggestSharedParts()` in `src/core`, with tests. Look at pairs of circuits from **different carriers** at one site that have no known shared part.
   - An *event* is a past `OUTAGE` window or an incident that hit the circuit.
-  - A *joint event* is one incident that hit both, or two outage windows that overlap.
+  - A *joint event* is when their events overlap: two outage windows, one incident that hit both, or an incident on one line while the other carrier was working. Times less than a day apart are one event.
   - Suggest when there are at least 3 joint events, and they make up at least half of either circuit's events.
-- [ ] A daily job runs it and saves new suggestions.
-- [ ] Show each suggestion on the timeline with its evidence: "Down together 3 times: 4 Oct, 2 Nov, 30 Nov."
-- [ ] **Confirm** adds a part with source `inferred`. **Dismiss** never suggests that pair again. Nothing is applied without a person.
+- [x] It runs when the timeline opens, not in a daily job ([why](docs/decisions/hidden-shared-parts.md)).
+- [x] Show each suggestion on the timeline with its evidence, "Down together 3 times: 4 Oct, 2 Nov, 30 Nov", and with what a "yes" would change.
+- [x] **Confirm** adds a part with source `inferred`. **Dismiss** never suggests that pair again. Nothing is applied without a person.
 
-**Done when:** the demo gives exactly one suggestion, at Austin. Confirming it raises the headline from 5 to 7 last-path hours. Dismissing it survives the next daily run.
+**Done when:** the demo gives exactly one suggestion, at Austin. Confirming it raises the headline from 5 to 7 last-path hours. Dismissing it survives a reload.
 
 ---
 

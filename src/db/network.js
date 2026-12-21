@@ -80,6 +80,12 @@ export async function updateItem(type, item, query = runQuery) {
   }
 }
 
+// Everything that only says something about this one circuit.
+async function deleteCircuitDetails(id, query) {
+  await query('DELETE FROM circuit_parts WHERE circuit_id = ?', [id]);
+  await query('DELETE FROM dismissed_pairs WHERE circuit_a = ? OR circuit_b = ?', [id, id]);
+}
+
 // Deleting a site also deletes its circuits and freezes. The site itself goes last,
 // so it stays on the screen and can be deleted again if this stops halfway. For a
 // part or circuit its links go last. A link can stay behind if this stops at exactly
@@ -88,17 +94,28 @@ export async function deleteItem(type, id, query = runQuery) {
   if (type === 'site') {
     const circuits = await query('SELECT id FROM circuits WHERE site_id = ?', [id]);
     await query('DELETE FROM circuits WHERE site_id = ?', [id]);
-    for (const circuit of circuits) await query('DELETE FROM circuit_parts WHERE circuit_id = ?', [circuit.id]);
+    for (const circuit of circuits) await deleteCircuitDetails(circuit.id, query);
     await query('DELETE FROM freezes WHERE site_id = ?', [id]);
   }
   await query(`DELETE FROM ${TABLES[type].table} WHERE id = ?`, [id]);
-  if (type === 'circuit') await query('DELETE FROM circuit_parts WHERE circuit_id = ?', [id]);
+  if (type === 'circuit') await deleteCircuitDetails(id, query);
   if (type === 'part') await query('DELETE FROM circuit_parts WHERE part_id = ?', [id]);
 }
+
+// The shared parts a person confirmed for two demo circuits. They have no `demo` mark, but
+// mean nothing without those circuits.
+const findInferredForDemo = (query) => query(
+  `SELECT DISTINCT p.id, p.name FROM parts p
+    JOIN circuit_parts cp ON cp.part_id = p.id
+    JOIN circuits c ON c.id = cp.circuit_id
+    WHERE c.demo = 1 AND p.demo = 0 AND cp.source = 'inferred'`,
+);
 
 // Deletes everything the demo loader added, also after a person edited it. Can be
 // repeated when it stops halfway.
 export async function deleteDemo(query = runQuery) {
+  // Before the circuits, which are the only way to find them.
+  for (const { id } of await findInferredForDemo(query)) await deleteItem('part', id, query);
   for (const type of ['circuit', 'freeze', 'site', 'part']) {
     const rows = await query(`SELECT id FROM ${TABLES[type].table} WHERE demo = 1`);
     for (const { id } of rows) await deleteItem(type, id, query);
@@ -109,8 +126,10 @@ export async function deleteDemo(query = runQuery) {
 export async function listDemo(query = runQuery) {
   const names = async (column, table) =>
     (await query(`SELECT ${column} AS name FROM ${table} WHERE demo = 1 ORDER BY ${column}`)).map(({ name }) => name);
-  const [sites, parts, freezes] = await Promise.all([names('name', 'sites'), names('name', 'parts'), names('reason', 'freezes')]);
-  return { sites, parts, freezes };
+  const [sites, parts, inferred, freezes] = await Promise.all([
+    names('name', 'sites'), names('name', 'parts'), findInferredForDemo(query), names('reason', 'freezes'),
+  ]);
+  return { sites, parts: [...parts, ...inferred.map(({ name }) => name)], freezes };
 }
 
 // `items` is what readNetworkCsv() accepted. Circuits go last because they point to
