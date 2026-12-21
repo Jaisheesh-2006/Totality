@@ -516,7 +516,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Done when:** Leeds during its window shows the Mill Lane duct with one line down and the other "might be down". An hour after, everything is up.
 
-**Checked in a local browser on 21 Dec**, with the demo data and a stand-in for Jira: Leeds as described above, Pune, Austin with a shared part, a site with one line and one with six, very long names, a moved bar, the mouse, the keyboard alone, Jira's real dark colours and a narrow screen. The levels also match the hour-by-hour check on 600 random networks. Still to do: the same on a real site.
+**Checked in a local browser on 21 Dec**, with the demo data and a stand-in for Jira: Leeds as described above, Pune, Austin with a shared part, a site with one line and one with six, very long names, a moved bar, the mouse, the keyboard alone, Jira's real dark colours and a narrow screen. The levels also match the hour-by-hour check on 600 random networks. **Checked on a real site the same day:** Leeds and Pune show the right levels, the slider works with the mouse and the keyboard, Escape closes the panel, and the frame grows with it. Not seen on the real site: dark mode.
 
 ---
 
