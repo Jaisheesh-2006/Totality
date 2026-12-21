@@ -15,6 +15,7 @@ Why things are the way they are. One small file each. The rules for adding one a
 | Site diagram | [It explains a risk, inside the "why" panel](site-diagram.md) |
 | Changes, workflow rule | [Our own changes count, once a person picks the lines](own-changes.md) |
 | Incidents, issue links | [An incident is linked only to maintenance that was live](incident-links.md) |
+| Runbook, Confluence | [A runbook is written once, and the panel says when it is out of date](runbook.md) |
 | "Your network" screen, CSV import, permissions | [Phase 2 is built in full](phase-2-scope.md) |
 | `src/db/schema.js` | [Each phase creates its own tables](tables-per-phase.md) |
 | Safe times, draft email | [Safe times warn about unreviewed notices](safe-times.md) |

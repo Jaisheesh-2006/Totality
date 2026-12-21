@@ -1,5 +1,5 @@
 // One notice in the ticket panel: the verdict, what a person must do, what was read from
-// the email, its history and safe times. Every decision comes from src/core.
+// the email, its history, safe times and the runbook. Every decision comes from src/core.
 import React from 'react';
 import {
   Button, DynamicTable, Heading, Inline, Link, List, ListItem, LoadingButton, Lozenge, SectionMessage,
@@ -15,6 +15,7 @@ import { LEVEL_WORDS, buildTimeline, liveStatus } from '../../core/timeline.js';
 import { ticketVerdict } from '../../core/verdict.js';
 import { DismissButton } from './dismiss-button';
 import { STATUS_LABELS, browserZone, localLabel } from './network-words';
+import { Runbook } from './runbook';
 import { SafeTimes } from './safe-times';
 
 const APPEARANCE = { dark: 'error', possible: 'error', unknown: 'warning', 'last-path': 'warning', ok: 'success' };
@@ -238,6 +239,7 @@ export const NoticePanel = ({ item, ticket, running, actions }) => {
         // The key empties it after a reload, because the old times may no longer be safe.
         <SafeTimes key={now} windowId={id} issueKey={item.issueKey} portfolio={portfolio} now={now} timeZone={verdict[0].site.timeZone} canEdit={canEdit && isCurrent} />
       )}
+      {!needsReview && <Runbook key={`runbook-${now}`} noticeId={id} saved={item.runbook} isPlanned={verdict.length > 0} canEdit={isEditable} />}
     </Stack>
   );
 };

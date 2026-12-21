@@ -182,10 +182,10 @@ Each part does the job it was made for.
 
 ## Where the code stands (16 Dec)
 
-| Done and tested (604 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (620 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phase 12 |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 2 platform checks `src/checks/` | |
+| Standard notice reader `src/core/maintnote.js` | | |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 1 platform check `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
@@ -198,6 +198,7 @@ Each part does the job it was made for.
 | Hidden shared parts `src/core/shared-parts.js`, `static/timeline/src/suggestions.js` | | |
 | Site diagram `static/timeline/src/diagram.js` | | |
 | Our own changes `src/core/changes.js`, `src/ingest/change-ticket.js` | | |
+| Runbook `src/core/runbook.js`, `src/ingest/confluence.js`, `write-runbook.js` | | |
 | Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/` | | |
 
 ---
@@ -545,13 +546,16 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Goal:** the night team gets one page.
 
-- [ ] An "Approve and create runbook" button on the ticket panel.
-- [ ] Create the page as the user through the Confluence v2 API, in a space the admin picks. Contents: window in local time, sites and circuits, risk and why, what to check before and after, who to call, how to roll back, link to the ticket.
-- [ ] Facts come from the engine. Leave contacts as blanks to fill in, never invented.
-- [ ] Link the page from the ticket. Pressing the button again opens the same page.
-- [ ] Without Confluence, say "Confluence is not connected" and offer the same text as an internal comment.
+- [x] An "Approve and create runbook" button on the ticket panel.
+- [x] Create the page as the user through the Confluence v2 API, in a space the admin picks on the Notices tab. Contents: window in local time, sites and circuits, risk and why, what to check before and after, who to call, how to roll back, link to the ticket.
+- [x] Facts come from the engine. Leave contacts as blanks to fill in, never invented.
+- [x] Link the page from the ticket. After that, the panel shows a link to the page instead of the button.
+- [x] When the facts change later, the panel says so and offers a new page ([why](docs/decisions/runbook.md)).
+- [x] Without Confluence, say "Confluence is not connected" and offer the same text as an internal comment.
 
 **Done when:** approving a demo notice makes one linked page. On a site without Confluence, the rest of the app works.
+
+**Checked on a real site on 21 Dec**, with the demo ticket of CHG-55120. One click made a page with the same times, lines and risk as the panel, written by the person who clicked. The ticket shows it under Web links, and after a reload the panel has the link and no button. Correcting the impact brought the warning, and the new page took the place of the old one in the link. Without a chosen space, the same text was saved as an internal comment. A copy of the app that is connected to Jira only says "Confluence is not connected" on the Notices tab, and the rest works. Dark mode is right. The first try with the keyboard alone lost its place, because the button that was working was disabled; fixed and seen live. Not seen live: a person who may not create pages in the space or edit the ticket, a cancelled maintenance that has a runbook, and removing demo data that has one.
 
 ---
 

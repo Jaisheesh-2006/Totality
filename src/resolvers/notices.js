@@ -1,9 +1,10 @@
 // What the "Notices" tab can ask the backend to do: choose the project that holds the
-// notices, and turn pasted text into a ticket.
+// notices and the space for runbooks, and turn pasted text into a ticket.
 import { noticeTitle } from '../core/notice-title.js';
 import { loadPortfolio } from '../db/portfolio.js';
-import { getNoticeProject, setNoticeProject } from '../db/settings.js';
+import { getNoticeProject, getRunbookSpace, setNoticeProject, setRunbookSpace } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
+import { loadSpaces } from '../ingest/confluence.js';
 import { createTicket, readProject } from '../ingest/jira.js';
 import { queueTicket } from '../ingest/process-ticket.js';
 import { readNotice } from '../ingest/read-notice.js';
@@ -18,8 +19,10 @@ async function getNoticeSetup() {
     await queueSetup();
     return { ready: false };
   }
-  const [project, canChoose, { circuits }] = await Promise.all([getNoticeProject(), isJiraAdmin(), loadPortfolio()]);
-  return { ready: true, project, canChoose, hasCircuits: circuits.length > 0 };
+  const [project, canChoose, { circuits }, runbookSpace] = await Promise.all([
+    getNoticeProject(), isJiraAdmin(), loadPortfolio(), getRunbookSpace(),
+  ]);
+  return { ready: true, project, canChoose, runbookSpace, hasCircuits: circuits.length > 0 };
 }
 
 async function saveNoticeProject({ payload }) {
@@ -35,6 +38,21 @@ async function saveNoticeProject({ payload }) {
   const chosen = [issueTypeId, ...new Set(incidentTypeIds), ...new Set(changeTypeIds)];
   if (new Set(chosen).size < chosen.length) return refuse('Pasted notices, incidents and changes need different work types.');
   await setNoticeProject({ id: project.id, key: project.key, name: project.name, issueTypeId, incidentTypeIds, changeTypeIds });
+  return { ok: true };
+}
+
+// `spaces` is null when Confluence is not connected. Asked for only when an admin wants to
+// choose, so the tab never waits for Confluence.
+async function getSpaces() {
+  if (!(await isJiraAdmin())) return refuse('Only Jira admins can choose the space.');
+  return { ok: true, spaces: await loadSpaces() };
+}
+
+async function saveRunbookSpace({ payload }) {
+  if (!(await isJiraAdmin())) return refuse('Only Jira admins can choose the space.');
+  const space = (await loadSpaces())?.find(({ id }) => id === payload?.spaceId);
+  if (!space) return refuse('This space is gone. Choose another one.');
+  await setRunbookSpace(space);
   return { ok: true };
 }
 
@@ -57,5 +75,7 @@ async function pasteNotice({ payload }) {
 export function defineNotices(resolver) {
   resolver.define('getNoticeSetup', getNoticeSetup);
   resolver.define('saveNoticeProject', saveNoticeProject);
+  resolver.define('getSpaces', getSpaces);
+  resolver.define('saveRunbookSpace', saveRunbookSpace);
   resolver.define('pasteNotice', pasteNotice);
 }

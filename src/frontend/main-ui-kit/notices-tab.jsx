@@ -7,6 +7,7 @@ import {
 import { invoke, requestJira } from '@forge/bridge';
 import { DemoData } from './demo-data';
 import { errorMessage } from './network-words';
+import { RunbookSpace } from './runbook-space';
 
 const FULL_WIDTH = xcss({ width: '100%' });
 
@@ -177,7 +178,7 @@ const PasteNotice = () => {
 };
 
 export const NoticesTab = ({ onOpenTimeline }) => {
-  const [setup, setSetup] = useState(null); // { ready, project, canChoose, hasCircuits }
+  const [setup, setSetup] = useState(null); // { ready, project, canChoose, runbookSpace, hasCircuits }
   const [problem, setProblem] = useState(null);
   const [choosing, setChoosing] = useState(false);
 
@@ -208,7 +209,7 @@ export const NoticesTab = ({ onOpenTimeline }) => {
     );
   }
 
-  const { project, canChoose, hasCircuits } = setup;
+  const { project, canChoose, runbookSpace, hasCircuits } = setup;
   const finishChoosing = async () => {
     await refresh();
     setChoosing(false);
@@ -252,6 +253,7 @@ export const NoticesTab = ({ onOpenTimeline }) => {
               </SectionMessage>
             )}
             <PasteNotice />
+            {canChoose && <RunbookSpace space={runbookSpace} onSaved={refresh} />}
             <DemoData onChanged={refresh} onOpenTimeline={onOpenTimeline} />
           </>
         )}

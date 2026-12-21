@@ -47,7 +47,7 @@ const ConfirmRemove = ({ contents, issueKeys, onClose, onRemove }) => {
           <List type="unordered">
             {lines.map(([title, names]) => <ListItem key={title}>{`${title}: ${names.join(', ')}`}</ListItem>)}
           </List>
-          <Text>A circuit that you added to one of these sites goes too. Everything else you added stays.</Text>
+          <Text>A circuit that you added to one of these sites goes too. Everything else you added stays. So do runbook pages: delete those in Confluence.</Text>
         </Stack>
       </ModalBody>
       <ModalFooter>

@@ -13,9 +13,9 @@ import { noticeTitle } from '../core/notice-title.js';
 import { deleteChange, putChange } from '../db/changes.js';
 import { deleteIncident } from '../db/incidents.js';
 import { addItems, deleteDemo } from '../db/network.js';
-import { deleteByTicket } from '../db/notices.js';
+import { deleteByTicket, findByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
-import { clearDemoStatus, forgetHandled, getDemoStatus, getNoticeProject, setDemoStatus } from '../db/settings.js';
+import { clearDemoStatus, forgetHandled, forgetRunbook, getDemoStatus, getNoticeProject, setDemoStatus } from '../db/settings.js';
 import { addPublicComment, createTicket, deleteTicket, readDateFields } from '../ingest/jira.js';
 import { processIncident } from '../ingest/process-incident.js';
 import { processTicket } from '../ingest/process-ticket.js';
@@ -59,6 +59,7 @@ async function removeAll(status, report) {
   const kept = [];
   for (const [index, issueKey] of issueKeys.entries()) {
     await report({ done: index, total: issueKeys.length });
+    for (const { id } of await findByTicket(issueKey)) await forgetRunbook(id);
     await deleteByTicket(issueKey);
     await deleteIncident(issueKey);
     await deleteChange(issueKey);

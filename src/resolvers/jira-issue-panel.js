@@ -15,6 +15,7 @@ import { addInternalComment, readLatestReply, readTicket } from '../ingest/jira.
 import { queueIncident } from '../ingest/process-ticket.js';
 import { updateReviewLabel } from '../ingest/review-label.js';
 import { saveNotice } from '../ingest/save-notice.js';
+import { findRunbook, writeRunbook } from '../ingest/write-runbook.js';
 import { canEditTicket } from './permissions.js';
 import { defineTimeline } from './timeline.js';
 
@@ -79,6 +80,7 @@ resolver.define('getTicket', async ({ context }) => {
       canConfirm: isConfirmable(item),
       notice: item.notice,
       changes: await loadChanges(item.id),
+      runbook: await findRunbook(portfolio, item),
     }))),
   };
 });
@@ -175,6 +177,15 @@ resolver.define('saveChange', change(async (issueKey, { circuitIds }, issue) => 
   }
   await putChange({ issueKey, circuitIds: [...new Set(circuitIds)] });
   return { ok: true, message: circuitIds.length > 0 ? 'Saved. This change now counts on the timeline.' : 'Saved. This change takes no line down.' };
+}));
+
+// One click approves the plan for the night and writes it down. The page belongs to the person
+// who pressed the button (docs/decisions/runbook.md).
+resolver.define('createRunbook', change(async (issueKey, { id, asComment }) => {
+  const item = (await findByTicket(issueKey)).find((other) => other.id === id);
+  if (!item) return refuse('This notice is gone. Somebody may have changed it. Reload the panel.');
+  if (item.issueKey !== issueKey) return refuse(`The newest facts about this maintenance come from ${item.issueKey}. Create the runbook there.`);
+  return writeRunbook(item, { asComment: asComment === true });
 }));
 
 defineTimeline(resolver); // saveDraft

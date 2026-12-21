@@ -52,12 +52,13 @@ export const readIcsFiles = (attachments) => Promise.all(
     }),
 );
 
+// A line is text, or a ready node in the Atlassian Document Format.
 const addComment = async (issueKey, lines, extra = {}) =>
   getJson(await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, post({
     body: {
       type: 'doc',
       version: 1,
-      content: lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+      content: lines.map((line) => (typeof line === 'string' ? { type: 'paragraph', content: [{ type: 'text', text: line }] } : line)),
     },
     ...extra,
   })));
@@ -84,6 +85,21 @@ export async function linkTickets(issueKey, otherKey) {
   if (response.status === 404) return false;
   throw new Error(`Could not link ${issueKey} to ${otherKey}: Jira answered ${response.status}`);
 }
+
+// Puts a runbook under the links of a ticket. The id belongs to the maintenance, so a newer
+// runbook takes the place of the older one. Returns false when Jira refuses: linking is
+// turned off, or this person may not link.
+export async function linkPage(issueKey, { noticeId, url, title }) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`, post({
+    globalId: `totality-runbook:${noticeId}`, relationship: 'runbook', object: { url, title },
+  }));
+  if (!response.ok) console.error(`Could not link the runbook to ${issueKey}: Jira answered ${response.status}`);
+  return response.ok;
+}
+
+// "https://example.atlassian.net", for links that are read outside Jira.
+export const readSiteUrl = async () =>
+  (await getJson(await api.asUser().requestJira(route`/rest/api/3/serverInfo`))).baseUrl;
 
 // Adds or removes one label and leaves the others alone.
 export async function setLabel(issueKey, label, isOn) {
