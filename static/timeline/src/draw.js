@@ -15,9 +15,11 @@ export const levelLabel = (level) => {
   return make('span', { class: `level ${level}` }, make('span', { 'aria-hidden': 'true' }, `${icon} `), word);
 };
 
+export const shortHours = (hours) => Math.round(hours * 10) / 10;
+
 export const headline = ({ darkWindows, possibleWindows, lastPathHours }, days) =>
   `Next ${days} days: ${darkWindows} dark · ${possibleWindows} possibly dark · ${
-    count(Math.round(lastPathHours * 10) / 10, 'last-path hour')}`;
+    count(shortHours(lastPathHours), 'last-path hour')}`;
 
 // "Dark for two hours, with one line left just before it" is one story, so risks that
 // touch become one band.

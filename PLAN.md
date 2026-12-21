@@ -500,6 +500,8 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Done when:** the demo gives exactly one suggestion, at Austin. Confirming it raises the headline from 5 to 7 last-path hours. Dismissing it survives a reload.
 
+**Checked on a real site on 21 Dec**, next to a network that was already there. The demo loaded with 13 tickets and gave one suggestion, at Austin, with three dates and two ticket links. Confirming it raised the headline from 5 to 7 last-path hours and added the part to both lines. Deleting that part brought the suggestion back. Rejecting it, with the keyboard only, survived a reload. Removing the older demo with its incident left the network as it was before. The first card repeated the whole headline, so people had to look for the difference. It now says only what changes: "7 last-path hours instead of 5".
+
 ---
 
 ## Phase 10: Site diagram

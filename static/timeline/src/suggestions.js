@@ -4,10 +4,18 @@ import { newSharedPart, pairKey, withSharedPart } from '../../../src/core/shared
 import { buildTimeline } from '../../../src/core/timeline.js';
 import { ticketLink } from './details.js';
 import { button, make } from './dom.js';
-import { headline } from './draw.js';
+import { shortHours } from './draw.js';
 
 const SHOWN_TIMES = 5;
 const SHOWN_CARDS = 3; // Every card works out the whole timeline again, also while you drag.
+
+// Only the numbers that a "yes" would change: "7 last-path hours instead of 5".
+const NUMBERS = [['darkWindows', 'dark'], ['possibleWindows', 'possibly dark'], ['lastPathHours', 'last-path hours']];
+const describeChange = (before, after) => NUMBERS
+  .map(([name, words]) => [shortHours(before[name]), shortHours(after[name]), words])
+  .filter(([old, next]) => old !== next)
+  .map(([old, next, words]) => `${next} ${words} instead of ${old}`)
+  .join(', ');
 
 function drawCard({ siteId, circuitIds, times, issueKeys }, { portfolio, summary, range, days, canEdit, deciding, actions }) {
   const site = portfolio.sites.find(({ id }) => id === siteId);
@@ -17,7 +25,7 @@ function drawCard({ siteId, circuitIds, times, issueKeys }, { portfolio, summary
   const key = pairKey(circuitIds);
   const day = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: site.timeZone });
   const shared = withSharedPart(portfolio, circuitIds, { ...newSharedPart(circuitIds, portfolio.circuits), id: 'suggested' });
-  const after = headline(buildTimeline(shared, range).summary, days);
+  const change = describeChange(summary, buildTimeline(shared, range).summary);
   const isBusy = deciding?.state === 'running';
   const choice = (name, label) => button(`${name}|${key}`,
     isBusy && deciding.key === key && deciding.name === name ? 'Saving…' : label,
@@ -28,9 +36,9 @@ function drawCard({ siteId, circuitIds, times, issueKeys }, { portfolio, summary
     make('p', {},
       `Down together ${times.length} times${times.length > SHOWN_TIMES ? ', most recently' : ''}: ${times.slice(-SHOWN_TIMES).map(day).join(', ')}.`,
       issueKeys.length > 0 && [' Tickets: ', issueKeys.slice(0, SHOWN_TIMES).map((issueKey) => [ticketLink(issueKey, actions, key), ' '])]),
-    make('p', {}, after === headline(summary, days)
-      ? `If they do, the next ${days} days stay the same.`
-      : ['If they do: ', make('strong', {}, after)]),
+    make('p', {}, change
+      ? [`If they do, the next ${days} days have `, make('strong', {}, change), '.']
+      : `If they do, the next ${days} days stay the same.`),
     canEdit
       ? make('p', { class: 'buttons' }, choice('confirmSuggestion', 'They share a part'), choice('dismissSuggestion', 'They do not'))
       : make('p', { class: 'subtle' }, 'A Jira admin can confirm this.'));
