@@ -492,7 +492,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 - [x] `suggestSharedParts()` in `src/core`, with tests. Look at pairs of circuits from **different carriers** at one site that have no known shared part.
   - An *event* is a past `OUTAGE` window or an incident that hit the circuit.
-  - A *joint event* is when their events overlap: two outage windows, one incident that hit both, or an incident on one line while the other carrier was working. Times less than a day apart are one event.
+  - A *joint event* is when their events overlap: two outage windows, one incident that hit both, an incident on one line while the other carrier was working, or two incidents within an hour. Times less than a day apart are one event.
   - Suggest when there are at least 3 joint events, and they make up at least half of either circuit's events.
 - [x] It runs when the timeline opens, not in a daily job ([why](docs/decisions/hidden-shared-parts.md)).
 - [x] Show each suggestion on the timeline with its evidence, "Down together 3 times: 4 Oct, 2 Nov, 30 Nov", and with what a "yes" would change.

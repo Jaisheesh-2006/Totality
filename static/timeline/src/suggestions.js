@@ -39,6 +39,7 @@ function drawCard({ siteId, circuitIds, times, issueKeys }, { portfolio, summary
     make('p', {}, change
       ? [`If they do, the next ${days} days have `, make('strong', {}, change), '.']
       : `If they do, the next ${days} days stay the same.`),
+    make('p', { class: 'subtle' }, 'First rule out a power cut or your own equipment: those stop both lines too.'),
     canEdit
       ? make('p', { class: 'buttons' }, choice('confirmSuggestion', 'They share a part'), choice('dismissSuggestion', 'They do not'))
       : make('p', { class: 'subtle' }, 'A Jira admin can confirm this.'));

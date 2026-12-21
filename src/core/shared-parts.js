@@ -4,7 +4,8 @@
 import { matchKey } from './network.js';
 import { findReached } from './redundancy.js';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 export const LOOK_BACK = 365 * DAY;
 const ENOUGH_TIMES = 3;
 
@@ -32,7 +33,13 @@ function findEvents({ circuits, windows }, incidents, now) {
 }
 
 const isDuring = (time, { start, end }) => time === start || (start < time && time < end);
-const overlap = (a, b) => isDuring(a.start, b) || isDuring(b.start, a);
+const isIncident = ({ start, end }) => start === end;
+
+// Were two lines down at the same moment? When a cable is cut, people often open one ticket
+// per line, a few minutes apart. So two incidents within an hour count as one outage.
+const areTogether = (a, b) => (isIncident(a) && isIncident(b)
+  ? Math.abs(a.start - b.start) <= HOUR
+  : isDuring(a.start, b) || isDuring(b.start, a));
 
 // Several tickets about one bad night are one event, so times less than a day after the
 // one before them do not count again. Returns the first time of each event.
@@ -54,7 +61,7 @@ export function suggestSharedParts(portfolio, incidents, dismissedPairs, now) {
     const isKnown = a.dependsOn.some((id) => b.dependsOn.includes(id));
     if (isKnown || matchKey(a.carrier) === matchKey(b.carrier) || dismissed.has(pairKey([a.id, b.id]))) return [];
     const together = events.get(a.id).flatMap((one) =>
-      events.get(b.id).filter((other) => overlap(one, other)).map((other) => [one, other]));
+      events.get(b.id).filter((other) => areTogether(one, other)).map((other) => [one, other]));
     // The earlier start, so one long outage on a line counts once whatever happens during it.
     const times = separateEvents(together.map(([one, other]) => Math.min(one.start, other.start)));
     const isOften = times.length * 2 >= Math.min(countEvents(a.id), countEvents(b.id));

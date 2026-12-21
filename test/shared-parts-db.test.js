@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { MIGRATIONS } from '../src/db/schema.js';
 import { loadPortfolio } from '../src/db/portfolio.js';
 import { addImport, addItems, deleteDemo, deleteItem, listDemo } from '../src/db/network.js';
+import { LOOK_BACK, newSharedPart, suggestSharedParts } from '../src/core/shared-parts.js';
+import { loadIncidentsSince, putIncident } from '../src/db/incidents.js';
 import { addInferredPart, dismissPair, loadDismissedPairs } from '../src/db/shared-parts.js';
 import { saveNotice } from '../src/ingest/save-notice.js';
 
@@ -133,6 +135,31 @@ test('removing the demo takes its confirmed and dismissed pairs, also after it s
     assert.deepEqual(allRows(db), before, label);
     assert.deepEqual((await listDemo(query)).parts, [], label);
   });
+});
+
+test('saved incidents lead to a suggestion until a person answers it', async () => {
+  const nights = [NOW - 300 * DAY, NOW - 60 * DAY, NOW - 2 * DAY];
+  const suggest = async (query) => suggestSharedParts(
+    await loadPortfolio(query, NOW, LOOK_BACK), await loadIncidentsSince(NOW - LOOK_BACK, query), await loadDismissedPairs(query), NOW,
+  );
+  for (const answer of [
+    async (pair, query) => addInferredPart({ id: 'n1', ...newSharedPart(pair, (await loadPortfolio(query, NOW)).circuits) }, pair, query),
+    dismissPair,
+  ]) {
+    const { query } = await setUp();
+    for (const [i, night] of nights.entries()) {
+      for (const [j, id] of ['c1', 'c2'].entries()) {
+        await putIncident({ issueKey: `INC-${i}${j}`, createdAt: night + j * 60_000, siteIds: ['s1'], circuitIds: [id], linked: [] }, query);
+      }
+    }
+    const [found, ...others] = await suggest(query);
+    assert.deepEqual(others, []);
+    assert.deepEqual({ ...found, circuitIds: found.circuitIds.toSorted(), issueKeys: found.issueKeys.toSorted() }, {
+      siteId: 's1', circuitIds: ['c1', 'c2'], times: nights, issueKeys: ['INC-00', 'INC-01', 'INC-10', 'INC-11', 'INC-20', 'INC-21'],
+    });
+    await answer(found.circuitIds, query);
+    assert.deepEqual(await suggest(query), []);
+  }
 });
 
 test('ended windows are kept for 30 days, or for as long as asked', async () => {

@@ -6,10 +6,10 @@
 
 **Means:**
 - "Together" means that the two outages overlap. An incident on one line while the other carrier was working counts too, and is the clearest sign.
+- Two incidents within an hour count as together: when a cable is cut, people often open one ticket per line. An incident near maintenance gets no such allowance ([why](incident-links.md)).
 - Times less than a day apart are one event. Five tickets about one bad night are not five proofs.
 - It must also be at least half of the outages of the line that fails less often.
 - A confirmed part has the source `inferred`. If it is deleted, the hint comes back.
 - Only a rejected pair is saved. There is no undo: a person can still add the shared part by hand.
-- The timeline shows what a "yes" would change, before anybody answers.
 
 **Date:** 21 Dec 2026

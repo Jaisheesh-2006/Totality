@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { LOOK_BACK, newSharedPart, pairKey, suggestSharedParts, withSharedPart } from '../src/core/shared-parts.js';
 
 const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
 const DAY = 24 * HOUR;
 const NOW = Date.UTC(2027, 0, 12, 2);
 const ago = (days) => NOW - days * DAY;
@@ -34,6 +35,8 @@ const incident = (circuitIds, createdAt, changes = {}) => ({
   issueKey: `INC-${count += 1}`, createdAt, siteIds: ['leeds'], circuitIds, linked: [], ...changes,
 });
 const linked = (...circuitIds) => ({ linked: circuitIds.map((id) => ({ windowId: 'other', circuitIds: [id] })) });
+// One ticket for each line, the second one `gap` later.
+const tickets = (start, gap = 5 * MINUTE, [first, second] = ['a', 'b']) => [incident([first], start), incident([second], start + gap)];
 const both = (...starts) => starts.flatMap((start) => [work('a', start), work('b', start)]);
 
 // Order inside a pair and inside issueKeys is not promised.
@@ -88,6 +91,20 @@ for (const [name, counts, windows, incidents] of [
   ['one incident that names both lines', true, [], [incident(['a', 'b'], START)]],
   ['one incident linked to both lines', true, [], [incident([], START, linked('a', 'b'))]],
   ['one incident that names one line and is linked to the other', true, [], [incident(['a'], START, linked('b'))]],
+  ...[['a', 'b'], ['b', 'a']].flatMap((order) => [
+    [`two incidents at once, ${order}`, true, [], tickets(START, 0, order)],
+    [`two incidents exactly an hour apart, ${order}`, true, [], tickets(START, HOUR, order)],
+    [`two incidents a millisecond further apart, ${order}`, false, [], tickets(START, HOUR + 1, order)],
+  ]),
+  ['two incidents linked to one line each', true, [], [incident([], START, linked('a')), incident([], START + HOUR, linked('b'))]],
+  ['two incidents on the same line', false, [], [incident(['a'], START), incident(['a'], START + MINUTE)]],
+  ['an incident minutes before work', false, [onA], [incident(['b'], START - 5 * MINUTE)]],
+  ['an incident minutes after work', false, [onA], [incident(['b'], END + 5 * MINUTE)]],
+  ['windows minutes apart', false, [onA, work('b', END + 5 * MINUTE)]],
+  ['two incidents, the last one now', true, [], tickets(NOW - HOUR, HOUR)],
+  ['two incidents, the last one in the future', false, [], tickets(NOW - HOUR + 1, HOUR)],
+  ['two incidents, the first one 365 days ago', false, [], tickets(EDGE, MINUTE)],
+  ['two incidents, both a little later than that', true, [], tickets(EDGE + 1, MINUTE)],
   ['an incident of now', true, [], [incident(['a', 'b'], NOW)]],
   ['an incident from the future', false, [], [incident(['a', 'b'], NOW + 1)]],
   ['an incident of 365 days ago', false, [], [incident(['a', 'b'], EDGE)]],
@@ -128,6 +145,38 @@ test('one long window counts once, however many incidents fall in it', () => {
   assert.deepEqual(times([long, ...both(ago(30), ago(20))], incidents), [[ago(90), ago(30), ago(20)]]);
 });
 
+test('three nights with a ticket per line give one suggestion with every ticket', () => {
+  const incidents = [10, 20, 30].flatMap((days) => tickets(ago(days), 5 * MINUTE, days === 20 ? ['b', 'a'] : ['a', 'b']));
+  const [found, ...others] = suggest([], incidents);
+  assert.deepEqual(others, []);
+  assert.deepEqual(found, {
+    siteId: 'leeds', circuitIds: ['a', 'b'], times: [ago(30), ago(20), ago(10)], issueKeys: incidents.map(({ issueKey }) => issueKey).sort(),
+  });
+  // A later ticket of the same night, but not within an hour of the other line, is not proof.
+  assert.deepEqual(suggest([], [...incidents, incident(['a'], ago(10) + 3 * HOUR)])[0], found);
+});
+
+test('many tickets in one night are one event', () => {
+  const night = (days) => Array.from({ length: 5 }, (_, i) => tickets(ago(days) + i * 10 * MINUTE)).flat();
+  assert.deepEqual(times([], night(30)), []);
+  assert.deepEqual(times([], [30, 20].flatMap(night)), []);
+  assert.deepEqual(times([], [30, 20, 10].flatMap(night)), [[ago(30), ago(20), ago(10)]]);
+});
+
+test('incidents and windows add up to three nights', () => {
+  const windows = [work('a', ago(20)), work('b', ago(20) + HOUR), work('b', ago(10))];
+  assert.deepEqual(times(windows, [...tickets(ago(30)), incident(['a'], ago(10) + HOUR)]), [[ago(30), ago(20), ago(10)]]);
+});
+
+test('lone incidents count against the line with fewer events only', () => {
+  const lone = (id, from, extra) => Array.from({ length: extra }, (_, i) => incident([id], ago(from + 2 * i)));
+  const nights = [30, 20, 10].flatMap((days) => tickets(ago(days)));
+  for (const [extraA, extraB, suggested] of [[40, 0, true], [40, 3, true], [40, 4, false], [4, 40, false]]) {
+    const incidents = [...nights, ...lone('a', 100, extraA), ...lone('b', 200, extraB)];
+    assert.equal(suggest([], incidents).length, suggested ? 1 : 0, `${extraA} and ${extraB} alone`);
+  }
+});
+
 test('together at least half of the times of the line with fewer events', () => {
   const alone = (id, from, extra) => Array.from({ length: extra }, (_, i) => work(id, ago(from + 5 * i)));
   for (const [extraA, extraB, suggested] of [
@@ -154,7 +203,9 @@ for (const [name, change, dismissed, suggested] of [
 ]) {
   test(`${suggested ? 'suggests' : 'never suggests'} ${name}`, () => {
     const options = { circuits: [A, { ...B, ...change }, C, PUNE], dismissed };
-    assert.deepEqual(pairs(both(ago(30), ago(20), ago(10)), [], options), suggested ? ['ab'] : []);
+    const nights = [ago(30), ago(20), ago(10)];
+    assert.deepEqual(pairs(both(...nights), [], options), suggested ? ['ab'] : []);
+    assert.deepEqual(pairs([], nights.flatMap((start) => tickets(start)), options), suggested ? ['ab'] : []);
   });
 }
 
