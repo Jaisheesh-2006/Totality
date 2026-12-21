@@ -16,7 +16,7 @@ defineTimeline(resolver);
 defineSharedParts(resolver);
 defineDemo(resolver);
 
-const NAMES = ['sql', 'gate', 'page'];
+const NAMES = ['sql', 'page'];
 
 resolver.define('getChecks', async () => {
   const results = await Promise.all(NAMES.map(getResult));

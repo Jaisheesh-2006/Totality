@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeCause, findNamed, likelyCauses } from '../src/core/incidents.js';
+import { describeCause, findNamed, kindOfWork, likelyCauses, whomToAsk } from '../src/core/incidents.js';
 import { reportIncident } from '../src/core/risk-report.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -153,3 +153,25 @@ test('the agent reports a site without causes', () => {
   assert.deepEqual([report.sites, report.likelyCauses], [['Leeds'], []]);
   assert.ok(report.note.length > 0);
 });
+
+// --- Carrier work or the team's own change ---
+
+const ownChange = (changes = {}) => work({ id: 'change:OPS-1', issueKey: 'OPS-1', isChange: true, ...changes });
+
+test('a live change of the team is found like any other work', () => {
+  assert.deepEqual(causes([ownChange()]), [cause('leeds', true, ['l1'], 'change:OPS-1')]);
+  assert.deepEqual(causes([ownChange({ status: 'CANCELLED' })]), []);
+});
+
+for (const [name, windows, kind, ask] of [
+  ['only carrier work', [work()], 'carrier maintenance', 'Timing is not proof: please check with the carrier.'],
+  ['only an own change', [ownChange()], 'planned work', 'Timing is not proof: please check with the people who did the work.'],
+  ['carrier work and an own change', [work(), ownChange()], 'planned work', 'Timing is not proof: please check with the people who did the work.'],
+  ['only carrier work, while an own change is no cause', [work(), ownChange({ circuitIds: ['a1'] })], 'carrier maintenance', 'Timing is not proof: please check with the carrier.'],
+]) {
+  test(`the words for ${name}`, () => {
+    const saved = portfolio(...windows);
+    const found = likelyCauses(incident(), saved);
+    assert.deepEqual([kindOfWork(found, saved), whomToAsk(found, saved)], [kind, ask]);
+  });
+}

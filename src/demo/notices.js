@@ -81,6 +81,18 @@ export const DEMO_INCIDENT = {
   text: 'The monitoring system reports that HN-AUS-402 is down. The clinic still works, on its other lines.',
 };
 
+// Our own change on the last Austin line, a few hours after both other lines were down. That
+// is harmless. Moving it five hours earlier takes the site offline, so Jira stops it.
+export const DEMO_CHANGE = {
+  summary: 'Demo: Replace the router on the HN-AUS-402 line in Austin clinic',
+  text: 'HN-AUS-402 is offline while we replace the router. The clinic keeps working on its other two lines.',
+};
+export const CHANGE_REF = 'HN-AUS-402';
+export function demoChangeTime(now) {
+  const lastOutage = demoPortfolio(now).windows[4];
+  return { start: lastOutage.end + 2 * HOUR, end: lastOutage.end + 3 * HOUR };
+}
+
 // Three nights on which two carriers worked at the same time in Austin, long enough ago to
 // be off the timeline. Together they hint at a shared part that nobody saved.
 const PAST_NIGHTS = [96, 68, 40]; // days ago

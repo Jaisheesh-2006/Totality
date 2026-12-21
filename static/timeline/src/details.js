@@ -95,7 +95,7 @@ function barDetails(view) {
   return [
     title(maintenanceName(window), actions),
     facts([
-      ['Named in the notice', refs.join(', ')],
+      [window.isChange ? 'Lines' : 'Named in the notice', refs.join(', ')],
       ['Impact', IMPACT_LABELS[window.impact]],
       ['Planned', periodLabel(planned, zone)],
       ['Moved to', moved.has(window.id) && `${periodLabel(window, zone)}, preview only`],
@@ -103,9 +103,10 @@ function barDetails(view) {
       ['Inside a change freeze', freezes.join(', ')],
       ['Ticket', window.issueKey && ticketLink(window.issueKey, actions)],
     ]),
-    status === 'upcoming'
+    window.isChange && make('p', { class: 'subtle' }, 'This is your own change. To move it, change its planned time in Jira.'),
+    !window.isChange && (status === 'upcoming'
       ? [safeTimes({ ...view, window }), draftEmail({ ...view, window })]
-      : make('p', { class: 'subtle' }, 'This maintenance has already started, so it cannot move.'),
+      : make('p', { class: 'subtle' }, 'This maintenance has already started, so it cannot move.')),
   ];
 }
 

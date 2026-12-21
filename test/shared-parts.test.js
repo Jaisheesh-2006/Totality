@@ -250,3 +250,26 @@ test('a confirmed part is added to both lines only, and ends the suggestion', ()
   assert.equal(suggestSharedParts(before, [], [], NOW).length, 1);
   assert.deepEqual(suggestSharedParts(after, [], [], NOW), []);
 });
+
+// --- The team's own changes ---
+
+const NIGHTS = [ago(30), ago(20), ago(10)];
+const onBoth = (changes) => NIGHTS.flatMap((start) => [work('a', start), work('b', start, changes)]);
+
+test('own changes are no proof, the same carrier work is', () => {
+  assert.deepEqual(pairs(onBoth()), ['ab']);
+  assert.deepEqual(pairs(onBoth({ isChange: true })), []);
+});
+
+test('an incident during an own change is no proof either', () => {
+  const incidents = NIGHTS.map((start) => incident(['b'], start + HOUR));
+  const during = (changes) => NIGHTS.map((start) => work('a', start, changes));
+  assert.deepEqual(pairs(during(), incidents), ['ab']);
+  assert.deepEqual(pairs(during({ isChange: true }), incidents), []);
+});
+
+test('own changes on one line do not count against the pair', () => {
+  const alone = (changes) => ['a', 'b'].flatMap((id, i) => [0, 1, 2, 3].map((n) => work(id, ago(100 + 100 * i + 5 * n), changes)));
+  assert.deepEqual(pairs([...onBoth(), ...alone()]), []);
+  assert.deepEqual(pairs([...onBoth(), ...alone({ isChange: true })]), ['ab']);
+});

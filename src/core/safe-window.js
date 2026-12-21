@@ -27,6 +27,7 @@ export function insideHours(start, end, hours) {
 // Why this maintenance cannot be moved any more, or null. Also for a window that is gone.
 export function whyNotMovable(window, now) {
   if (!window || window.needsReview || isClosed(window.status)) return 'This maintenance is no longer planned.';
+  if (window.isChange) return 'This is your own change. Move it in Jira.';
   return window.start <= now ? 'This maintenance has already started.' : null;
 }
 

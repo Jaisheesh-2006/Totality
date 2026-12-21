@@ -25,7 +25,6 @@ const Check = ({ number, title, status, detail, children }) => (
 
 const SMALL_CHECKS = [
   { name: 'page', title: 'Confluence page', hint: 'Can the app create a page in your personal space?' },
-  { name: 'gate', title: 'Block a change', hint: 'Add the Totality rule to the change workflow, then move a change with "Totality block test" in its title.' },
 ];
 
 const statusOf = (result) => (result ? (result.pass ? 'pass' : 'fail') : 'waiting');

@@ -16,8 +16,9 @@ export const pairKey = (circuitIds) => [...circuitIds].sort().join('|');
 // has no known end, so it is one moment.
 function findEvents({ circuits, windows }, incidents, now) {
   const events = new Map(circuits.map(({ id }) => [id, []]));
-  const wasDown = ({ start, end, impact, status, needsReview }) =>
-    impact === 'OUTAGE' && !needsReview && status !== 'CANCELLED' && status !== 'TENTATIVE' &&
+  // Our own work on two lines at once says nothing about what they share.
+  const wasDown = ({ start, end, impact, status, needsReview, isChange }) =>
+    !isChange && impact === 'OUTAGE' && !needsReview && status !== 'CANCELLED' && status !== 'TENTATIVE' &&
     start !== null && end !== null && end <= now && end > now - LOOK_BACK;
   for (const window of windows.filter(wasDown)) {
     for (const { circuit, direct } of findReached(window, circuits)) {

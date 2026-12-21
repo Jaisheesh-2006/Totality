@@ -1,6 +1,7 @@
 // The Jira calls that taking in a notice or an incident needs.
 import api, { route } from '@forge/api';
 import { adfToText } from '../core/adf.js';
+import { findDateFields } from '../core/changes.js';
 
 const MAX_FILE_BYTES = 1024 * 1024; // A real notice file is a few kilobytes.
 
@@ -93,12 +94,28 @@ export async function setLabel(issueKey, label, isOn) {
   if (!response.ok) throw new Error(`Jira answered ${response.status}: ${(await response.text()).slice(0, 300)}`);
 }
 
+export const readDateFields = async () =>
+  findDateFields(await getJson(await api.asApp().requestJira(route`/rest/api/3/field`)));
+
+// The planned times and the status of these change tickets, as { dateFields, tickets }, where
+// `tickets` maps a ticket key to its fields. A ticket that was deleted is missing. Any other
+// failure is an error, because leaving a change out would hide a risk.
+export async function readChanges(issueKeys) {
+  const dateFields = await readDateFields();
+  const { issues, issueErrors = [] } = await getJson(await api.asApp().requestJira(route`/rest/api/3/issue/bulkfetch`, post({
+    issueIdsOrKeys: issueKeys, fields: ['status', ...dateFields.startIds, ...dateFields.endIds],
+  })));
+  if (issueErrors.length > 0) throw new Error(`Jira could not read ${issueErrors.length} of the changes`);
+  return { dateFields, tickets: new Map(issues.map(({ key, fields }) => [key, fields])) };
+}
+
 // Created as the person who pasted it, so Jira decides whether they may. Only the demo
 // loader, which runs without a person, passes the app as `as`. A code block keeps every
 // space and line break, which the standard format depends on.
-export async function createTicket({ projectId, issueTypeId, summary, text }, as = api.asUser()) {
+export async function createTicket({ projectId, issueTypeId, summary, text, fields = {} }, as = api.asUser()) {
   const response = await as.requestJira(route`/rest/api/3/issue`, post({
     fields: {
+      ...fields,
       project: { id: projectId },
       issuetype: { id: issueTypeId },
       summary,

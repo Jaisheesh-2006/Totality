@@ -17,7 +17,7 @@ modules:
   jira:workflowValidator:
     - key: change-gate
       name: Totality blackout check
-      description: Stops a change that would take a site fully offline.
+      description: Stops a change that would take a site fully offline, together with carrier maintenance and other changes.
       function: on-change-gate
   trigger:
     - key: issue-created

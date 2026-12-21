@@ -1,10 +1,9 @@
 // The smaller checks from PLAN.md, phase 0. Each one does the smallest real
 // thing that a later feature depends on, then saves whether it worked.
 import api, { route } from '@forge/api';
-import { runCheck, saveResult } from './store.js';
+import { runCheck } from './store.js';
 
 const TEST_TITLE = 'Totality check - safe to delete';
-const BLOCK_WORDS = 'totality block test';
 
 const post = (body) => ({
   method: 'POST',
@@ -31,17 +30,3 @@ export const checkPage = (accountId) => runCheck('page', async () => {
   })));
   return { pass: true, detail: `Created a page in your personal space, ${space.name}.` };
 });
-
-// Runs on every workflow step an admin adds it to. It blocks only tickets that
-// have the test words in the title. If our code fails, the change is allowed.
-export async function changeGate({ issue }) {
-  try {
-    const { fields } = await read(await api.asApp().requestJira(route`/rest/api/3/issue/${issue.key}?fields=summary`));
-    if (!fields.summary.toLowerCase().includes(BLOCK_WORDS)) return { result: true };
-    await saveResult('gate', { pass: true, detail: `Blocked ${issue.key} from moving.` });
-    return { result: false, errorMessage: 'Totality blocked this change. This is only a test.' };
-  } catch (error) {
-    console.error('Change gate failed, so the change was allowed', error);
-    return { result: true };
-  }
-}

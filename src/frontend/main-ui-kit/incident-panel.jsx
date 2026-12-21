@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import {
   Box, HelperMessage, Inline, Label, Link, List, ListItem, LoadingButton, SectionMessage, Select, Stack, Text,
 } from '@forge/react';
-import { describeCause, likelyCauses } from '../../core/incidents.js';
+import { describeCause, kindOfWork, likelyCauses, whomToAsk } from '../../core/incidents.js';
 
 const PickSite = ({ sites, chosen, running, onPick }) => {
   const options = sites.map(({ id, name }) => ({ value: id, label: name }));
@@ -30,7 +30,7 @@ const PickSite = ({ sites, chosen, running, onPick }) => {
 };
 
 const Cause = ({ causes, portfolio }) => (
-  <SectionMessage appearance="warning" title={causes.length === 1 ? 'Likely cause: carrier maintenance' : 'Likely causes: carrier maintenance'}>
+  <SectionMessage appearance="warning" title={`Likely cause${causes.length === 1 ? '' : 's'}: ${kindOfWork(causes, portfolio)}`}>
     <Stack space="space.100">
       <List type="unordered">
         {causes.map((cause) => {
@@ -45,7 +45,7 @@ const Cause = ({ causes, portfolio }) => (
           );
         })}
       </List>
-      <Text>Timing is not proof: please check with the carrier.</Text>
+      <Text>{whomToAsk(causes, portfolio)}</Text>
     </Stack>
   </SectionMessage>
 );

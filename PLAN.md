@@ -182,10 +182,10 @@ Each part does the job it was made for.
 
 ## Where the code stands (16 Dec)
 
-| Done and tested (403 tests) | Works as a check, not yet a feature | Not started |
+| Done and tested (604 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 11 and 12 |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
+| Standard notice reader `src/core/maintnote.js` | | Phase 12 |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 2 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
@@ -197,6 +197,7 @@ Each part does the job it was made for.
 | Incidents `src/core/incidents.js`, `src/ingest/link-causes.js` | | |
 | Hidden shared parts `src/core/shared-parts.js`, `static/timeline/src/suggestions.js` | | |
 | Site diagram `static/timeline/src/diagram.js` | | |
+| Our own changes `src/core/changes.js`, `src/ingest/change-ticket.js` | | |
 | Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/` | | |
 
 ---
@@ -516,7 +517,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Done when:** Leeds during its window shows the Mill Lane duct with one line down and the other "might be down". An hour after, everything is up.
 
-**Checked in a local browser on 21 Dec**, with the demo data and a stand-in for Jira: Leeds as described above, Pune, Austin with a shared part, a site with one line and one with six, very long names, a moved bar, the mouse, the keyboard alone, Jira's real dark colours and a narrow screen. The levels also match the hour-by-hour check on 600 random networks. **Checked on a real site the same day:** Leeds and Pune show the right levels, the slider works with the mouse and the keyboard, Escape closes the panel, and the frame grows with it. Not seen on the real site: dark mode.
+**Checked in a local browser on 21 Dec**, with the demo data and a stand-in for Jira: Leeds as described above, Pune, Austin with a shared part, a site with one line and one with six, very long names, a moved bar, the mouse, the keyboard alone, Jira's real dark colours and a narrow screen. The levels also match the hour-by-hour check on 600 random networks. **Checked on a real site the same day:** Leeds and Pune show the right levels, the slider works with the mouse and the keyboard, Escape closes the panel, and the frame grows with it. Dark mode is right there too.
 
 ---
 
@@ -524,15 +525,19 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Goal:** our own team cannot cause the blackout either.
 
-- [ ] Read open change requests with a planned start and end. Find the two fields by name, because sites name them differently ("Planned start" or "Planned start date").
-- [ ] In the panel on a change, the person picks which circuits it touches. Suggest matches from its text.
-- [ ] Turn each change into a window with impact `OUTAGE` in `loadPortfolio()`. Read dates live and never copy them. Draw changes as outlined bars on the timeline.
-- [ ] **Gate:** a `jira:workflowValidator` function. Block when the change would take a site **dark**, and say why: "Takes Austin clinic dark on Mon 21 Dec 01:00–02:00 Austin time, together with MX-1340 and CHG-55203." *Possibly dark* only warns in the panel.
-- [ ] Use dates from `modifiedFields` when the person edits them in the same step.
-- [ ] If our code fails, allow the change and log it. A broken app must not stop a team's work.
-- [ ] An admin adds the rule to the change workflow. Write the steps with screenshots.
+- [x] Read open change requests with a planned start and end. Find the two fields by name, because sites name them differently ("Planned start" or "Planned start date").
+- [x] In the panel on a change, a person picks which lines it takes down ([why](docs/decisions/own-changes.md)). The lines named in its text are suggested. The admin chooses which work types are changes, next to the incident types.
+- [x] Turn each change into a window with impact `OUTAGE` in `loadPortfolio()`. Read dates live and never copy them. Draw changes as outlined bars on the timeline.
+- [x] **Gate:** a `jira:workflowValidator` function. Block when the change would take a site **dark**, and say when, and together with which maintenance. *Possibly dark* only warns in the panel.
+- [x] Use dates from `modifiedFields` when the person edits them in the same step.
+- [x] If our code fails, allow the change and log it. A broken app must not stop a team's work.
+- [x] An admin adds the rule to the change workflow: [the steps](docs/change-gate.md).
+- [x] A live change can be the likely cause of an incident, and the agent answers for a change ticket.
+- [x] **Demo data:** one change on the third Austin line, at a harmless time five hours after the overlap.
 
 **Done when:** moving the demo change into the Austin overlap and scheduling it is blocked with that message. Moving it back is allowed. On a site without change management, nothing breaks.
+
+**Checked on a real site on 21 Dec.** The demo loaded with 14 tickets and the headline did not change. Moved to 01:00 to 02:00 in Austin, the panel of the change turned to **Dark**, and Jira answered: "This change takes Austin clinic dark: Sun, 27 Dec 2026, 01:00 to 02:00 (America/Chicago), together with Bluepeak Telecom CHG-55203 and Northwind Fiber MX-1340. Choose another time, or correct the lines in the Totality panel." Moved back, the same step was allowed. A change that nobody had checked moved freely. A new change that names two lines got no comment about a notice, and its panel suggested both, also the one that its text says stays up. Not seen live: times edited in the same step, because no step of this workflow has a form with them, and a site without changes. A test proves that such a site never asks Jira.
 
 ---
 
@@ -553,7 +558,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 ## Phase 13: Harden and release
 
 - [ ] **Fix only.** Work through the smoke test below and fix what breaks. Each bug gets a test first.
-- [ ] **Remove the checks.** `src/jira-events.js`, `src/rovo-actions.js` and both files in `src/resolvers/` import from `src/checks/`. Replace those imports first, then delete the folder.
+- [ ] **Remove the checks.** Only `src/resolvers/jira-global-page.js` still imports from `src/checks/`. Remove that, `checks-tab.jsx` and its tab, then delete the folder.
 - [ ] Remove debug logs, and any log that contains the text of an email.
 - [ ] **Release:** `npm run build`, then `forge deploy -e production`. `npm run deploy` only updates development.
 - [ ] Developer console → the app → **Distribution** → **Sharing** → copy the installation link.

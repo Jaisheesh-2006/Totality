@@ -266,6 +266,14 @@ button.link {
 .bar.shared, .swatch.shared {
   background: repeating-linear-gradient(45deg, var(--ds-border-brand, #1868db) 0 2px, transparent 2px 7px);
 }
+.bar.change, .swatch.change {
+  border: 2px solid var(--ds-border-brand, #1868db);
+  background: var(--ds-surface, #fff);
+}
+/* A line that only might be affected by our change keeps its stripes. */
+.bar.change.shared {
+  background: repeating-linear-gradient(45deg, var(--ds-border-brand, #1868db) 0 2px, transparent 2px 7px);
+}
 .bar.unconfirmed, .swatch.unconfirmed {
   border: 2px dashed var(--ds-border-brand, #1868db);
   background: var(--ds-background-selected, #e9f2fe);

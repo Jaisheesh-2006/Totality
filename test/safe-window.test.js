@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestTimes } from '../src/core/safe-window.js';
+import { suggestTimes, whyNotMovable } from '../src/core/safe-window.js';
 import { findRisks } from '../src/core/redundancy.js';
 import { demoPortfolio } from '../src/demo/portfolio.js';
 
@@ -139,4 +139,28 @@ test('reached sites with unclear work are named, other sites are not', () => {
   assert.deepEqual(unsure(['a2']), ['a']);
   assert.deepEqual(unsure(['b1']), ['a']); // through part X
   assert.deepEqual(unsure(['b2']), []);
+});
+
+// --- The team's own changes ---
+
+const change = (circuitIds, start, end, fields) => work('change:ITO-1', circuitIds, start, end, { provider: 'Change', isChange: true, ...fields });
+
+test('a time that goes dark together with an own change is avoided', () => {
+  const own = change(['a2'], earliest - DAY, earliest + DAY);
+  const slots = slotsFor(portfolio({ windows: [target, own] }));
+  assert.equal(slots.length, 3);
+  assert.equal(slots[0].start, own.end);
+});
+
+test('an own change is moved in Jira, not with the carrier', () => {
+  const answer = 'This is your own change. Move it in Jira.';
+  assert.equal(whyNotMovable(change(['a1'], now + DAY, now + DAY + HOUR), now), answer);
+  assert.equal(whyNotMovable(change(['a1'], now - HOUR, now + HOUR), now), answer);
+  assert.notEqual(whyNotMovable(target, now), answer);
+});
+
+test('an own change that is completed, cancelled or unclear is no longer planned', () => {
+  for (const fields of [{ status: 'COMPLETED' }, { status: 'CANCELLED' }, { needsReview: true }]) {
+    assert.equal(whyNotMovable(change(['a1'], now + DAY, now + DAY + HOUR, fields), now), 'This maintenance is no longer planned.');
+  }
 });

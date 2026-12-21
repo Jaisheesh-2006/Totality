@@ -1,7 +1,9 @@
 // Answers "is this safe?" and "which sites go dark?" for the Rovo agent and, through MCP,
 // for outside AI tools. On an incident it says what likely caused it. It only reads.
 import api from '@forge/api';
+import { changeWindowId } from '../core/changes.js';
 import { reportIncident, reportNetwork, reportWork } from '../core/risk-report.js';
+import { findChange } from '../db/changes.js';
 import { findIncident } from '../db/incidents.js';
 import { findByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
@@ -35,6 +37,12 @@ export async function checkRisk(payload) {
 
   if (isAboutTicket) {
     await readTicket(issueKey, api.asUser());
+    const change = await findChange(issueKey);
+    if (change) {
+      return change.circuitIds.length > 0
+        ? { ticket: issueKey, thisChange: reportWork(await loadPortfolio(), [changeWindowId(issueKey)], now) }
+        : { ticket: issueKey, note: 'A person said that this change takes no line down.' };
+    }
     const items = await findByTicket(issueKey);
     const accepted = items.filter(({ needsReview }) => !needsReview).map(({ id }) => id);
     const waiting = items.length - accepted.length;

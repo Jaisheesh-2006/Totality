@@ -1,6 +1,6 @@
 // Links an incident to the maintenance that likely caused it, and remembers that. The
 // Jira calls are arguments, so tests need no Jira.
-import { describeCause, likelyCauses } from '../core/incidents.js';
+import { describeCause, likelyCauses, whomToAsk } from '../core/incidents.js';
 import { putIncident } from '../db/incidents.js';
 import { runQuery } from '../db/query.js';
 
@@ -23,7 +23,7 @@ export async function linkCauses(incident, { portfolio, linkTickets, addComment,
     linked.get(cause.windowId).push(...cause.circuitIds);
     lines.push(`Likely cause: ${describeCause(cause, portfolio)} See ${issueKey}.`);
   }
-  await addComment(incident.issueKey, [...lines, 'Timing is not proof: please check with the carrier.']);
+  await addComment(incident.issueKey, [...lines, whomToAsk(causes, portfolio)]);
   await putIncident({
     ...incident,
     linked: [...incident.linked, ...[...linked].map(([windowId, circuitIds]) => ({ windowId, circuitIds }))],

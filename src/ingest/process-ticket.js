@@ -35,7 +35,10 @@ export async function queueRecheck() {
 export async function onIssueCreated({ issue }) {
   const project = await getNoticeProject();
   if (!project || issue.fields.project.id !== project.id) return;
-  if (project.incidentTypeIds?.includes(issue.fields.issuetype.id)) await queueIncident(issue.key);
+  const typeId = issue.fields.issuetype.id;
+  // Our own change can name a line, but it is no notice. Its panel asks a person.
+  if (project.changeTypeIds?.includes(typeId)) return;
+  if (project.incidentTypeIds?.includes(typeId)) await queueIncident(issue.key);
   else await queueTicket({ issueKey: issue.key, pasted: false, delayInSeconds: ATTACHMENT_WAIT_SECONDS });
 }
 

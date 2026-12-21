@@ -89,4 +89,9 @@ export const MIGRATIONS = [
     circuit_b VARCHAR(36) NOT NULL,
     PRIMARY KEY (circuit_a, circuit_b)
   )`],
+  // `circuit_ids` is a JSON list. The times of a change stay in Jira (src/db/changes.js).
+  ['v010_changes', `CREATE TABLE IF NOT EXISTS changes (
+    issue_key VARCHAR(100) PRIMARY KEY,
+    circuit_ids MEDIUMTEXT NOT NULL
+  )`],
 ];

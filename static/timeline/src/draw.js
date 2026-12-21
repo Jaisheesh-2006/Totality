@@ -83,7 +83,8 @@ function drawBand(band, row, { range, selected, actions }) {
 function drawBar({ window, direct, status, freezeIds }, circuit, row, { range, selected, moved, actions }) {
   const isMoved = moved.has(window.id);
   // A previewed bar can always move again: it was upcoming when it was moved.
-  const canMove = status === 'upcoming' || isMoved;
+  // Our own change moves in Jira, where its approvals are.
+  const canMove = !window.isChange && (status === 'upcoming' || isMoved);
   const isOpen = selected?.kind === 'bar' && selected.windowId === window.id && selected.circuitId === circuit.id;
   const notes = [
     !direct && 'might be affected',
@@ -95,6 +96,7 @@ function drawBar({ window, direct, status, freezeIds }, circuit, row, { range, s
   const classes = [
     'bar',
     !direct && 'shared',
+    window.isChange && 'change',
     window.status === 'TENTATIVE' && 'unconfirmed',
     (isHarmless(window) || status === 'finished') && 'harmless',
     isMoved && 'moved',
@@ -143,5 +145,6 @@ export const drawTimeline = (view) =>
 
 export const drawLegend = () => make('p', { class: 'legend' },
   [['', 'Maintenance'], ['shared', 'Might be affected'], ['unconfirmed', 'Unconfirmed'],
+    ['change', 'Our own change'],
     ['harmless', 'No outage, or finished'], ['freeze', 'Change freeze']]
     .map(([name, text]) => make('span', {}, make('span', { class: `swatch ${name}` }), text)));

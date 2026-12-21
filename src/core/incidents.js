@@ -60,6 +60,14 @@ export function likelyCauses({ createdAt, siteIds, circuitIds }, { circuits, win
   return causes.sort((a, b) => Number(b.certain) - Number(a.certain));
 }
 
+const isOwnChange = (causes, windows) =>
+  causes.some((cause) => windows.find(({ id }) => id === cause.windowId)?.isChange);
+
+// What to call these causes, and who can confirm them: the carrier, or also our own team.
+export const kindOfWork = (causes, { windows }) => (isOwnChange(causes, windows) ? 'planned work' : 'carrier maintenance');
+export const whomToAsk = (causes, { windows }) =>
+  `Timing is not proof: please check with ${isOwnChange(causes, windows) ? 'the people who did the work' : 'the carrier'}.`;
+
 // One sentence for the ticket comment, the ticket panel and the agent.
 export function describeCause({ windowId, siteId, circuitIds, certain }, { sites, circuits, windows }) {
   const window = windows.find(({ id }) => id === windowId);

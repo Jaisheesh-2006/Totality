@@ -50,7 +50,8 @@ const SiteReasons = ({ entry: { site, level, risks, freezes }, portfolio }) => (
   </Stack>
 );
 
-const Verdict = ({ verdict: [worst, ...others], window, portfolio, now }) => (
+// Also used by change-panel.jsx.
+export const Verdict = ({ verdict: [worst, ...others], window, portfolio, now }) => (
   <Stack space="space.100">
     <SectionMessage appearance={APPEARANCE[worst.level]} title={`${levelWords(worst.level)}: ${worst.site.name}`}>
       <SiteReasons entry={worst} portfolio={portfolio} />
@@ -61,7 +62,7 @@ const Verdict = ({ verdict: [worst, ...others], window, portfolio, now }) => (
         <SiteReasons entry={entry} portfolio={portfolio} />
       </Stack>
     ))}
-    {window.start <= now && <Text>This maintenance is in progress.</Text>}
+    {window.start <= now && <Text>This work is in progress.</Text>}
   </Stack>
 );
 

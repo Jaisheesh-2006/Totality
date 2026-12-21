@@ -129,7 +129,7 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
       )}
       {(state === 'none' || state === 'removed') && (
         <>
-          <Text>Try Totality with a made-up story: three sites, seven circuits, twelve tickets from carriers and one incident, which become real tickets in this project. One click removes all of it.</Text>
+          <Text>Try Totality with a made-up story: three sites, seven circuits, twelve tickets from carriers, one change and one incident, which become real tickets in this project. One click removes all of it.</Text>
           {canChange
             ? <Inline space="space.100">{loadButton('Load demo data')}{state === 'removed' && removeButton}</Inline>
             : demo && <Text>Only a Jira admin can load it.</Text>}
@@ -143,6 +143,7 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
           <List type="unordered">
             <ListItem><TicketLink issueKey={status.issueKeys[REPLY_TO]} />{' - the carrier offers three other times. Press "Check the carrier\'s reply".'}</ListItem>
             <ListItem><TicketLink issueKey={status.issueKeys[FREE_TEXT]} />{' - an email that is not in the standard format. Press "Read this notice".'}</ListItem>
+            {status.changeKey && <ListItem><TicketLink issueKey={status.changeKey} />{' - your own change at Austin, at a safe time. Move it five hours earlier, and Totality says that the site goes dark.'}</ListItem>}
             <ListItem><TicketLink issueKey={status.issueKeys.at(-1)} />{' - an incident at Austin. Totality already found its likely cause.'}</ListItem>
           </List>
         </SectionMessage>

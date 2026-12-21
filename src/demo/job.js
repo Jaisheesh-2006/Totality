@@ -1,24 +1,26 @@
 // Loads and removes the demo data in the background. The notices become real tickets and
 // go through the same code as a pasted one, so the demo proves that the app works.
 //
-// The saved status is { state, done, total, issueKeys, kept, message, at }:
+// The saved status is { state, done, total, issueKeys, changeKey, kept, message, at }:
 //   state      'loading', 'removing', 'loaded', 'removed' or 'failed'
 //   issueKeys  the demo tickets, in the order they were created. The incident is the last one
+//   changeKey  the ticket of our own change, or null when this project has no changes
 //   kept       older demo tickets that Jira did not let us delete
 import { randomUUID } from 'node:crypto';
 import api from '@forge/api';
 import { Queue } from '@forge/events';
 import { noticeTitle } from '../core/notice-title.js';
+import { deleteChange, putChange } from '../db/changes.js';
 import { deleteIncident } from '../db/incidents.js';
 import { addItems, deleteDemo } from '../db/network.js';
 import { deleteByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { clearDemoStatus, forgetHandled, getDemoStatus, getNoticeProject, setDemoStatus } from '../db/settings.js';
-import { addPublicComment, createTicket, deleteTicket } from '../ingest/jira.js';
+import { addPublicComment, createTicket, deleteTicket, readDateFields } from '../ingest/jira.js';
 import { processIncident } from '../ingest/process-incident.js';
 import { processTicket } from '../ingest/process-ticket.js';
 import { readNotice } from '../ingest/read-notice.js';
-import { DEMO_INCIDENT, REPLY_TO, demoNotices, demoReply } from './notices.js';
+import { CHANGE_REF, DEMO_CHANGE, DEMO_INCIDENT, REPLY_TO, demoChangeTime, demoNotices, demoReply } from './notices.js';
 import { demoConflicts, demoNetwork } from './portfolio.js';
 
 // A job that died cannot say so. It may run for 5 minutes (manifest.yml), so after 6
@@ -59,11 +61,12 @@ async function removeAll(status, report) {
     await report({ done: index, total: issueKeys.length });
     await deleteByTicket(issueKey);
     await deleteIncident(issueKey);
+    await deleteChange(issueKey);
     if (!(await deleteTicket(issueKey))) kept.push(issueKey);
     await forgetHandled(issueKey);
   }
   await deleteDemo();
-  return report({ done: 0, total: 0, issueKeys: [], kept });
+  return report({ done: 0, total: 0, issueKeys: [], changeKey: null, kept });
 }
 
 async function addNetwork(now) {
@@ -76,14 +79,36 @@ async function addNetwork(now) {
   await addItems('freeze', network.freezes);
 }
 
+// Jira wants "+0000" and not "Z".
+const jiraTime = (time) => new Date(time).toISOString().replace('Z', '+0000');
+
+// Our own change, with its line already picked. Returns its ticket key, or null: not every
+// project has changes, or shows the planned times when a ticket is created. The rest of the
+// demo works without it.
+async function addChange(now, project) {
+  const { startIds: [startId], endIds: [endId] } = await readDateFields();
+  const [issueTypeId] = project.changeTypeIds ?? [];
+  if (!issueTypeId || !startId || !endId) return null;
+  const { start, end } = demoChangeTime(now);
+  try {
+    return await createTicket({
+      projectId: project.id, issueTypeId, ...DEMO_CHANGE, fields: { [startId]: jiraTime(start), [endId]: jiraTime(end) },
+    }, api.asApp());
+  } catch (error) {
+    console.error('The demo has no change, because Jira refused to create one', error);
+    return null;
+  }
+}
+
 async function addTickets(now, report) {
   const project = await getNoticeProject();
   if (!project) throw new Error('A Jira admin must choose a project for notices first.');
   const texts = demoNotices(now);
+  const total = texts.length + 2;
   const issueKeys = [];
   // One after another: a reschedule that is read before its first notice loses its history.
   for (const text of texts) {
-    await report({ done: issueKeys.length, total: texts.length + 1 });
+    await report({ done: issueKeys.length, total });
     const [notice] = await readNotice({ text, icsFiles: [] });
     // shortcut: if the job dies between these two lines, one "Demo:" ticket stays behind.
     // Search for leftovers by label if that ever happens.
@@ -96,8 +121,17 @@ async function addTickets(now, report) {
   // For "Check the carrier's reply" in the ticket panel.
   await addPublicComment(issueKeys[REPLY_TO], demoReply(now));
 
+  await report({ done: issueKeys.length, total });
+  const changeKey = await addChange(now, project);
+  if (changeKey) {
+    issueKeys.push(changeKey);
+    await report({ issueKeys: [...issueKeys], changeKey });
+    const { circuits } = await loadPortfolio();
+    await putChange({ issueKey: changeKey, circuitIds: circuits.filter(({ ref }) => ref === CHANGE_REF).map(({ id }) => id) });
+  }
+
   // Created after its maintenance has started, like a real one.
-  await report({ done: issueKeys.length, total: texts.length + 1 });
+  await report({ done: total - 1, total });
   issueKeys.push(await createTicket({
     projectId: project.id, issueTypeId: project.incidentTypeIds?.[0] ?? project.issueTypeId, ...DEMO_INCIDENT,
   }, api.asApp()));

@@ -38,6 +38,7 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
   const [project, setProject] = useState(null);
   const [workType, setWorkType] = useState(null);
   const [incidentTypes, setIncidentTypes] = useState([]);
+  const [changeTypes, setChangeTypes] = useState([]);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState(null);
 
@@ -46,14 +47,18 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
     setWorkType(null);
     setWorkTypes([]);
     setIncidentTypes([]);
+    setChangeTypes([]);
     setProblem(null);
     try {
       const types = await loadWorkTypes(choice.value);
       setWorkTypes(types);
       setWorkType(types.find((type) => type.value === saved?.issueTypeId) ?? null);
-      const savedTypes = saved?.id === choice.value ? saved.incidentTypeIds : undefined;
-      // "[System] Incident", but not "[System] Post-incident review".
-      setIncidentTypes(types.filter(({ value, label }) => (savedTypes ? savedTypes.includes(value) : /\bincident$/i.test(label.trim()))));
+      const current = saved?.id === choice.value ? saved : {};
+      // Without an earlier choice, the names decide: "[System] Incident", but not "[System]
+      // Post-incident review".
+      const choose = (savedIds, usual) => types.filter(({ value, label }) => (savedIds ? savedIds.includes(value) : usual.test(label.trim())));
+      setIncidentTypes(choose(current.incidentTypeIds, /\bincident$/i));
+      setChangeTypes(choose(current.changeTypeIds, /\bchange$/i));
     } catch (error) {
       setProblem(`Could not load the work types: ${errorMessage(error)}`);
     }
@@ -76,7 +81,7 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
     setRunning(true);
     try {
       const answer = await invoke('saveNoticeProject', {
-        projectId: project.value, issueTypeId: workType.value, incidentTypeIds: incidentTypes.map(({ value }) => value),
+        projectId: project.value, issueTypeId: workType.value, incidentTypeIds: incidentTypes.map(({ value }) => value), changeTypeIds: changeTypes.map(({ value }) => value),
       });
       if (answer.ok) await onSaved();
       else setProblem(answer.message);
@@ -106,6 +111,11 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
         <Label labelFor="incident-types">Work types that are incidents</Label>
         <Select inputId="incident-types" options={workTypes} value={incidentTypes} isMulti isDisabled={workTypes.length === 0} onChange={(chosen) => setIncidentTypes(chosen ?? [])} />
         <HelperMessage>Totality links a new incident to the carrier maintenance that was live at its site. Leave this empty to turn it off.</HelperMessage>
+      </Box>
+      <Box>
+        <Label labelFor="change-types">Work types that are changes</Label>
+        <Select inputId="change-types" options={workTypes} value={changeTypes} isMulti isDisabled={workTypes.length === 0} onChange={(chosen) => setChangeTypes(chosen ?? [])} />
+        <HelperMessage>Your own work can take a site offline too. In the ticket of a change, a person picks its lines. Leave this empty to turn it off.</HelperMessage>
       </Box>
       {problem && <SectionMessage appearance="error"><Text>{problem}</Text></SectionMessage>}
       <Inline space="space.100">
@@ -234,6 +244,11 @@ export const NoticesTab = ({ onOpenTimeline }) => {
             {!project.incidentTypeIds && canChoose && (
               <SectionMessage title="New: find the cause of an incident">
                 <Text>Totality can link an incident to the carrier maintenance that likely caused it. Press "Change project" and choose which work types are incidents.</Text>
+              </SectionMessage>
+            )}
+            {!project.changeTypeIds && canChoose && (
+              <SectionMessage title="New: check your own changes">
+                <Text>Totality can count your team's changes together with carrier maintenance. Press "Change project" and choose which work types are changes.</Text>
               </SectionMessage>
             )}
             <PasteNotice />

@@ -9,10 +9,11 @@ import { loadPortfolio } from '../src/db/portfolio.js';
 import { addItems, deleteDemo, listDemo, updateItem } from '../src/db/network.js';
 import { deleteByTicket, loadChanges } from '../src/db/notices.js';
 import { demoConflicts, demoNetwork, demoPortfolio } from '../src/demo/portfolio.js';
-import { DEMO_INCIDENT, demoNotices, demoReply, FREE_TEXT, REPLY_TO } from '../src/demo/notices.js';
+import { CHANGE_REF, DEMO_CHANGE, DEMO_INCIDENT, demoChangeTime, demoNotices, demoReply, FREE_TEXT, REPLY_TO } from '../src/demo/notices.js';
 import { readNotice } from '../src/ingest/read-notice.js';
 import { saveNotice } from '../src/ingest/save-notice.js';
 import { checkReading } from '../src/core/ai-notice.js';
+import { toChangeWindow, whyBlocked } from '../src/core/changes.js';
 import { findNamed, likelyCauses } from '../src/core/incidents.js';
 import { checkOffers } from '../src/core/offers.js';
 import { readNetworkCsv } from '../src/core/network-csv.js';
@@ -26,7 +27,7 @@ const DAY = 24 * HOUR;
 const NOW = Date.UTC(2026, 11, 16, 9);
 const HEADLINE = { darkWindows: 1, possibleWindows: 1, lastPathHours: 5 };
 const TYPES = { site: 'sites', part: 'parts', circuit: 'circuits', freeze: 'freezes' };
-const TABLES = ['sites', 'parts', 'circuits', 'circuit_parts', 'freezes', 'notices', 'notice_history', 'incidents', 'dismissed_pairs'];
+const TABLES = ['sites', 'parts', 'circuits', 'circuit_parts', 'freezes', 'notices', 'notice_history', 'incidents', 'dismissed_pairs', 'changes'];
 const KEYS = Array.from({ length: 12 }, (_, i) => `DEMO-${i + 1}`);
 
 // The story must work on any day: an ordinary one, new year, and the days before and
@@ -424,4 +425,50 @@ test('the reply of the carrier offers a dark time, a frozen time and a good one'
     assert.match(JSON.stringify(frozen.sites), /Quarter-end sales/, label);
     assert.equal(result.best, good.option, label);
   }
+});
+
+// --- The team's own change in the demo story ---
+
+const changeText = `${DEMO_CHANGE.summary}\n${DEMO_CHANGE.text}`;
+// The loaded demo with the change added, `shift` milliseconds away from its own time.
+const withChange = async (now, shift = 0) => {
+  const { query } = emptyDb();
+  await load(query, now);
+  const portfolio = await loadPortfolio(query, now);
+  const { start, end } = demoChangeTime(now);
+  const fields = { s: new Date(start + shift).toISOString(), e: new Date(end + shift).toISOString() };
+  const { circuitIds } = findNamed(changeText, portfolio);
+  const window = toChangeWindow({ issueKey: 'KEY', fields, circuitIds }, { startIds: ['s'], endIds: ['e'] });
+  return { ...portfolio, windows: [...portfolio.windows, window] };
+};
+const headlineOf = ({ circuits, windows }, now) => summarise(findRisks(circuits, windows).risks, now, now + 14 * DAY);
+
+test('the demo change names one line, at Austin clinic', () => {
+  const portfolio = demoPortfolio(NOW);
+  const { siteIds, circuitIds } = findNamed(changeText, portfolio);
+  assert.deepEqual(circuitIds.map((id) => portfolio.circuits.find((circuit) => circuit.id === id).ref), [CHANGE_REF]);
+  assert.deepEqual(siteIds.map((id) => portfolio.sites.find((site) => site.id === id).name), ['Austin clinic']);
+});
+
+test('the demo change keeps the headline and is not blocked at its own time', async () => {
+  for (const now of MOMENTS) {
+    const label = new Date(now).toISOString();
+    const portfolio = await withChange(now);
+    assert.deepEqual(headlineOf(portfolio, now), HEADLINE, label);
+    assert.equal(whyBlocked(portfolio, 'change:KEY', now), null, label);
+  }
+});
+
+test('the demo change moved 5 hours earlier takes Austin clinic dark and is blocked', async () => {
+  for (const now of MOMENTS) {
+    const label = new Date(now).toISOString();
+    const portfolio = await withChange(now, -5 * HOUR);
+    assert.equal(headlineOf(portfolio, now).darkWindows, 2, label);
+    const message = whyBlocked(portfolio, 'change:KEY', now);
+    for (const part of ['Austin clinic', 'MX-1340', 'CHG-55203']) assert.ok(message?.includes(part), `${label} ${part}: ${message}`);
+  }
+});
+
+test('the demo change is not read as a standard notice', async () => {
+  assert.deepEqual(await readNotice({ text: DEMO_CHANGE.text, icsFiles: [] }), []);
 });

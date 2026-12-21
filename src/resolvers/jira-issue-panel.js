@@ -4,11 +4,13 @@ import api from '@forge/api';
 import Resolver from '@forge/resolver';
 import { canConfirm, claimedChange, describeOutcome, maintenanceName } from '../core/outcome-text.js';
 import { checkReview } from '../core/review.js';
+import { findChange, putChange } from '../db/changes.js';
 import { findIncident, putIncident } from '../db/incidents.js';
 import { deleteWaiting, findByTicket, findWaiting, loadChanges } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
+import { loadChangeTicket } from '../ingest/change-ticket.js';
 import { addInternalComment, readLatestReply, readTicket } from '../ingest/jira.js';
 import { queueIncident } from '../ingest/process-ticket.js';
 import { updateReviewLabel } from '../ingest/review-label.js';
@@ -33,6 +35,9 @@ const positionOf = ({ id }) => id.split(':').at(-1);
 const isIncident = (issue, noticeProject, saved) =>
   Boolean(saved) || Boolean(noticeProject?.incidentTypeIds?.includes(String(issue.typeId)));
 
+const isOwnChange = (issue, noticeProject, saved) =>
+  Boolean(saved) || Boolean(noticeProject?.changeTypeIds?.includes(String(issue.typeId)));
+
 // Runs `action` with the ticket key, but only for a person who may edit that ticket, in
 // the project whose notices Totality reads. Anyone can call a resolver from their browser.
 const change = (action) => async ({ payload, context }) => {
@@ -51,9 +56,9 @@ resolver.define('getTicket', async ({ context }) => {
     await queueSetup();
     return { ready: false };
   }
-  const [noticeProject, canEdit, portfolio, items, isAnswered, incident] = await Promise.all([
+  const [noticeProject, canEdit, portfolio, items, isAnswered, incident, savedChange] = await Promise.all([
     getNoticeProject(), canEditTicket(issue.key), loadPortfolio(), findByTicket(issue.key), hasReply(issue.key),
-    findIncident(issue.key),
+    findIncident(issue.key), findChange(issue.key),
   ]);
   const isNoticeProject = noticeProject?.id === String(project.id);
   return {
@@ -63,6 +68,7 @@ resolver.define('getTicket', async ({ context }) => {
     isNoticeProject,
     isIncident: isNoticeProject && isIncident(issue, noticeProject, incident),
     incident,
+    change: isNoticeProject && isOwnChange(issue, noticeProject, savedChange) ? await loadChangeTicket(issue.key, portfolio) : null,
     canEdit,
     hasReply: isAnswered,
     portfolio,
@@ -158,6 +164,17 @@ resolver.define('setIncidentSite', change(async (issueKey, { siteId }, issue) =>
   });
   await queueIncident(issueKey);
   return { ok: true, message: `Saved. This incident is about ${site.name}.` };
+}));
+
+// Which lines our own change takes down. From now on it counts like carrier maintenance.
+resolver.define('saveChange', change(async (issueKey, { circuitIds }, issue) => {
+  const [saved, noticeProject, { circuits }] = await Promise.all([findChange(issueKey), getNoticeProject(), loadPortfolio()]);
+  if (!isOwnChange(issue, noticeProject, saved)) return refuse('This ticket is not a change.');
+  if (!Array.isArray(circuitIds) || !circuitIds.every((id) => circuits.some((circuit) => circuit.id === id))) {
+    return refuse('One of these lines is gone. Reload the panel.');
+  }
+  await putChange({ issueKey, circuitIds: [...new Set(circuitIds)] });
+  return { ok: true, message: circuitIds.length > 0 ? 'Saved. This change now counts on the timeline.' : 'Saved. This change takes no line down.' };
 }));
 
 defineTimeline(resolver); // saveDraft
