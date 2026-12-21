@@ -52,7 +52,8 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
       setWorkTypes(types);
       setWorkType(types.find((type) => type.value === saved?.issueTypeId) ?? null);
       const savedTypes = saved?.id === choice.value ? saved.incidentTypeIds : undefined;
-      setIncidentTypes(types.filter(({ value, label }) => (savedTypes ? savedTypes.includes(value) : /incident/i.test(label))));
+      // "[System] Incident", but not "[System] Post-incident review".
+      setIncidentTypes(types.filter(({ value, label }) => (savedTypes ? savedTypes.includes(value) : /\bincident$/i.test(label.trim()))));
     } catch (error) {
       setProblem(`Could not load the work types: ${errorMessage(error)}`);
     }

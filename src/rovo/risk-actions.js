@@ -18,10 +18,23 @@ export async function checkRisk(payload) {
   const siteName = String(payload.site ?? '');
   const days = Math.min(Math.max(Math.round(Number(payload.days)) || 14, 1), MAX_DAYS);
 
-  if (issueKey && !siteName && payload.whole_network !== true) {
+  const isAboutTicket = issueKey && !siteName && payload.whole_network !== true;
+
+  // On an incident the likely cause always comes first, whatever the agent asked for: it
+  // often asks about the whole network, which says nothing about one line that is down.
+  const incident = issueKey ? await findIncident(issueKey) : null;
+  if (incident) {
     await readTicket(issueKey, api.asUser()); // Fails when this person may not see the ticket.
-    const incident = await findIncident(issueKey);
-    if (incident) return { ticket: issueKey, incident: reportIncident(await loadPortfolio(), incident) };
+    const portfolio = await loadPortfolio();
+    return {
+      ticket: issueKey,
+      thisIncident: reportIncident(portfolio, incident),
+      ...(!isAboutTicket && { network: reportNetwork(portfolio, { now, days, siteName }) }),
+    };
+  }
+
+  if (isAboutTicket) {
+    await readTicket(issueKey, api.asUser());
     const items = await findByTicket(issueKey);
     const accepted = items.filter(({ needsReview }) => !needsReview).map(({ id }) => id);
     const waiting = items.length - accepted.length;

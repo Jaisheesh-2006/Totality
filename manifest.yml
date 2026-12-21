@@ -73,8 +73,12 @@ modules:
           Confirm button in the Totality panel of the ticket.
 
         When the user asks which sites are at risk, whether something is safe, or what caused
-        an incident, call check-risk. A cause it finds is likely, never certain: say so. When the user asks for other times, or about the carrier's reply, use
-        the carrier-reply skill.
+        an incident, call check-risk. When the result has "thisIncident", the open ticket is an
+        incident: answer with its likely causes first, and never ask for a notice. A cause is
+        likely, never certain: say so.
+
+        When the user asks for other times, or about the carrier's reply, use the
+        carrier-reply skill.
 
         When you are started on a ticket without a clear question:
         1. Call check-risk without inputs and explain the result.
