@@ -3,20 +3,22 @@
 //
 // The saved status is { state, done, total, issueKeys, kept, message, at }:
 //   state      'loading', 'removing', 'loaded', 'removed' or 'failed'
-//   issueKeys  the demo tickets, in the order they were created
+//   issueKeys  the demo tickets, in the order they were created. The incident is the last one
 //   kept       older demo tickets that Jira did not let us delete
 import { randomUUID } from 'node:crypto';
 import api from '@forge/api';
 import { Queue } from '@forge/events';
 import { noticeTitle } from '../core/notice-title.js';
+import { deleteIncident } from '../db/incidents.js';
 import { addItems, deleteDemo } from '../db/network.js';
 import { deleteByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { clearDemoStatus, forgetHandled, getDemoStatus, getNoticeProject, setDemoStatus } from '../db/settings.js';
 import { addPublicComment, createTicket, deleteTicket } from '../ingest/jira.js';
+import { processIncident } from '../ingest/process-incident.js';
 import { processTicket } from '../ingest/process-ticket.js';
 import { readNotice } from '../ingest/read-notice.js';
-import { REPLY_TO, demoNotices, demoReply } from './notices.js';
+import { DEMO_INCIDENT, REPLY_TO, demoNotices, demoReply } from './notices.js';
 import { demoConflicts, demoNetwork } from './portfolio.js';
 
 // A job that died cannot say so. It may run for 5 minutes (manifest.yml), so after 6
@@ -56,6 +58,7 @@ async function removeAll(status, report) {
   for (const [index, issueKey] of issueKeys.entries()) {
     await report({ done: index, total: issueKeys.length });
     await deleteByTicket(issueKey);
+    await deleteIncident(issueKey);
     if (!(await deleteTicket(issueKey))) kept.push(issueKey);
     await forgetHandled(issueKey);
   }
@@ -80,7 +83,7 @@ async function addTickets(now, report) {
   const issueKeys = [];
   // One after another: a reschedule that is read before its first notice loses its history.
   for (const text of texts) {
-    await report({ done: issueKeys.length, total: texts.length });
+    await report({ done: issueKeys.length, total: texts.length + 1 });
     const [notice] = await readNotice({ text, icsFiles: [] });
     // shortcut: if the job dies between these two lines, one "Demo:" ticket stays behind.
     // Search for leftovers by label if that ever happens.
@@ -92,6 +95,14 @@ async function addTickets(now, report) {
   }
   // For "Check the carrier's reply" in the ticket panel.
   await addPublicComment(issueKeys[REPLY_TO], demoReply(now));
+
+  // Created after its maintenance has started, like a real one.
+  await report({ done: issueKeys.length, total: texts.length + 1 });
+  issueKeys.push(await createTicket({
+    projectId: project.id, issueTypeId: project.incidentTypeIds?.[0] ?? project.issueTypeId, ...DEMO_INCIDENT,
+  }, api.asApp()));
+  await report({ issueKeys: [...issueKeys] });
+  await processIncident({ issueKey: issueKeys.at(-1) });
 }
 
 export async function onDemoQueued(event) {

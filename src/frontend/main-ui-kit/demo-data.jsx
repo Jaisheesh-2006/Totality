@@ -6,7 +6,7 @@ import {
   ModalTransition, ProgressBar, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { REPLY_TO } from '../../demo/notices.js';
+import { FREE_TEXT, REPLY_TO } from '../../demo/notices.js';
 import { count, errorMessage } from './network-words';
 
 const ASK_AGAIN_MS = 2000;
@@ -14,7 +14,7 @@ const ASK_AGAIN_MS = 2000;
 const TicketLink = ({ issueKey }) => <Link href={`/browse/${issueKey}`} openNewTab>{issueKey}</Link>;
 
 const Progress = ({ status: { state, done, total } }) => {
-  const words = total === 0 ? 'Preparing' : `${done} of ${count(total, 'notice')} done`;
+  const words = total === 0 ? 'Preparing' : `${done} of ${count(total, 'ticket')} done`;
   return (
     <Stack space="space.100">
       <Text>{`${state === 'loading' ? 'Loading' : 'Removing'} the demo data. This takes about a minute, and you can leave this page.`}</Text>
@@ -129,7 +129,7 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
       )}
       {(state === 'none' || state === 'removed') && (
         <>
-          <Text>Try Totality with a made-up story: three sites, seven circuits and nine carrier notices, which become real tickets in this project. One click removes all of it.</Text>
+          <Text>Try Totality with a made-up story: three sites, seven circuits, ten carrier notices and one incident, which become real tickets in this project. One click removes all of it.</Text>
           {canChange
             ? <Inline space="space.100">{loadButton('Load demo data')}{state === 'removed' && removeButton}</Inline>
             : demo && <Text>Only a Jira admin can load it.</Text>}
@@ -138,10 +138,11 @@ export const DemoData = ({ onChanged, onOpenTimeline }) => {
       {state === 'loaded' && (
         <SectionMessage appearance="success" title="The demo data is loaded">
           <Text>Pune goes dark, Leeds might, and Austin is down to its last path. The dates count from the day you load it: to start from today again, remove it and load it once more.</Text>
-          <Text>Then try the agent, in the Totality panel of these two tickets:</Text>
+          <Text>Then open the Totality panel of these tickets:</Text>
           <List type="unordered">
             <ListItem><TicketLink issueKey={status.issueKeys[REPLY_TO]} />{' - the carrier offers three other times. Press "Check the carrier\'s reply".'}</ListItem>
-            <ListItem><TicketLink issueKey={status.issueKeys.at(-1)} />{' - an email that is not in the standard format. Press "Read this notice".'}</ListItem>
+            <ListItem><TicketLink issueKey={status.issueKeys[FREE_TEXT]} />{' - an email that is not in the standard format. Press "Read this notice".'}</ListItem>
+            <ListItem><TicketLink issueKey={status.issueKeys.at(-1)} />{' - an incident at Austin. Totality already found its likely cause.'}</ListItem>
           </List>
         </SectionMessage>
       )}

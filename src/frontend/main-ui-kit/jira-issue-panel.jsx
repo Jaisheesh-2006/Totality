@@ -1,11 +1,12 @@
 // The Totality panel on a ticket. This file loads the ticket and picks what to show;
-// notice-panel.jsx shows one notice.
+// notice-panel.jsx shows one notice, and incident-panel.jsx an incident.
 import React, { useCallback, useEffect, useState } from 'react';
 import ForgeReconciler, {
   Button, Inline, LoadingButton, Modal, ModalTransition, SectionMessage, Spinner, Stack, Text,
 } from '@forge/react';
 import { invoke, rovo } from '@forge/bridge';
 import { DismissButton } from './dismiss-button';
+import { IncidentPanel } from './incident-panel';
 import { ItemForm } from './item-form';
 import { errorMessage } from './network-words';
 import { NoticePanel, zoneOfNotice } from './notice-panel';
@@ -131,7 +132,10 @@ const App = () => {
   return (
     <Stack space="space.300">
       {message && <SectionMessage appearance={message.appearance}><Text>{message.text}</Text></SectionMessage>}
-      {ticket.notices.length === 0 && <Unread ticket={ticket} running={running} actions={actions} />}
+      {ticket.isIncident && (
+        <IncidentPanel ticket={ticket} running={running} onPick={(siteId) => run('setIncidentSite', { siteId })} />
+      )}
+      {!ticket.isIncident && ticket.notices.length === 0 && <Unread ticket={ticket} running={running} actions={actions} />}
       {ticket.notices.map((item) => <NoticePanel key={item.id} item={item} ticket={ticket} running={running} actions={actions} />)}
       <Stack alignInline="start">
         <LoadingButton appearance="subtle" spacing="compact" isLoading={loading} onClick={reload}>Reload</LoadingButton>

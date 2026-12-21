@@ -24,12 +24,16 @@ async function getNoticeSetup() {
 
 async function saveNoticeProject({ payload }) {
   if (!(await isJiraAdmin())) return refuse('Only Jira admins can choose the project.');
-  const { projectId, issueTypeId } = payload ?? {};
+  const { projectId, issueTypeId, incidentTypeIds } = payload ?? {};
   const project = await readProject(String(projectId));
   // Comments stay hidden from customers only in a service project.
   if (!project?.isServiceDesk) return refuse('Choose a Jira Service Management project.');
   if (!project.issueTypeIds.includes(issueTypeId)) return refuse('Choose a work type of this project.');
-  await setNoticeProject({ id: project.id, key: project.key, name: project.name, issueTypeId });
+  if (!Array.isArray(incidentTypeIds) || !incidentTypeIds.every((id) => project.issueTypeIds.includes(id))) {
+    return refuse('Choose work types of this project for incidents.');
+  }
+  if (incidentTypeIds.includes(issueTypeId)) return refuse('Pasted notices and incidents need different work types.');
+  await setNoticeProject({ id: project.id, key: project.key, name: project.name, issueTypeId, incidentTypeIds });
   return { ok: true };
 }
 

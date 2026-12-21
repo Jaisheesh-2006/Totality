@@ -9,10 +9,11 @@ import { loadPortfolio } from '../src/db/portfolio.js';
 import { addItems, deleteDemo, listDemo, updateItem } from '../src/db/network.js';
 import { deleteByTicket, loadChanges } from '../src/db/notices.js';
 import { demoConflicts, demoNetwork, demoPortfolio } from '../src/demo/portfolio.js';
-import { demoNotices, demoReply, REPLY_TO } from '../src/demo/notices.js';
+import { DEMO_INCIDENT, demoNotices, demoReply, FREE_TEXT, REPLY_TO } from '../src/demo/notices.js';
 import { readNotice } from '../src/ingest/read-notice.js';
 import { saveNotice } from '../src/ingest/save-notice.js';
 import { checkReading } from '../src/core/ai-notice.js';
+import { findNamed, likelyCauses } from '../src/core/incidents.js';
 import { checkOffers } from '../src/core/offers.js';
 import { readNetworkCsv } from '../src/core/network-csv.js';
 import { findRisks } from '../src/core/redundancy.js';
@@ -23,8 +24,8 @@ const DAY = 24 * HOUR;
 const NOW = Date.UTC(2026, 11, 16, 9);
 const HEADLINE = { darkWindows: 1, possibleWindows: 1, lastPathHours: 5 };
 const TYPES = { site: 'sites', part: 'parts', circuit: 'circuits', freeze: 'freezes' };
-const TABLES = ['sites', 'parts', 'circuits', 'circuit_parts', 'freezes', 'notices', 'notice_history'];
-const KEYS = Array.from({ length: 9 }, (_, i) => `DEMO-${i + 1}`);
+const TABLES = ['sites', 'parts', 'circuits', 'circuit_parts', 'freezes', 'notices', 'notice_history', 'incidents'];
+const KEYS = Array.from({ length: 10 }, (_, i) => `DEMO-${i + 1}`);
 
 // The story must work on any day: an ordinary one, new year, and the days before and
 // of the 2027 clock changes (US 14 March and 7 November, UK 28 March and 31 October).
@@ -53,7 +54,7 @@ const save = async (notice, index, query, now = NOW, issueKey = KEYS[index]) => 
   });
 };
 
-// What a correct reading of the 9th text says, taken from the text itself.
+// What a correct reading of the free text says, taken from the text itself.
 const readEmail = (email) => {
   const field = (name) => email.match(new RegExp(`${name}:\\s+(.+)`))[1].trim();
   const time = (name) => `${new Date(field(name).replace(' at ', ' ')).toISOString().slice(0, 16)} | ${field(name)}`;
@@ -63,7 +64,7 @@ const readEmail = (email) => {
     start: time('Start'), end: time('End'), time_zone: 'UTC | UTC', impact: `OUTAGE | ${email.match(/fully down/)[0]}`,
   });
 };
-const saveEmail = (query, now = NOW) => save(readEmail(demoNotices(now)[8]), 8, query, now);
+const saveEmail = (query, now = NOW) => save(readEmail(demoNotices(now)[FREE_TEXT]), FREE_TEXT, query, now);
 
 const load = async (query, now = NOW) => {
   await addNetwork(demoNetwork(now, randomUUID), query);
@@ -156,23 +157,37 @@ test('one maintenance is moved, and one is cancelled before it takes Austin dark
   assert.equal(isAustinDark(windows.map((window) => ({ ...window, status: 'CONFIRMED' }))), true);
 });
 
-test('the 9th text is an email only AI can read, and saving it keeps the headline', async () => {
+test('one text is an email only AI can read, and saving it keeps the headline', async () => {
   for (const now of MOMENTS) {
     const label = new Date(now).toISOString();
     const texts = demoNotices(now);
-    assert.equal(texts.length, 9);
-    assert.deepEqual(await readNotice({ text: texts[8], icsFiles: [] }), [], label);
+    assert.equal(texts.length, KEYS.length);
+    assert.deepEqual(await readNotice({ text: texts[FREE_TEXT], icsFiles: [] }), [], label);
 
-    const notice = readEmail(texts[8]);
+    const notice = readEmail(texts[FREE_TEXT]);
     assert.deepEqual(notice.problems, [], label);
     const weekday = new Date(notice.start).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
-    assert.match(texts[8], new RegExp(`Start:\\s+${weekday}`), label);
+    assert.match(texts[FREE_TEXT], new RegExp(`Start:\\s+${weekday}`), label);
 
     const { query } = emptyDb();
     await load(query, now);
     const { needsReview, change } = await saveEmail(query, now);
     assert.deepEqual({ needsReview, change }, { needsReview: false, change: 'new' }, label);
     assert.deepEqual(await headline(query, now), HEADLINE, label);
+  }
+});
+
+test('the demo incident has one likely cause on any day, also an hour after loading', async () => {
+  for (const now of MOMENTS) {
+    const { query } = emptyDb();
+    await load(query, now);
+    const portfolio = await loadPortfolio(query, now);
+    const named = findNamed(`${DEMO_INCIDENT.summary}\n${DEMO_INCIDENT.text}`, portfolio);
+    for (const createdAt of [now, now + HOUR]) {
+      const causes = likelyCauses({ createdAt, ...named }, portfolio);
+      const works = causes.map(({ windowId }) => portfolio.windows.find(({ id }) => id === windowId).maintenanceId);
+      assert.deepEqual([works, causes[0]?.certain], [['HBR-2231'], true], new Date(now).toISOString());
+    }
   }
 });
 

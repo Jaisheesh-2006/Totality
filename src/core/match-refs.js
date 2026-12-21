@@ -29,13 +29,19 @@ export function matchRefs(refs, circuits, parts) {
 // text. If customers really use such short ones, look for the carrier's name as well.
 const SHORTEST = 5;
 
-// Does this text contain the reference of a saved circuit or part, as a whole word?
-export function namesKnownRef(text, circuits, parts) {
-  const words = text.toLowerCase();
-  return [...circuits, ...parts].some(({ ref }) => {
-    const wanted = ref?.trim().toLowerCase() ?? '';
-    if (wanted.length < SHORTEST) return false;
-    const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(words);
-  });
+// Does this text contain these words, in any capitals and not as part of a longer word?
+export function hasWord(text, wanted) {
+  if (!wanted) return false;
+  const escaped = wanted.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(text.toLowerCase());
 }
+
+// Does this text contain the reference of this circuit or part?
+export function namesRef(text, { ref }) {
+  const wanted = ref?.trim() ?? '';
+  return wanted.length >= SHORTEST && hasWord(text, wanted);
+}
+
+// Does this text contain the reference of any saved circuit or part?
+export const namesKnownRef = (text, circuits, parts) =>
+  [...circuits, ...parts].some((item) => namesRef(text, item));

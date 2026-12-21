@@ -1,7 +1,7 @@
 // Everything the timeline draws, worked out from the saved network. The frame only puts
 // it on the screen, so what people see always matches the engine.
 import { isClosed } from './lifecycle.js';
-import { findFreezeClashes, findReached, findRisks } from './redundancy.js';
+import { findFreezeClashes, findReached, findRisks, isHarmless } from './redundancy.js';
 import { summarise } from './summary.js';
 
 // Worst first. A site without circuits has no level (null) and comes last.
@@ -25,7 +25,6 @@ export function liveStatus({ start, end }, now) {
 }
 
 const overlaps = (item, from, to) => item.start < to && item.end > from;
-const harmless = (window) => window.impact === 'NO-IMPACT' || window.impact === 'REDUCED-REDUNDANCY';
 
 // `from` and `to` are the edges of the drawing. The headline and the levels only look at
 // what is still ahead, so they start at `now`.
@@ -48,7 +47,7 @@ export function buildTimeline({ sites, circuits, windows, freezes }, { now, from
     if (window.needsReview || isClosed(window.status) || !overlaps(window, from, to)) continue;
     for (const { circuit, direct, via } of findReached(window, circuits)) {
       // Work without impact cannot spread through a shared part.
-      if (!direct && harmless(window)) continue;
+      if (!direct && isHarmless(window)) continue;
       const freezeIds = clashes
         .filter((clash) => clash.windowId === window.id && clash.siteId === circuit.siteId)
         .map((clash) => clash.freezeId);

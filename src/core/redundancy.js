@@ -22,6 +22,9 @@ const byStartThenSite = (a, b) => a.start - b.start || a.siteId.localeCompare(b.
 // A finished or cancelled window, or one a person must still review, adds no risk.
 const counts = (window) => !isClosed(window.status) && !window.needsReview;
 
+// Work during which the circuit is expected to keep working.
+export const isHarmless = ({ impact }) => impact === 'NO-IMPACT' || impact === 'REDUCED-REDUNDANCY';
+
 // How a window reaches a circuit, whatever its impact, or null when it does not.
 // `direct` is true when the notice names the circuit or a part it uses, and false
 // when it only names another circuit that shares a part with this one.
@@ -50,7 +53,7 @@ export function findReached(window, circuits) {
 
 // How hard one window hits one circuit, and why.
 function hit(window, circuit, circuitsById) {
-  if (window.impact === 'NO-IMPACT' || window.impact === 'REDUCED-REDUNDANCY') return null;
+  if (isHarmless(window)) return null;
   const reached = reach(window, circuit, circuitsById);
   if (!reached) return null;
   // "Degraded" means still working, but not something to rely on as the only path.

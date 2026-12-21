@@ -1,7 +1,8 @@
 // Answers "is this safe?" and "which sites go dark?" for the Rovo agent and, through MCP,
-// for outside AI tools. It only reads.
+// for outside AI tools. On an incident it says what likely caused it. It only reads.
 import api from '@forge/api';
-import { reportNetwork, reportWork } from '../core/risk-report.js';
+import { reportIncident, reportNetwork, reportWork } from '../core/risk-report.js';
+import { findIncident } from '../db/incidents.js';
 import { findByTicket } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { readLatestReply, readTicket } from '../ingest/jira.js';
@@ -19,6 +20,8 @@ export async function checkRisk(payload) {
 
   if (issueKey && !siteName && payload.whole_network !== true) {
     await readTicket(issueKey, api.asUser()); // Fails when this person may not see the ticket.
+    const incident = await findIncident(issueKey);
+    if (incident) return { ticket: issueKey, incident: reportIncident(await loadPortfolio(), incident) };
     const items = await findByTicket(issueKey);
     const accepted = items.filter(({ needsReview }) => !needsReview).map(({ id }) => id);
     const waiting = items.length - accepted.length;

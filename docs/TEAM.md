@@ -1,6 +1,6 @@
 # Working together on Totality
 
-Updated Thu 17 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
+Updated Mon 21 Dec 2026. Deadline: Tue 22 Dec, 12:00 PM PT (01:30 AM IST on Wed 23 Dec).
 Update the status table whenever you finish something.
 
 ## Where things stand
@@ -27,6 +27,7 @@ Update the status table whenever you finish something.
 | Verdict per site, and the rules for a correction | `src/core/verdict.js`, `src/core/review.js` | Done, tested |
 | Ticket panel: verdict, what we read, corrections, history, safe times, review label | `src/frontend/main-ui-kit/jira-issue-panel.jsx`, `notice-panel.jsx`, `src/resolvers/jira-issue-panel.js` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 5). Dark mode seen on 16 Dec. Not seen live: a site without Rovo, and the backend refusing a person who may not edit |
 | Agent: risk questions, carrier replies, draft | `src/core/offers.js`, `src/core/risk-report.js`, `src/rovo/`, `skills/carrier-reply/` | Done, tried on a real site on 17 Dec: 14 of 15 cases right at first, then 15 ([agent-test.md](agent-test.md)). The outside MCP tool, and an AI-read move waiting for Confirm, were seen live too |
+| Incidents: likely cause, link, comment, hourly recheck, demo incident | `src/core/incidents.js`, `src/db/incidents.js`, `src/ingest/link-causes.js`, `process-incident.js`, `src/frontend/main-ui-kit/incident-panel.jsx` | Built and tested on 21 Dec (PLAN.md, Phase 8). Not yet tried on a real site |
 
 The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy, with its
 manifest entries. Until then, `change-gate` blocks only tickets with "Totality block test" in the title.
@@ -61,7 +62,7 @@ What is already decided, and why, is in [decisions](decisions/README.md).
 5. Load demo data
 
 Plus the full "Your network" screen ([why](decisions/phase-2-scope.md)), so judges can use their own data. Next if we are ahead: hidden shared-cable
-suggestions. Later: site diagram, JSM changes, incident linking, Confluence runbooks, MCP.
+suggestions. Later: site diagram, JSM changes, Confluence runbooks, MCP.
 
 **Marketplace:** an app submitted there cannot be shared by installation link, so it needs the separate judge copy
 PLAN.md describes. Skip it unless everything else is finished.

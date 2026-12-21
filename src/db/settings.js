@@ -6,8 +6,9 @@ const PROJECT_KEY = 'notice-project';
 const DEMO_KEY = 'demo-status';
 const handledKey = (issueKey) => `handled:${issueKey}`;
 
-// { id, key, name, issueTypeId }, or null until an admin has chosen. `issueTypeId` is
-// the work type for pasted notices.
+// { id, key, name, issueTypeId, incidentTypeIds }, or null until an admin has chosen.
+// `issueTypeId` is the work type for pasted notices. `incidentTypeIds` are the work types
+// that count as incidents: missing when the choice was made before that question existed.
 export const getNoticeProject = async () => (await kvs.get(PROJECT_KEY)) ?? null;
 export const setNoticeProject = (project) => kvs.set(PROJECT_KEY, project);
 

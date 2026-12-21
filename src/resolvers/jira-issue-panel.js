@@ -4,11 +4,13 @@ import api from '@forge/api';
 import Resolver from '@forge/resolver';
 import { canConfirm, claimedChange, describeOutcome, maintenanceName } from '../core/outcome-text.js';
 import { checkReview } from '../core/review.js';
+import { findIncident, putIncident } from '../db/incidents.js';
 import { deleteWaiting, findByTicket, findWaiting, loadChanges } from '../db/notices.js';
 import { loadPortfolio } from '../db/portfolio.js';
 import { getNoticeProject } from '../db/settings.js';
 import { isReady, queueSetup } from '../db/setup.js';
 import { addInternalComment, readLatestReply, readTicket } from '../ingest/jira.js';
+import { queueIncident } from '../ingest/process-ticket.js';
 import { updateReviewLabel } from '../ingest/review-label.js';
 import { saveNotice } from '../ingest/save-notice.js';
 import { canEditTicket } from './permissions.js';
@@ -27,6 +29,10 @@ const isConfirmable = ({ needsReview, notice }) => canConfirm({ needsReview, pro
 // A waiting notice has the id "<ticket>:<position>".
 const positionOf = ({ id }) => id.split(':').at(-1);
 
+// A saved incident stays one when an admin changes the work types later.
+const isIncident = (issue, noticeProject, saved) =>
+  Boolean(saved) || Boolean(noticeProject?.incidentTypeIds?.includes(String(issue.typeId)));
+
 // Runs `action` with the ticket key, but only for a person who may edit that ticket, in
 // the project whose notices Totality reads. Anyone can call a resolver from their browser.
 const change = (action) => async ({ payload, context }) => {
@@ -34,7 +40,7 @@ const change = (action) => async ({ payload, context }) => {
   if (!(await isReady())) return refuse('Totality is still setting up. Try again in a minute.');
   if ((await getNoticeProject())?.id !== String(project.id)) return refuse('Totality does not read notices in this project.');
   if (!(await canEditTicket(issue.key))) return refuse('You need permission to edit this ticket.');
-  return action(issue.key, payload ?? {});
+  return action(issue.key, payload ?? {}, issue);
 };
 
 // Everything the panel shows. The panel works out the verdict and the safe times itself,
@@ -45,14 +51,18 @@ resolver.define('getTicket', async ({ context }) => {
     await queueSetup();
     return { ready: false };
   }
-  const [noticeProject, canEdit, portfolio, items, isAnswered] = await Promise.all([
+  const [noticeProject, canEdit, portfolio, items, isAnswered, incident] = await Promise.all([
     getNoticeProject(), canEditTicket(issue.key), loadPortfolio(), findByTicket(issue.key), hasReply(issue.key),
+    findIncident(issue.key),
   ]);
+  const isNoticeProject = noticeProject?.id === String(project.id);
   return {
     ready: true,
     issueKey: issue.key,
     projectName: noticeProject?.name ?? null,
-    isNoticeProject: noticeProject?.id === String(project.id),
+    isNoticeProject,
+    isIncident: isNoticeProject && isIncident(issue, noticeProject, incident),
+    incident,
     canEdit,
     hasReply: isAnswered,
     portfolio,
@@ -128,6 +138,26 @@ resolver.define('dismissNotice', change(async (issueKey, { id }) => {
     : 'A person decided that this is not a maintenance notice. Totality no longer waits for a review.';
   await addInternalComment(issueKey, [message]);
   return { ok: true, message };
+}));
+
+// The ticket did not name a site that we know, or it named the wrong one. The panel shows
+// the cause right away. The queue links the tickets, so it never happens twice.
+resolver.define('setIncidentSite', change(async (issueKey, { siteId }, issue) => {
+  const [saved, noticeProject, { sites, circuits }] = await Promise.all([findIncident(issueKey), getNoticeProject(), loadPortfolio()]);
+  if (!isIncident(issue, noticeProject, saved)) return refuse('This ticket is not an incident.');
+  const site = sites.find(({ id }) => id === siteId);
+  if (!site) return refuse('This site is gone. Reload the panel.');
+  // Lines that the ticket names at another site no longer count.
+  const isHere = (id) => circuits.some((circuit) => circuit.id === id && circuit.siteId === siteId);
+  await putIncident({
+    issueKey,
+    createdAt: saved?.createdAt ?? (await readTicket(issueKey)).createdAt,
+    siteIds: [siteId],
+    circuitIds: saved?.circuitIds.filter(isHere) ?? [],
+    linked: saved?.linked ?? [],
+  });
+  await queueIncident(issueKey);
+  return { ok: true, message: `Saved. This incident is about ${site.name}.` };
 }));
 
 defineTimeline(resolver); // saveDraft

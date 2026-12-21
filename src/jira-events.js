@@ -1,2 +1,2 @@
-export { onIssueCreated, onTicketQueued } from './ingest/process-ticket';
+export { onIssueCreated, onTicketQueued, queueRecheck } from './ingest/process-ticket';
 export { changeGate } from './checks/small-checks';

@@ -58,6 +58,8 @@ const puneNight = (time) => {
 
 // The ticket in demoNotices() that the carrier replies to: the one that takes Pune offline.
 export const REPLY_TO = 2;
+// The one that no code can read: it waits for "Read this notice".
+export const FREE_TEXT = 8;
 
 // What the carrier offers instead, as lines of a comment. The first time still clashes with
 // the other carrier, the second is inside the sales freeze, and the third one works.
@@ -73,10 +75,16 @@ export function demoReply(now) {
   ];
 }
 
+// The ticket of our own team, about the line that HBR-2231 takes down right now.
+export const DEMO_INCIDENT = {
+  summary: 'Demo: Austin clinic has lost one internet line',
+  text: 'The monitoring system reports that HN-AUS-402 is down. The clinic still works, on its other lines.',
+};
+
 // Returns the texts in the order in which they must be read.
 export function demoNotices(now) {
   const { circuits, windows } = demoPortfolio(now);
-  const [puneFirst, puneSecond, leeds, austinFirst, austinSecond] = windows.map((window) => ({
+  const [puneFirst, puneSecond, leeds, austinFirst, austinSecond, austinLive] = windows.map((window) => ({
     ...window, refs: window.circuitIds.map((id) => circuits.find((circuit) => circuit.id === id).ref),
   }));
   const harbor = { provider: 'Harbor Networks', refs: ['HN-AUS-402'] };
@@ -94,5 +102,6 @@ export function demoNotices(now) {
     standard({ ...cancelled, status: 'CANCELLED' }, 1),
     // Waits for a person to press "Read this notice". It clashes with nothing.
     freeText({ ...harbor, maintenanceId: 'HBR-2288', start: austinSecond.start + 3 * DAY, end: austinSecond.end + 3 * DAY }),
+    standard(austinLive),
   ];
 }

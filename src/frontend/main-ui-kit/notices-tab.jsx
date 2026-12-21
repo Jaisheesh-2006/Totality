@@ -37,6 +37,7 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
   const [workTypes, setWorkTypes] = useState([]);
   const [project, setProject] = useState(null);
   const [workType, setWorkType] = useState(null);
+  const [incidentTypes, setIncidentTypes] = useState([]);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState(null);
 
@@ -44,11 +45,14 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
     setProject(choice);
     setWorkType(null);
     setWorkTypes([]);
+    setIncidentTypes([]);
     setProblem(null);
     try {
       const types = await loadWorkTypes(choice.value);
       setWorkTypes(types);
       setWorkType(types.find((type) => type.value === saved?.issueTypeId) ?? null);
+      const savedTypes = saved?.id === choice.value ? saved.incidentTypeIds : undefined;
+      setIncidentTypes(types.filter(({ value, label }) => (savedTypes ? savedTypes.includes(value) : /incident/i.test(label))));
     } catch (error) {
       setProblem(`Could not load the work types: ${errorMessage(error)}`);
     }
@@ -70,7 +74,9 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
   const save = async () => {
     setRunning(true);
     try {
-      const answer = await invoke('saveNoticeProject', { projectId: project.value, issueTypeId: workType.value });
+      const answer = await invoke('saveNoticeProject', {
+        projectId: project.value, issueTypeId: workType.value, incidentTypeIds: incidentTypes.map(({ value }) => value),
+      });
       if (answer.ok) await onSaved();
       else setProblem(answer.message);
     } catch (error) {
@@ -94,6 +100,11 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
         <Label labelFor="work-type">Work type for pasted notices</Label>
         <Select inputId="work-type" options={workTypes} value={workType} isDisabled={workTypes.length === 0} onChange={setWorkType} />
         <HelperMessage>Choose one that needs only a title and a description.</HelperMessage>
+      </Box>
+      <Box>
+        <Label labelFor="incident-types">Work types that are incidents</Label>
+        <Select inputId="incident-types" options={workTypes} value={incidentTypes} isMulti isDisabled={workTypes.length === 0} onChange={(chosen) => setIncidentTypes(chosen ?? [])} />
+        <HelperMessage>Totality links a new incident to the carrier maintenance that was live at its site. Leave this empty to turn it off.</HelperMessage>
       </Box>
       {problem && <SectionMessage appearance="error"><Text>{problem}</Text></SectionMessage>}
       <Inline space="space.100">
@@ -219,6 +230,11 @@ export const NoticesTab = ({ onOpenTimeline }) => {
               <Text>{`Totality reads every new ticket in ${project.name} (${project.key}).`}</Text>
               {canChoose && <Button spacing="compact" onClick={() => setChoosing(true)}>Change project</Button>}
             </Inline>
+            {!project.incidentTypeIds && canChoose && (
+              <SectionMessage title="New: find the cause of an incident">
+                <Text>Totality can link an incident to the carrier maintenance that likely caused it. Press "Change project" and choose which work types are incidents.</Text>
+              </SectionMessage>
+            )}
             <PasteNotice />
             <DemoData onChanged={refresh} onOpenTimeline={onOpenTimeline} />
           </>

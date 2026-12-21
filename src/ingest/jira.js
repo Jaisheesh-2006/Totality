@@ -1,4 +1,4 @@
-// The Jira calls that taking in a notice needs.
+// The Jira calls that taking in a notice or an incident needs.
 import api, { route } from '@forge/api';
 import { adfToText } from '../core/adf.js';
 
@@ -71,6 +71,17 @@ export async function addInternalComment(issueKey, lines) {
     properties: [{ key: 'sd.public.comment', value: { internal: true } }],
   });
   if (comment.jsdPublic !== false) console.error(`The comment on ${issueKey} may be visible to customers`);
+}
+
+// Jira accepts a link that is already there. Returns false when it refuses: linking is
+// turned off on this site, or one of the tickets is gone.
+export async function linkTickets(issueKey, otherKey) {
+  const response = await api.asApp().requestJira(route`/rest/api/3/issueLink`, post({
+    type: { name: 'Relates' }, inwardIssue: { key: issueKey }, outwardIssue: { key: otherKey },
+  }));
+  if (response.ok) return true;
+  if (response.status === 404) return false;
+  throw new Error(`Could not link ${issueKey} to ${otherKey}: Jira answered ${response.status}`);
 }
 
 // Adds or removes one label and leaves the others alone.

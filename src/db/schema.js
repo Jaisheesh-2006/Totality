@@ -77,4 +77,10 @@ export const MIGRATIONS = [
     at_utc BIGINT NOT NULL,
     PRIMARY KEY (notice_id, issue_key, change_type)
   )`],
+  // `incident` is JSON: { siteIds, circuitIds, linked } (src/db/incidents.js).
+  ['v008_incidents', `CREATE TABLE IF NOT EXISTS incidents (
+    issue_key VARCHAR(100) PRIMARY KEY,
+    created_utc BIGINT NOT NULL,
+    incident MEDIUMTEXT NOT NULL
+  )`],
 ];

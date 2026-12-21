@@ -1,6 +1,7 @@
 // Puts the risks into sentences for the Rovo agent and outside AI tools. The numbers come
 // from the same functions as the timeline and the ticket panel, so they always match.
 import { explainRisk } from './explain-risk.js';
+import { describeCause, likelyCauses } from './incidents.js';
 import { maintenanceName } from './outcome-text.js';
 import { periodLabel } from './time.js';
 import { LEVEL_WORDS, buildTimeline } from './timeline.js';
@@ -66,4 +67,21 @@ export function reportWork(portfolio, windowIds, now) {
       })),
     };
   });
+}
+
+// What likely caused an incident. `incident` is a saved one (src/db/incidents.js).
+export function reportIncident(portfolio, incident) {
+  const sites = portfolio.sites.filter(({ id }) => incident.siteIds.includes(id)).map(({ name }) => name);
+  if (sites.length === 0) return { note: 'This incident does not name a saved site. A person can choose it in the Totality panel of this ticket.' };
+  const causes = likelyCauses(incident, portfolio);
+  return {
+    sites,
+    likelyCauses: causes.map((cause) => ({
+      reason: describeCause(cause, portfolio),
+      ticket: portfolio.windows.find(({ id }) => id === cause.windowId).issueKey,
+    })),
+    note: causes.length > 0
+      ? 'Likely, not certain: only the time and the place match. A person must check with the carrier.'
+      : 'No known carrier maintenance was live there when the incident started. Something else caused it, or Totality has not received the notice.',
+  };
 }

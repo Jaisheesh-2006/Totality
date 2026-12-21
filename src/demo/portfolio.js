@@ -11,6 +11,7 @@ const DAY = 24 * HOUR;
 export function demoPortfolio(now) {
   const midnight = Math.floor(now / DAY) * DAY; // UTC
   const at = (days, hour) => midnight + days * DAY + hour * HOUR;
+  const thisHour = Math.floor(now / HOUR) * HOUR;
   const circuit = (id, siteId, carrier, ref, dependsOn = []) => ({ id, siteId, carrier, ref, dependsOn });
   const window = (id, provider, maintenanceId, circuitIds, start, end) => ({
     id, provider, maintenanceId, circuitIds, start, end,
@@ -43,6 +44,8 @@ export function demoPortfolio(now) {
       // Austin: two of three circuits are down, so it stays online.
       window('w4', 'Northwind Fiber', 'MX-1340', ['aus-1'], at(6, 6), at(6, 9)),
       window('w5', 'Bluepeak Telecom', 'CHG-55203', ['aus-2'], at(6, 7), at(6, 10)),
+      // Going on right now, for the demo incident. Austin has two other lines, so it is fine.
+      window('w6', 'Harbor Networks', 'HBR-2231', ['aus-3'], thisHour - HOUR, thisHour + 3 * HOUR),
     ],
     // Only for Pune: a freeze for every site would also mark the sites people typed in.
     freezes: [{ id: 'f1', siteId: 'pune', start: at(3, 0), end: at(4, 0), reason: 'Quarter-end sales' }],

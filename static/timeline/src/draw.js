@@ -1,5 +1,6 @@
 // Draws the result of buildTimeline(). Nothing is decided here.
 import { maintenanceName } from '../../../src/core/outcome-text.js';
+import { isHarmless } from '../../../src/core/redundancy.js';
 import { periodLabel } from '../../../src/core/time.js';
 import { LEVEL_WORDS } from '../../../src/core/timeline.js';
 import { browserZone, count } from '../../../src/frontend/main-ui-kit/network-words.js';
@@ -76,7 +77,6 @@ function drawBand(band, row, { range, selected, actions }) {
   });
 }
 
-const isHarmless = ({ impact }) => impact === 'NO-IMPACT' || impact === 'REDUCED-REDUNDANCY';
 
 function drawBar({ window, direct, status, freezeIds }, circuit, row, { range, selected, moved, actions }) {
   const isMoved = moved.has(window.id);

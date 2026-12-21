@@ -184,7 +184,7 @@ Each part does the job it was made for.
 
 | Done and tested (403 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
-| Standard notice reader `src/core/maintnote.js` | | Phases 8 to 12, apart from the pieces on the left |
+| Standard notice reader `src/core/maintnote.js` | | Phases 9 to 12, apart from the pieces on the left |
 | Reschedule / cancel / duplicate `src/core/lifecycle.js` | 3 platform checks `src/checks/` | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
@@ -194,6 +194,7 @@ Each part does the job it was made for.
 | Taking in notices `src/ingest/`, `src/rovo/`, Notices tab, Confirm | | |
 | Timeline `static/timeline/`, `src/core/timeline.js` | | |
 | Ticket panel `src/frontend/main-ui-kit/notice-panel.jsx`, `src/core/verdict.js`, `review.js` | | |
+| Incidents `src/core/incidents.js`, `src/ingest/link-causes.js` | | |
 | Agent: offers, risk answers, drafts `src/core/offers.js`, `risk-report.js`, `src/rovo/` | | |
 
 ---
@@ -471,11 +472,12 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Goal:** when something breaks, the cause is already on the ticket.
 
-- [ ] Reuse the phase 3 trigger. For an incident, look for site names, circuit references and parts in its text, by exact match in code. The admin picks which work types count as incidents.
-- [ ] If a notice window at that site is live when the incident starts, link the two tickets and say "Likely cause" in the panel, with the reason. Say *likely*: timing is not proof.
-- [ ] No match: show nothing. Let a person pick the site in the panel.
-- [ ] Save which circuits the incident hit. Phase 9 needs it.
-- [ ] An hourly job repeats the check for incidents created before their notice was read.
+- [x] Reuse the phase 3 trigger. For an incident, look for site names, circuit references and parts in its text, by exact match in code. The admin picks which work types of the notice project count as incidents ([why](docs/decisions/incident-links.md)).
+- [x] If a notice window at that site is live when the incident starts, link the two tickets and say "Likely cause" in the panel, with the reason. Say *likely*: timing is not proof.
+- [x] No match: no link and no comment. Let a person pick the site in the panel.
+- [x] Save which circuits the incident hit. Phase 9 needs it.
+- [x] An hourly job repeats the check, for 7 days, for incidents created before their notice was read.
+- [x] The agent answers "What caused this incident?" with the same sentence, through `check-risk`.
 
 **Done when:** an incident at Austin during the live window is linked to its notice within a minute. One outside any window is not linked. Running the job again adds no second link.
 
