@@ -481,7 +481,7 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Done when:** an incident at Austin during the live window is linked to its notice within a minute. One outside any window is not linked. Running the job again adds no second link.
 
-**Checked on a real site on 21 Dec.** An incident that names Austin clinic was linked in about 20 seconds, with one internal comment. One at Pune store, with nothing live, got no link and no comment. One without a site name got both after a person picked the site. The demo loaded with 11 tickets and the headline did not change. The first try of the agent went wrong: it asked about the whole network and then said that nothing was going on. The likely cause now comes with every answer on an incident ticket.
+**Checked on a real site on 21 Dec.** An incident that names Austin clinic was linked in about 20 seconds, with one internal comment. One at Pune store, with nothing live, got no link and no comment. One without a site name got both after a person picked the site. A notice pasted after its incident was linked by the hourly job, and that run added nothing to the incidents that were already linked. The demo loaded with 11 tickets and the headline did not change. The first try of the agent went wrong: it asked about the whole network and then said that nothing was going on. The likely cause now comes with every answer on an incident ticket.
 
 ---
 
