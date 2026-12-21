@@ -13,7 +13,7 @@ modules:
         function: resolver-2
       render: native
       title: Totality
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:agent;icon.svg
   jira:workflowValidator:
     - key: change-gate
       name: Totality blackout check
