@@ -19,7 +19,6 @@ Update the status table whenever you finish something.
 | Rovo agent reads a free-text ticket and saves it | `src/rovo/notice-actions.js`, `manifest.yml` | Done. Read the 8 sample emails on a real site on 16 Dec: 6 right at first, the 2 misses fixed (PLAN.md, Phase 3) |
 | "Notices" tab, and **Confirm** in the ticket panel | `src/frontend/main-ui-kit/`, `src/resolvers/` | Done, tried on a real site on 16 Dec. A non-admin cannot change the project, and a person who may not edit the ticket does not see the panel. Not seen live: the backend refusing either |
 | Demo data: load and remove with one click | `src/demo/`, `src/resolvers/demo.js`, `src/frontend/main-ui-kit/demo-data.jsx` | Done, tried on a real site on 16 Dec (PLAN.md, Phase 6). Three sites, as PLAN.md says. Dark mode and an empty install are right too. Not seen live: a non-admin, and a failed load |
-| 1 of the 13 platform checks, shown on the Totality page | `src/checks/` | All 13 passed on a real site on 15 Dec (PLAN.md, Phase 0). Twelve were removed when later phases replaced them |
 | Timeline: dragging, reasons, safe times, draft email | `static/timeline/src/`, `src/resolvers/timeline.js` | Done, tried on a real site on 16 Dec, also in dark mode. A person who may not edit the ticket cannot save the draft (PLAN.md, Phase 4) |
 | Rules for sites, circuits, shared parts, freezes and CSV import | `src/core/network.js`, `src/core/network-csv.js` | Done, tested |
 | Database, saving and loading the network | `src/db/` | Done, tested on SQLite and on a real site on 15 Dec |
@@ -31,9 +30,9 @@ Update the status table whenever you finish something.
 | Hidden shared parts: evidence, effect, confirm or reject | `src/core/shared-parts.js`, `src/db/shared-parts.js`, `src/resolvers/shared-parts.js`, `static/timeline/src/suggestions.js` | Done, tried on a real site on 21 Dec, also in dark mode and with the keyboard (PLAN.md, Phase 9). Not seen live: a person who is no Jira admin |
 | Site diagram with a time slider, in the "why" panel | `circuitLevelsAt()` in `src/core/redundancy.js`, `sitePeriods()` in `src/core/timeline.js`, `static/timeline/src/diagram.js` | Done, tried on a real site on 21 Dec, also in dark mode and with the keyboard (PLAN.md, Phase 10) |
 | Our own changes: lines, verdict, outlined bars, and the rule that stops an unsafe one | `src/core/changes.js`, `src/db/changes.js`, `src/ingest/change-ticket.js`, `src/frontend/main-ui-kit/change-panel.jsx` | Done, tried on a real site on 21 Dec (PLAN.md, Phase 11). [How an admin adds the rule](change-gate.md). Not seen live: times edited in the same step, a person who may not edit the ticket, and the agent's answer |
-| Runbook: a Confluence page, or an internal comment, with the plan for the night | `src/core/runbook.js`, `src/ingest/confluence.js`, `write-runbook.js`, `src/frontend/main-ui-kit/runbook.jsx`, `runbook-space.jsx` | Done, tried on a real site on 21 Dec, also in dark mode, with the keyboard and without Confluence (PLAN.md, Phase 12). Not seen live: a person without permission, and a cancelled maintenance that has a runbook |
+| Runbook: a Confluence page, or an internal comment, with the plan for the night | `src/core/runbook.js`, `src/ingest/confluence.js`, `write-runbook.js`, `src/frontend/main-ui-kit/runbook.jsx`, `runbook-space.jsx` | Done, tried on a real site on 21 Dec, also in dark mode, with the keyboard and without Confluence (PLAN.md, Phase 12). Not seen live: a person without permission |
 
-The app in Jira shows the timeline, your network, the notices and the checks. Delete `src/checks/` before the production deploy (PLAN.md, Phase 13).
+Production is released since 21 Dec ([how, and why by link](decisions/release.md)). All 17 smoke test steps pass there (PLAN.md, Phase 13), and the installation link is on. Judges follow the [judges' guide](judges-guide.md).
 All permissions are in the manifest (15 Dec): deploying it needs `forge deploy --approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade` on your site.
 
@@ -139,7 +138,7 @@ Each person deploys to their own development environment and installs on a site 
 That way nobody overwrites the other's version.
 
 Adding someone: developer console → My apps → the app → **Contributors** → **Add contributors** → role **Developer**.
-A Developer can deploy to development and staging. Only A deploys to production.
+A Developer can deploy to development and staging. An Admin or the owner deploys to production.
 
 Daily routine:
 

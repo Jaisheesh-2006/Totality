@@ -47,6 +47,7 @@ test('rows build new sites, parts and circuits, and reuse known ones', () => {
 test('reads the usual spreadsheet formats', () => {
   clean(read(`${CSV_COLUMNS.join(',')}\n${OSLO},Nordwave,NW-2,Duct 9`), [1, 1, 1]);
   clean(read(`\uFEFF${HEADER}\r\n${OSLO},Nordwave,NW-2,Duct 9\r\n`), [1, 1, 1]);
+  clean(read(`,,,,,,\n,,,,,,\n${HEADER}\n${OSLO},Nordwave,NW-2,Duct 9`), [1, 1, 1]);
   clean(read(' Shared Parts,REFERENCE,carrier,Allowed To,Allowed  From,TimeZone,Site\nDuct 9,NW-2,Nordwave,5,22,Europe/Oslo,Oslo'), [1, 1, 1]);
 
   const tabs = read(`${HEADER}\n${OSLO},Nordwave,NW-2,Duct 9`.replaceAll(',', '\t').replace('Nordwave', 'Nord, Wave'));
@@ -99,8 +100,13 @@ test('an unusable file is refused as a whole', () => {
   const many = (count) => [HEADER, ...Array.from({ length: count }, (_, i) => `${OSLO},Nordwave,X-${i},`)].join('\n');
   assert.equal(MAX_ROWS, 1000);
   clean(read(many(1000)), [1, 0, 1000]);
+  // Separators, empty quotes and line breaks, but no content in any cell.
+  const blank = ['', ',,', ',,,,,,\n,,,,,,', ' , ,\r\n', '\t\t\t', '""', '"",""\n', '\uFEFF,,'];
+  for (const text of blank) {
+    assert.doesNotThrow(() => assert.match(read(text).rejected[0].reason, /nothing to import/i), JSON.stringify(text));
+  }
   for (const text of [
-    '', ' \n\n', HEADER, `${HEADER}\n\n`, many(1001),
+    ...blank, ' \n\n', HEADER, `${HEADER}\n\n`, many(1001),
     `${HEADER}\n${OSLO},Nordwave,NW-2,\n${OSLO},Nordwave,"NW-3,`,
   ]) {
     const result = read(text);

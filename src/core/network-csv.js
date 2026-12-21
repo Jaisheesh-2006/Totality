@@ -69,6 +69,7 @@ export function readNetworkCsv(text, portfolio, newId) {
   const separator = plain.split('\n').find((line) => line.trim()).includes('\t') ? '\t' : ',';
   const { rows, openLine } = splitRows(plain, separator);
   if (openLine !== null) return refuse('A quote (") on this line is never closed.', openLine);
+  if (rows.length === 0) return refuse('There is nothing to import.'); // Only commas or empty quotes.
 
   const [header, ...dataRows] = rows;
   const names = header.cells.map(matchKey);

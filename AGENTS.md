@@ -23,6 +23,7 @@ Write production-quality code: the app is installed into customer sites. Prefer 
 - Verify (run before finishing): `npm test`, plus `forge lint` (0 errors) after changing `manifest.yml`
 - Test one file: `node --test test/redundancy.test.js`
 - Deploy (only when asked): `npm run deploy` (builds the timeline, deploys to your development environment)
+- Release (only when asked): `npm run build`, then `forge deploy -e production`
 - Install on a site: `forge install --non-interactive --site <url> --product jira --environment development`
 - Logs: `forge logs -e development --since 15m`
 - Run every `forge` command and `npm run deploy` from PowerShell, not Git Bash (see Gotchas)

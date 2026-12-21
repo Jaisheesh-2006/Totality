@@ -15,7 +15,8 @@ const EVERY_SITE = 'every-site';
 
 const option = (value, label = value) => ({ value, label });
 // The picker only offers 9:00 to 18:00 by itself, and then turns a typed 1:00 into 11:00.
-// Maintenance is mostly at night.
+// Maintenance is mostly at night. The 24-hour format matters as well: a typed 2:00 AM first
+// matches "12:00 AM" in the list, and would be saved as midnight.
 const HALF_HOURS = Array.from({ length: 48 }, (_, index) => `${String(Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`);
 const HOURS = Array.from({ length: 24 }, (_, hour) => option(hour, hourLabel(hour)));
 const labelOptions = (labels) => Object.entries(labels).map(([value, label]) => option(value, label));
@@ -160,7 +161,7 @@ const Field = ({ field, register, getFieldId, error }) => {
       {input === 'date' && (
         <Inline space="space.100">
           <DatePicker {...register(name)} isInvalid={isInvalid} shouldShowCalendarButton />
-          <TimePicker {...register(field.with)} isInvalid={isInvalid} times={HALF_HOURS} timeIsEditable label={`${label} time`} />
+          <TimePicker {...register(field.with)} isInvalid={isInvalid} times={HALF_HOURS} timeFormat="HH:mm" timeIsEditable label={`${label} time`} />
         </Inline>
       )}
       {help && !error && <HelperMessage>{help}</HelperMessage>}

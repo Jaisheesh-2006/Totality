@@ -129,9 +129,16 @@ const ChooseProject = ({ saved, onSaved, onCancel }) => {
 
 const PasteNotice = () => {
   const [text, setText] = useState('');
+  const [round, setRound] = useState(0); // Goes up to empty the box
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState(null);
   const [created, setCreated] = useState(null); // { issueKey, isStandard }
+
+  // The last ticket says nothing about the next notice.
+  const changeText = (next) => {
+    setText(next);
+    setCreated(null);
+  };
 
   const send = async () => {
     setRunning(true);
@@ -142,6 +149,7 @@ const PasteNotice = () => {
       if (answer.ok) {
         setCreated(answer);
         setText('');
+        setRound(round + 1);
       } else {
         setProblem(answer.message);
       }
@@ -157,7 +165,8 @@ const PasteNotice = () => {
       <Heading as="h3" size="small">Paste a notice</Heading>
       <Box>
         <Label labelFor="notice-text">Text of the email or of its .ics file</Label>
-        <TextArea id="notice-text" value={text} isMonospaced minimumRows={8} onChange={(event) => setText(event.target.value)} />
+        {/* No `value`: UI Kit sends it back too slowly, and fast typing would lose letters. */}
+        <TextArea key={round} id="notice-text" isMonospaced minimumRows={8} onChange={(event) => changeText(event.target.value)} />
       </Box>
       {problem && <SectionMessage appearance="error"><Text>{problem}</Text></SectionMessage>}
       {created && (

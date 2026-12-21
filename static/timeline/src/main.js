@@ -101,6 +101,7 @@ const actions = {
   reset() {
     moved = new Map();
     draw();
+    scroller.scrollLeft = 0; // Choosing a safe time scrolled away from the first days.
     say(`Every bar is back at its planned time. ${currentHeadline()}`);
   },
   show(number) {

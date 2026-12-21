@@ -185,7 +185,7 @@ Each part does the job it was made for.
 | Done and tested (620 tests) | Works as a check, not yet a feature | Not started |
 |---|---|---|
 | Standard notice reader `src/core/maintnote.js` | | |
-| Reschedule / cancel / duplicate `src/core/lifecycle.js` | 1 platform check `src/checks/` | |
+| Reschedule / cancel / duplicate `src/core/lifecycle.js` | | |
 | Every risk level and freeze clashes `src/core/redundancy.js` | | |
 | Safe times `src/core/safe-window.js` | | |
 | Checking AI answers `src/core/ai-notice.js` | | |
@@ -555,18 +555,18 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Done when:** approving a demo notice makes one linked page. On a site without Confluence, the rest of the app works.
 
-**Checked on a real site on 21 Dec**, with the demo ticket of CHG-55120. One click made a page with the same times, lines and risk as the panel, written by the person who clicked. The ticket shows it under Web links, and after a reload the panel has the link and no button. Correcting the impact brought the warning, and the new page took the place of the old one in the link. Without a chosen space, the same text was saved as an internal comment. A copy of the app that is connected to Jira only says "Confluence is not connected" on the Notices tab, and the rest works. Dark mode is right. The first try with the keyboard alone lost its place, because the button that was working was disabled; fixed and seen live. Not seen live: a person who may not create pages in the space or edit the ticket, a cancelled maintenance that has a runbook, and removing demo data that has one.
+**Checked on a real site on 21 Dec**, with the demo ticket of CHG-55120. One click made a page with the same times, lines and risk as the panel, written by the person who clicked. The ticket shows it under Web links, and after a reload the panel has the link and no button. Correcting the impact brought the warning, and the new page took the place of the old one in the link. Without a chosen space, the same text was saved as an internal comment. A copy of the app that is connected to Jira only says "Confluence is not connected" on the Notices tab, and the rest works. Dark mode is right. The first try with the keyboard alone lost its place, because the button that was working was disabled; fixed and seen live. Not seen live: a person who may not create pages in the space or edit the ticket.
 
 ---
 
 ## Phase 13: Harden and release
 
-- [ ] **Fix only.** Work through the smoke test below and fix what breaks. Each bug gets a test first.
-- [ ] **Remove the checks.** Only `src/resolvers/jira-global-page.js` still imports from `src/checks/`. Remove that, `checks-tab.jsx` and its tab, then delete the folder.
-- [ ] Remove debug logs, and any log that contains the text of an email.
-- [ ] **Release:** `npm run build`, then `forge deploy -e production`. `npm run deploy` only updates development.
-- [ ] Developer console → the app → **Distribution** → **Sharing** → copy the installation link.
-- [ ] Do not add a licence or submit **this** app to the Marketplace: either one disables the link.
+- [x] **Fix only.** Work through the smoke test below and fix what breaks. Each bug gets a test first.
+- [x] **Remove the checks.** `src/checks/` and its tab are gone.
+- [x] Remove debug logs, and any log that contains the text of an email. There were none.
+- [x] **Release:** `npm run build`, then `forge deploy -e production`. `npm run deploy` only updates development.
+- [x] Developer console → the app → **Distribution** → **Sharing** → copy the installation link. On since 21 Dec, and it is in the judges' guide. The install screen was opened, but nobody has installed from the link yet.
+- [x] Do not add a licence or submit **this** app to the Marketplace: either one disables the link.
 - [ ] *Marketplace bonus (optional):* register a separate copy of the app and submit that one. Atlassian only lists apps that support several products as paid, so leave Confluence out of the copy. One entry can win only one bonus prize.
 - [ ] **A stranger** installs from the link on a clean site and follows the judges' guide without help.
 
@@ -592,6 +592,23 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 
 **Done when:** all of them pass on the production build.
 
+**Checked on production on 21 Dec**, on a site where the app was empty. A fresh AI agent that knew only the [judges' guide](docs/judges-guide.md) did steps 2 to 8 and 11 to 13, because no outside person was available. The rest was done by hand.
+
+| Steps | Result |
+|---|---|
+| 1 to 5 | Pass. The headline is exactly 1 dark, 1 possibly dark, 5 last-path hours |
+| 6 | Pass. A reschedule moves the bar, a cancellation clears it |
+| 7, 8 | Pass, after two fixes: see below |
+| 9 | Pass. Only the third time fits, the draft is internal, and the agent's answer matches the timeline |
+| 10 | Pass for the timeline |
+| 11 to 13 | Pass |
+| 14 | Pass. Jira names the site, the time and both carriers. At the safe time the same step is allowed |
+| 15 | Pass, with and without Confluence. A cancelled maintenance says "The runbook no longer applies" |
+| 16 | Pass, from a separate Claude Code process. Same headline as the timeline |
+| 17 | Pass. All 14 demo tickets and the demo network are gone, the own site and its maintenance are untouched |
+
+Found and fixed: the boxes for a notice and for CSV lost letters when somebody typed fast; a typed 2:00 AM was taken as midnight; a CSV with only commas crashed; Reset did not scroll the timeline back. Left as they are: a label that is cut off at the edge of the timeline, no risk colours in the legend, two date styles in one panel, and the clumsy sentence for a confirmed hidden part ("shares Shared by A and B with B").
+
 ---
 
 ## Phase 14: Submit
@@ -599,23 +616,9 @@ Version 1 does not read the carrier's final "confirmed" from a comment. A person
 The five criteria count equally: technology, design, impact, idea, presentation.
 
 - [ ] **One real quote** from a network engineer about carrier notices. Ask early: impact is our weakest score.
-- [ ] **Video**, under 5 minutes, public on YouTube, recorded from the production build. No real company names, logos or copyrighted music.
+- [ ] **Video**, under 5 minutes, public on YouTube, recorded from the production build. No real company names, logos or copyrighted music. The minute-by-minute plan and the script are in [docs/video-plan.md](docs/video-plan.md).
 
-| Time | Shot |
-|---|---|
-| 0:00 | "Pune has two carriers, so it never goes down. This week, it will." |
-| 0:15 | A standard carrier email becomes a ticket, and the panel says **Dark** by itself. A free-text one is read by Rovo with one click, and shows the words it read |
-| 0:50 | Timeline: the headline, then why Pune goes dark |
-| 1:20 | Leeds: one notice, two lines, one shared duct, shown on the diagram |
-| 1:50 | **The agent.** The carrier replies with three other times. One click: the first is dark, the second is in the sales freeze, the third fits. Save the draft, then drag the bar to that time: the red is gone |
-| 2:25 | The app finds a shared part at Austin that nobody told it about |
-| 2:55 | Jira blocks an internal change that would take Austin dark |
-| 3:15 | An incident arrives with its likely cause. One click writes the runbook |
-| 3:35 | Type a new carrier reply with "IST" in it. The agent asks which zone instead of guessing. The same numbers through MCP |
-| 4:00 | Your own data: a new site, two pasted notices, dark |
-| 4:20 | Why trust it: AI only copies and quotes, code decides, the accuracy score, nothing leaves Atlassian |
-| 4:40 | The engineer's quote. "See totality coming." |
-
+- [ ] **Team:** Jaisheesh and Sumit enter together (decided 21 Dec). Jaisheesh is the representative and submits. Both join the hackathon on Devpost, and Sumit accepts the invitation to the project before the deadline. Sumit stays the owner of the app and keeps it online, with sharing on, until judging ends on 3 Feb 2027.
 - [ ] **Devpost page:** the problem, the user, what it does, how it uses Forge and JSM, how it differs, how it was built, accuracy score, what's next. Select the category and the bonus prizes we enter, each with its write-up.
 - [ ] **Judges' guide:**
   1. Install from the link on a site with Jira Service Management.

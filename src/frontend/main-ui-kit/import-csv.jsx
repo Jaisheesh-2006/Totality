@@ -39,6 +39,7 @@ const Rejected = ({ rows }) => (
 
 export const ImportCsv = ({ onClose, onImported }) => {
   const [text, setText] = useState('');
+  const [picked, setPicked] = useState({ text: '', count: 0 }); // The last file, and how many so far
   const [preview, setPreview] = useState(null);
   const [done, setDone] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -53,7 +54,10 @@ export const ImportCsv = ({ onClose, onImported }) => {
 
   const pickFile = ([file]) => {
     try {
-      if (file) changeText(decodeFile(file));
+      if (!file) return;
+      const content = decodeFile(file);
+      changeText(content);
+      setPicked({ text: content, count: picked.count + 1 });
     } catch {
       setProblem('Could not read this file. Paste its text below instead.');
     }
@@ -94,7 +98,8 @@ export const ImportCsv = ({ onClose, onImported }) => {
               <CodeBlock text={EXAMPLE} showLineNumbers={false} shouldWrapLongLines />
               <FilePicker label="Choose a CSV file" onChange={pickFile} />
               <Label labelFor="csv-text">Or paste the rows, with the column names</Label>
-              <TextArea id="csv-text" value={text} isMonospaced minimumRows={6} onChange={(event) => changeText(event.target.value)} />
+              {/* No `value`: UI Kit sends it back too slowly, and fast typing would lose letters. */}
+              <TextArea key={picked.count} id="csv-text" defaultValue={picked.text} isMonospaced minimumRows={6} onChange={(event) => changeText(event.target.value)} />
               {preview && (
                 <SectionMessage appearance={preview.circuits > 0 ? 'information' : 'warning'} title={preview.circuits > 0 ? 'Ready to import' : 'Nothing to import'}>
                   <Text>{`This adds ${describe(preview)}.${leftOut(preview)}`}</Text>

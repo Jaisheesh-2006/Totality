@@ -103,7 +103,7 @@ export function buildRunbook(portfolio, windowId, { issueKey, ticketUrl, now }) 
       `Ask ${window.provider} whether the work still goes ahead at this time.`,
       ...lineChecks,
       `Tell the people at ${sites.map(({ name }) => name).join(', ')} when the work starts and ends.`,
-      'Fill in the blanks on this page.',
+      'Fill in the blanks below.',
     ]),
     heading('After'),
     steps([

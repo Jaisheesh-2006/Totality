@@ -33,7 +33,7 @@ export const Runbook = ({ noticeId, saved, isPlanned, canEdit }) => {
   return (
     <Stack space="space.100">
       <Heading as="h3" size="small">Runbook</Heading>
-      {!runbook && <Text>One page for the people on duty: when, which lines, what to check, and who to call. It opens in Confluence.</Text>}
+      {!runbook && <Text>One page for the people on duty: when, which lines, what to check, and who to call.</Text>}
       {isOutdated && (
         <SectionMessage appearance="warning" title={isPlanned ? 'The runbook is out of date' : 'The runbook no longer applies'}>
           <Text>{isPlanned
