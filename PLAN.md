@@ -619,6 +619,7 @@ The five criteria count equally: technology, design, impact, idea, presentation.
 - [ ] **Video**, under 5 minutes, public on YouTube, recorded from the production build. No real company names, logos or copyrighted music. The minute-by-minute plan and the script are in [docs/video-plan.md](docs/video-plan.md).
 
 - [ ] **Team:** Jaisheesh and Sumit enter together (decided 21 Dec). Jaisheesh is the representative and submits. Both join the hackathon on Devpost, and Sumit accepts the invitation to the project before the deadline. Sumit stays the owner of the app and keeps it online, with sharing on, until judging ends on 3 Feb 2027.
+- [ ] **AI tools:** the form asks "Which AI tools have you leveraged while working on this project?" Name them all: Claude Code for the code, tests and docs, and ElevenLabs for the voice of the video. The organizer [confirmed](https://codegeist2026.devpost.com/forum_topics/46113-use-of-ai-coding-assistants-in-codegeist-2026) that AI-assisted work is allowed.
 - [ ] **Devpost page:** the problem, the user, what it does, how it uses Forge and JSM, how it differs, how it was built, accuracy score, what's next. Select the category and the bonus prizes we enter, each with its write-up.
 - [ ] **Judges' guide:**
   1. Install from the link on a site with Jira Service Management.
